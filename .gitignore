@@ -5,3 +5,5 @@ DTC
 *.exp
 *.pdb
 *.lib
+
+*.bak

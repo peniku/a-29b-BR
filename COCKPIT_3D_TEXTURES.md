@@ -39,7 +39,7 @@
     2. Proteger/checar o encaixe dos dois espelhos (`mirror_material.fx`) e da caixa/sensor no topo do arco para não flutuarem nem enterrarem.
     3. Preservar UVs e recalcular normais suaves + tangentes.
   - **Textura/PBR complementar:** Ajustar cor e `RoughMet` do arco para acabamento fosco antirreflexo (fiel ao A-29B real) em vez do cinza claro brilhante atual.
-- **Status:** `ANOTADO (aguardando fechar lista completa)`
+- **Status:** `EXECUTADO — AGUARDANDO TESTE VISUAL NO DCS (Issue #2)`
 
 ### Item #2 — Console Direito, Parede Lateral, Piso e Assento Ejetável (Texturas + PBR)
 - **Problema observado (print do console direito):**
@@ -55,7 +55,7 @@
 - **Plano aprovado:**
   - Buscar **fotos de referência reais** do cockpit do Embraer A-29B Super Tucano (FAB / USAF / Sierra Nevada — console direito, painéis ECS/ELECTRIC/ICE PROT/INTL LT, piso e assento Martin-Baker Mk.10LCX).
   - Refazer/upscalar as texturas (2K/4K) com tipografia nítida, pintura aeronáutica fosca com leve desgaste operacional, rebites/parafusos, e mapas `_nml` (normal) e `_RoughMet` (PBR) coerentes.
-- **Status:** `ANOTADO (aguardando fechar lista completa)`
+- **Status:** `PENDENTE (Issue #3)`
 
 ### Item #3 — Alavanca do Trem de Pouso (Gear UP/DOWN) sem Animação + Luzes do Trem (Lua + Textura)
 - **Problema observado (print do painel LANDING GEAR):** A alavanca do trem de pouso (`PNT_821`, arg `821`) nunca se move entre UP e DOWN — fica sempre travada na mesma posição.
@@ -67,7 +67,7 @@
   - Sincronizar a animação da alavanca (`arg 821`) tanto por clique no cockpit quanto por atalho de teclado/HOTAS (`G` / `Gear Up` / `Gear Down`), refletindo o estado real do trem na `A29B_EFM.dll`.
   - Ativar as 4 luzes do trem de pouso (3 verdes travado embaixo + luz vermelha na alavanca em trânsito).
   - *Visual/Textura:* aproveitar o pacote de texturas para melhorar também o acabamento da roda branca da alavanca e do painel `LANDING GEAR` / `EXT LT` ao lado.
-- **Status:** `ANOTADO (aguardando fechar lista completa)`
+- **Status:** `PENDENTE (Issue #4)`
 
 ### Item #4 — Alavanca do Flap no Quadrante da Manete dessincronizada nos dois sentidos (Lua)
 - **Problema confirmado pelo usuário no DCS:**
@@ -80,7 +80,7 @@
   - Implementar `SetCommand` e sincronização em `Cockpit/Scripts/Systems/flaps.lua` nos dois sentidos:
     - HOTAS/teclado (`PlaneFlaps`, `PlaneFlapsOn`, `PlaneFlapsOff`) → move a alavanca do cockpit (`dev:performClickableAction(device_commands.flaps, ...)`).
     - Clique no cockpit (`device_commands.flaps`) → despacha `PlaneFlapsOn` (`145`) / `PlaneFlapsOff` (`146`) para o EFM (com guarda contra loop recursivo).
-- **Status:** `ANOTADO (aguardando fechar lista completa)`
+- **Status:** `PENDENTE (Issue #5)`
 
 ### Item #5 — Painel Frontal (1ª Versão A-29B FAB: 2 CMFDs + BFI + ASI/VSI Standby + UFCP)
 - **Especificação confirmada pelo usuário:** Manter fiel à **primeira versão do cockpit do A-29B da FAB** (2 CMFDs + BFI central + ASI/VSI analógicos abaixo do BFI + UFCP + HUD + placa `FAB-5935`; **não** alterar para layout modernizado de 3 telas/WAD).
@@ -89,7 +89,7 @@
   2. **Botão `SALVO` (canto inferior esquerdo):** melhorar nitidez e contraste das faixas amarelo/preto e da legenda `SALVO`.
   3. **Mostrador VSI (ao lado do ASI, abaixo do BFI):** melhorar contraste/legibilidade diurna das marcações brancas.
   4. **Barras/molduras laterais do glare shield e arco do canopy:** harmonizar o PBR fosco antirreflexo (`FS 37038` / `FS 36231`) com o painel frontal.
-- **Status:** `ANOTADO (aguardando fechar lista completa)`
+- **Status:** `PENDENTE (Issue #6)`
 
 ---
 
@@ -113,4 +113,17 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 
 ## 4. Diário de Execução 3D e Texturas
 
-*(As alterações aplicadas, backups e resultados de teste no DCS serão registrados aqui conforme formos executando.)*
+### Execução #1 — Suavização Cirúrgica do Arco do Canopy, Para-Brisa e Vidro (Issue #2)
+- **Data:** 2026-12-18
+- **Status:** `APLICADO — AGUARDANDO TESTE NO DCS`
+- **Backup criado:** `Cockpit/Shape/Cockpit_A-29B.EDM.bak` (original intocado de `6.649.790 bytes`).
+- **Malhas suavizadas via Blender 4.5 headless (Catmull-Clark nível 2 + *smart edge crease* em quinas estruturais > 48° + *Edge Split* em 42° + recálculo de normais suaves e tangentes/binormais MikkTSpace):**
+  - `[38] Front glass` (`9f`, vidro do para-brisa): `44 V / 42 T` → **`514 V / 848 T`** (`itype 0 → 1`)
+  - `[39] External` (`15f`, moldura do para-brisa + borda do cockpit): `665 V / 646 T` → **`9.123 V / 11.328 T`**
+  - `[41] BX_LOD_100` (`15f`, moldura móvel do canopy / arco superior): `1.125 V / 1.098 T` → **`14.631 V / 19.040 T`**
+  - `[42] BY_LOD_100` (`9f`, vidro do canopy): `486 V / 596 T` → **`5.837 V / 10.320 T`**
+- **Verificações de integridade do `Cockpit/Shape/Cockpit_A-29B.EDM` (`8.412.236 bytes`):**
+  - `59/59` RenderNodes lidos até o EOF exato (`diff = 0`, total `147.250` triângulos).
+  - Prefixo (`0..266.434 bytes`: RootNode, materiais, hierarquia, connectors, animações, nós `0..37`) e cauda (`6.242.096 bytes`: nós `43..58`, todo o painel/botões/CMFDs/UFCP/assento) **100% idênticos bit-a-bit ao original**.
+  - `0 NaNs` em todos os vértices; bounding boxes preservadas dentro de ~1–3 mm (garantindo alinhamento dos espelhos e vedação).
+- **Resultado observado no DCS:** *(A preencher após teste do usuário no DCS)*
