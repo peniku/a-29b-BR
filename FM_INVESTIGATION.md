@@ -220,6 +220,39 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
   - Criado documento consolidado `RELEASE_NOTES_v0.8.1-efm.md` com resumo completo das correções e guia de instalação/testes.
   - Subido para `origin` (`peniku/a-29b-BR`) e publicada a Release `v0.8.1-efm` com `A-29B-v0.8.1-efm.zip`.
 
+---
+
+### Teste #3 — Correção de Sensibilidade Excessiva nos Comandos + Técnicas de Estabilidade do A-4E-C (Issue #7)
+- **Data:** 2026-12-18
+- **Status:** `PRONTO PARA TESTE NO DCS` (já ativo via Junction em `M:\Saved Games\DCS\Mods\aircraft\A-29B`)
+- **Sintoma reportado na `v0.8.1-efm`:** *"Se você dá input, o avião fica maluco, parece que ele recebe muito input."*
+- **Causa raiz identificada (`FM/src/A29B_EFM.cpp`):**
+  - As derivadas aerodinâmicas (`Cm_de = 0.98/rad`, `Cl_da = 0.175/rad`, `Cn_dr = 0.060/rad`) são definidas **por radiano** (`57,3°`), mas estavam sendo multiplicadas direto pelo input normalizado `[-1..+1]` **sem multiplicar pelo ângulo máximo real de deflexão das superfícies (~20° = 0,35 rad)** — resultando em **3x a 4x autoridade excessiva** (ex.: taxa de rolagem teórica de `427°/s` e pitch tentando puxar `78°` de AoA a 250 KCAS).
+- **Melhorias aplicadas em `FM/src/A29B_EFM.cpp` (combinando correção de radianos + arquitetura do EFM do `A-4E-C`):**
+  1. **Deflexões físicas em radianos:** `MAX_ELEV_RAD = ±20°`, `MAX_AIL_RAD = ±20°`, `MAX_RUD_RAD = ±25°` aplicados antes das derivadas (`Cm_de = 0.88/rad`, `Cl_da = 0.175/rad`, `Cn_dr = 0.068/rad`).
+  2. **Atuadores com limite de taxa (*rate-limited*):** inspirados no `Actuator` do A-4E-C (`5.5/s` pitch/yaw, `7.0/s` roll), eliminando trancos instantâneos no manche.
+  3. **Atenuação por pressão dinâmica (*q-limiting*):** acima de ~165 KCAS (`q > 4500 Pa`), a deflexão máxima de profundor/leme/aileron endurece progressivamente (até `-42%` em pitch / `-45%` em leme a 300 KCAS), simulando comandos mecânicos reais.
+  4. **Amortecimento filtrado de $\dot{\alpha}$ (`Cm_adot = -6.0`) e $\dot{\beta}$ (`Cn_bdot = +0.08`):** `MovingAvg<10>` + supressão em solo (`V < 25 m/s`), idêntico ao `FlightModel.cpp` do A-4E-C — deixa o nariz firme e sem *porpoising*.
+  5. **Rotação de momentos *Stability → Body axes*** (clamped `±45°`), igual ao `FlightModel.cpp:258-261` do A-4E-C.
+- **Verificação Offline Concluída (`bin/A29B_EFM.dll`, 240.128 bytes — 8/8 PASS):**
+  - *Rudder cheio (1,5s) + solto (3,0s):* derrapagem controlada `-12,73°`, taxa inicial `-11,29°/s`, amortecimento limpo para `|wy| = 0,023°/s` e `|beta| = 0,157°`.
+  - *Roll cheio a 250 KCAS:* **`131,6°/s`** (era `427°/s`!).
+  - *Subida vertical (+90°) e PT6A-68C/EICAS:* 100% PASS (`0 NaNs`, `Ng 64,6% -> 99,9%`, `11.886 N`).
+- **Como reverter em 1 comando caso fique ruim:**
+  ```powershell
+  git checkout v0.8.1-efm -- FM/src/A29B_EFM.cpp FM/src/test_physics.cpp bin/A29B_EFM.dll
+  ```
 
 
 
+
+### Investigação #3 — Viabilidade de melhorar o 3D do cockpit (2026-12-18)
+- **Objetivo:** Saber se dá para suavizar o arco do canopy, que aparece "quadriculado" visto do assento. Só leitura; **nenhum modelo foi alterado**.
+- **Descobertas:**
+  - Não há fonte 3D (`.blend`/`.max`) no repositório, só os `.EDM` compilados.
+  - `Cockpit/Shape/Cockpit_A-29B.EDM` é EDM versão 10, sem criptografia. Um script próprio leu 60 malhas (~108 mil triângulos) e o Blender 4.2 renderizou seis delas.
+  - Blocos de malha: `uint32 nVerts`, `uint32 stride`, `float32[nVerts*stride]`, `uint8 tipoÍndice`, `uint32 nÍndices`, 4 bytes, índices.
+  - Arco/moldura do canopy: offset `0x4c486`, 1.125 vértices, stride 15, 1.098 triângulos. Vidro: `0x5e62d`, 596 triângulos. Laterais e moldura do para-brisa: `0x417dc`, 646 triângulos.
+  - Causa do aspecto "quadriculado": poucos segmentos na curva (geometria), não textura.
+- **Não verificado:** regravar o EDM e carregá-lo no DCS. Nenhum exportador EDM foi encontrado nas pastas verificadas.
+- **Próximo passo:** subdividir/suavizar só as três malhas acima e regravar numa cópia do EDM, mantendo backup do original (a pasta é junction ativa no DCS).

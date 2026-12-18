@@ -45,6 +45,30 @@ constexpr double PROP_DISK_AREA = PI * (PROP_DIAMETER * 0.5) * (PROP_DIAMETER * 
 constexpr double MAX_SHAFT_PWR  = 1193120.0; // W (1,600 shp PT6A-68C)
 constexpr double MAX_INT_FUEL   = 495.0;   // kg (usable internal fuel in A-29B.lua)
 
+// Physical control surface deflection limits (radians) — A-29B Super Tucano
+constexpr double MAX_ELEV_RAD   = 20.0 * DEG2RAD; // +-20 deg elevator
+constexpr double MAX_AIL_RAD    = 20.0 * DEG2RAD; // +-20 deg aileron
+constexpr double MAX_RUD_RAD    = 25.0 * DEG2RAD; // +-25 deg rudder
+
+template <size_t N>
+struct MovingAvg {
+    double buf[N] = {0};
+    size_t idx = 0;
+    double sum = 0.0;
+    void reset() {
+        for (size_t i = 0; i < N; ++i) buf[i] = 0.0;
+        idx = 0;
+        sum = 0.0;
+    }
+    double add(double v) {
+        sum -= buf[idx];
+        buf[idx] = v;
+        sum += v;
+        idx = (idx + 1) % N;
+        return sum / static_cast<double>(N);
+    }
+};
+
 // DCS iCommand IDs (verified against Input/A-29B and command_defs.lua)
 enum DCSCommand {
     CMD_AUT_INC_REGIME     = 66,
@@ -159,6 +183,12 @@ struct A29BState {
     double yaw_rad          = 0.0;
     double alpha_rad        = 0.0;
     double beta_rad         = 0.0;
+    double prev_alpha_rad   = 0.0;
+    double prev_beta_rad    = 0.0;
+    double alpha_dot        = 0.0;
+    double beta_dot         = 0.0;
+    MovingAvg<10> alpha_dot_avg;
+    MovingAvg<10> beta_dot_avg;
     double tas_mps          = 0.0;
     double ias_mps          = 0.0;
     double mach             = 0.0;
@@ -269,6 +299,12 @@ void reset_common_state() {
     S.ap_alt_hold      = false;
     S.ap_override      = false;
     S.shake_amp        = 0.0;
+    S.prev_alpha_rad   = 0.0;
+    S.prev_beta_rad    = 0.0;
+    S.alpha_dot        = 0.0;
+    S.beta_dot         = 0.0;
+    S.alpha_dot_avg.reset();
+    S.beta_dot_avg.reset();
 }
 
 double total_external_fuel() {
@@ -435,11 +471,15 @@ void update_controls(double dt) {
         ap_roll_cmd = clamp(roll_err * 1.4 - S.omega_body.x * 0.4, -0.45, 0.45);
     }
 
-    // Smooth actuator response (prevents harsh instantaneous spikes)
-    double act_alpha = 1.0 - std::exp(-dt / 0.045);
-    S.pitch_input  += (clamp(target_pitch  + ap_pitch_cmd, -1.0, 1.0) - S.pitch_input)  * act_alpha;
-    S.roll_input   += (clamp(target_roll   + ap_roll_cmd,  -1.0, 1.0) - S.roll_input)   * act_alpha;
-    S.rudder_input += (clamp(target_rudder,                -1.0, 1.0) - S.rudder_input) * act_alpha;
+    // Rate-limited mechanical control actuators (A-4E-C style: prevents harsh instant spikes)
+    // Full throw (-1 to +1 = 2.0 units): ~0.35s pitch, ~0.28s roll, ~0.35s yaw
+    const double cmd_pitch  = clamp(target_pitch  + ap_pitch_cmd, -1.0, 1.0);
+    const double cmd_roll   = clamp(target_roll   + ap_roll_cmd,  -1.0, 1.0);
+    const double cmd_rudder = clamp(target_rudder,                -1.0, 1.0);
+
+    S.pitch_input  = move_toward(S.pitch_input,  cmd_pitch,  5.5 * dt);
+    S.roll_input   = move_toward(S.roll_input,   cmd_roll,   7.0 * dt);
+    S.rudder_input = move_toward(S.rudder_input, cmd_rudder, 5.5 * dt);
 
     // Gear, Flaps, Airbrake smooth transit
     S.gear_pos     = move_toward(S.gear_pos,     S.gear_target,     dt / 4.5);
@@ -466,7 +506,7 @@ void update_controls(double dt) {
     }
 }
 
-void compute_aerodynamics() {
+void compute_aerodynamics(double dt) {
     // Airspeed vector in body axes (X fwd, Y up, Z right)
     const double u = S.vel_body.x - S.wind_body.x;
     const double v = S.vel_body.y - S.wind_body.y;
@@ -481,8 +521,28 @@ void compute_aerodynamics() {
     const double V_safe = std::max(V, 0.05);
     const double alpha  = std::atan2(-v, u); // [-pi, +pi], positive when nose is above airflow
     const double beta   = std::asin(clamp(w / V_safe, -1.0, 1.0)); // [-pi/2, +pi/2], positive when sliding right
-    S.alpha_rad = alpha;
-    S.beta_rad  = beta;
+
+    // Filtered alpha_dot and beta_dot (A-4E-C MovingAverage + ground suppression)
+    double d_alpha = alpha - S.prev_alpha_rad;
+    if (d_alpha >  PI) d_alpha -= 2.0 * PI;
+    if (d_alpha < -PI) d_alpha += 2.0 * PI;
+    double d_beta = beta - S.prev_beta_rad;
+    if (d_beta >  PI) d_beta -= 2.0 * PI;
+    if (d_beta < -PI) d_beta += 2.0 * PI;
+
+    const double dt_safe = std::max(dt, 0.001);
+    double raw_adot = clamp(d_alpha / dt_safe, -10.0 * PI, 10.0 * PI);
+    double raw_bdot = clamp(d_beta  / dt_safe, -10.0 * PI, 10.0 * PI);
+    if ((S.wow_nose || S.wow_left || S.wow_right) && V < 25.0) {
+        raw_adot = 0.0;
+        raw_bdot = 0.0;
+    }
+    S.alpha_dot      = S.alpha_dot_avg.add(raw_adot);
+    S.beta_dot       = S.beta_dot_avg.add(raw_bdot);
+    S.prev_alpha_rad = alpha;
+    S.prev_beta_rad  = beta;
+    S.alpha_rad      = alpha;
+    S.beta_rad       = beta;
 
     const double q = 0.5 * S.rho * V * V;
 
@@ -562,66 +622,86 @@ void compute_aerodynamics() {
     // -------------------------------------------------------------------------
     // 2. Moments (Pitch Mz, Roll Mx, Yaw My) — right-handed DCS body frame
     //    +Mx = Right Wing Down | +My = Nose Left | +Mz = Nose Up
+    //    Control derivatives are per RADIAN of surface deflection (A-4E-C style).
     // -------------------------------------------------------------------------
     const double V_damp_wing = std::max(V, 18.0);
     const double V_damp_tail = std::max(V_tail, 18.0);
 
-    const double p_hat = (S.omega_body.x * WING_SPAN)  / (2.0 * V_damp_wing);
-    const double r_hat = (-S.omega_body.y * WING_SPAN) / (2.0 * V_damp_tail); // aerospace r = yaw right (+), DCS wy = yaw left (+)
-    const double q_hat = (S.omega_body.z * WING_CHORD) / (2.0 * V_damp_tail);
+    const double p_hat    = (S.omega_body.x * WING_SPAN)  / (2.0 * V_damp_wing);
+    const double r_hat    = (-S.omega_body.y * WING_SPAN) / (2.0 * V_damp_tail); // aerospace r = yaw right (+), DCS wy = yaw left (+)
+    const double q_hat    = (S.omega_body.z * WING_CHORD) / (2.0 * V_damp_tail);
+    const double adot_hat = (S.alpha_dot    * WING_CHORD) / (2.0 * V_damp_tail);
+    const double bdot_hat = (S.beta_dot     * WING_SPAN)  / (2.0 * V_damp_tail);
 
-    const double elev_tot = clamp(S.pitch_input + S.trim_pitch, -1.2, 1.2);
-    const double ail_tot  = clamp(S.roll_input  + S.trim_roll,  -1.2, 1.2);
+    const double elev_tot = clamp(S.pitch_input + S.trim_pitch, -1.15, 1.15);
+    const double ail_tot  = clamp(S.roll_input  + S.trim_roll,  -1.15, 1.15);
+
+    // Realistic mechanical stick-force / dynamic-pressure attenuation (q-limiting)
+    // Above ~165 KCAS (q ~ 4500 Pa), manual elevator/rudder throw naturally stiffens
+    const double q_limit_elev = 1.0 - 0.42 * smoothstep(4500.0, 14500.0, q);
+    const double q_limit_rud  = 1.0 - 0.45 * smoothstep(4500.0, 14500.0, q);
+    const double q_limit_ail  = 1.0 - 0.25 * smoothstep(6000.0, 15000.0, q);
+
+    // Physical control surface deflections in RADIANS
+    const double delta_e = elev_tot   * MAX_ELEV_RAD * q_limit_elev;
+    const double delta_a = ail_tot    * MAX_AIL_RAD  * q_limit_ail;
+    const double delta_r = rudder_tot * MAX_RUD_RAD  * q_limit_rud;
 
     // --- PITCH MOMENT (Mz: positive = nose UP) ---
     // Static stability Cm_alpha < 0 (nose down when alpha > 0).
-    // Extra nose-down pitch break during stall ensures crisp recovery instead of hanging!
+    // Cm_adot (A-4E-C style) + Cm_q provide planted, non-oscillatory pitch feel.
     const double alpha_cm     = std::sin(alpha) * std::cos(alpha);
-    const double cm_static    = 0.025 - 0.72 * alpha_cm - 0.35 * stall_blend * ((alpha >= 0.0) ? 1.0 : -1.0);
-    const double cm_flaps     = -0.09 * S.flaps_pos;
-    const double cm_damp      = -15.5 * q_hat;
-    const double cm_elev      =  0.98 * elev_tot * (1.0 - 0.35 * stall_blend);
+    const double cm_static    = 0.018 - 0.78 * alpha_cm - 0.32 * stall_blend * ((alpha >= 0.0) ? 1.0 : -1.0);
+    const double cm_flaps     = -0.07 * S.flaps_pos;
+    const double cm_damp      = -18.0 * q_hat - 6.0 * adot_hat;
+    const double cm_elev      =  0.88 * delta_e * (1.0 - 0.35 * stall_blend); // max ~0.31 rad*0.88 -> ~7G @ 250 kt
 
     double Mz = (q * WING_AREA * WING_CHORD) * (cm_static + cm_flaps)
               + (q_tail * WING_AREA * WING_CHORD) * (cm_damp + cm_elev)
-              - 1200.0 * S.omega_body.z; // gentle low-speed rotational air resistance
+              - 1400.0 * S.omega_body.z; // gentle low-speed rotational air resistance
 
-    // --- ROLL MOMENT (Mx: positive = right wing DOWN) ---
-    // Dihedral Cl_beta < 0 (right slip beta > 0 rolls left, Mx < 0).
-    // Roll damping Cl_p < 0 opposes omega_x.
-    // Aileron authority degrades realistically at deep stall.
+    // --- ROLL MOMENT (Stability Axis Mx_stab: positive = right wing DOWN) ---
+    // Cl_da = 0.175/rad * 0.349 rad = 0.061 -> steady roll rate ~150-165 deg/s @ 250 kt (real A-29B!)
     const double cl_beta = -0.095 * sin_b;
-    const double cl_p    = -0.54  * p_hat;
+    const double cl_p    = -0.56  * p_hat;
     const double cl_r    =  0.11  * r_hat;
-    const double cl_ail  =  0.175 * ail_tot * (1.0 - 0.65 * stall_blend);
-    const double cl_rud  =  0.015 * rudder_tot;
+    const double cl_ail  =  0.175 * delta_a * (1.0 - 0.65 * stall_blend);
+    const double cl_rud  =  0.018 * delta_r;
 
     // Subtle realistic prop torque reaction (CW prop from cockpit -> slight left roll tendency)
-    const double prop_torque_roll = -0.18 * (S.torque_rel * 4200.0) * (1.0 - 0.6 * smoothstep(30.0, 100.0, V));
+    const double prop_torque_roll = -0.14 * (S.torque_rel * 4200.0) * (1.0 - 0.6 * smoothstep(30.0, 100.0, V));
 
-    double Mx = (q * WING_AREA * WING_SPAN) * (cl_beta + cl_p + cl_r + cl_ail)
-              + (q_tail * WING_AREA * WING_SPAN) * cl_rud
-              + prop_torque_roll
-              - 600.0 * S.omega_body.x;
+    double Mx_stab = (q * WING_AREA * WING_SPAN) * (cl_beta + cl_p + cl_r + cl_ail)
+                   + (q_tail * WING_AREA * WING_SPAN) * cl_rud;
 
-    // --- YAW MOMENT (My: positive = nose LEFT, negative = nose RIGHT) ---
+    // --- YAW MOMENT (Stability Axis My_stab: positive = nose LEFT, negative = nose RIGHT) ---
     // NOTE: In aerospace notation, Cn > 0 is nose RIGHT. In DCS (+Y up), My = -Cn * q * S * b!
-    //   - Weathercock stability (Cn_beta = +0.14): right slip (beta > 0) -> nose RIGHT (My < 0)
-    //   - Yaw damping (Cn_r = -0.28): opposes yaw rate wy directly -> STOPS RUDDER SPIN!
-    //   - Rudder (Cn_dr = +0.085): right rudder (rudder_tot > 0) -> nose RIGHT (My < 0)
-    //   - Adverse yaw (Cn_p = -0.03): rolling right (+p_hat) pulls nose slightly left (+My)
+    // Cn_dr = 0.068/rad * 0.436 rad = 0.0297 -> clean ~12-16 deg sideslip at full pedal, crisp damping!
     const double cn_beta =  0.155 * sin_b;
-    const double cn_r    = -0.48  * r_hat; // since r_hat = -wy*b/(2V), -cn_r*qSb = -0.48*(wy*b/(2V))*qSb -> strictly opposes wy!
-    const double cn_p    = -0.025 * p_hat;
-    const double cn_dr   =  0.060 * rudder_tot;
+    const double cn_r    = -0.48  * r_hat;
+    const double cn_bdot =  0.08  * bdot_hat; // opposes rapid sideslip build-up (A-4E-C style)
+    const double cn_p    = -0.022 * p_hat;
+    const double cn_dr   =  0.068 * delta_r;
 
-    // Mild P-factor / spiraling slipstream (left yaw tendency at high power + high AoA; easily trimmed/countered)
-    const double p_factor_my = 0.08 * S.thrust_n * clamp(sin_a, 0.0, 0.5) * 0.45;
+    // Mild P-factor / spiraling slipstream (left yaw tendency at high power + high AoA)
+    const double p_factor_my = 0.06 * S.thrust_n * clamp(sin_a, 0.0, 0.5) * 0.45;
 
-    double My = -(q * WING_AREA * WING_SPAN) * (cn_beta + cn_p)
-                -(q_tail * WING_AREA * WING_SPAN) * (cn_r + cn_dr)
-                + p_factor_my
-                - 1800.0 * S.omega_body.y; // low-speed yaw rate damping floor (prevents low-speed flat-spin runaway)
+    double My_stab = -(q * WING_AREA * WING_SPAN) * (cn_beta + cn_p)
+                     -(q_tail * WING_AREA * WING_SPAN) * (cn_r + cn_bdot + cn_dr);
+
+    // Rotate Roll & Yaw aerodynamic moments from Stability Axes to Body Axes (A-4E-C style)
+    // Only apply smooth rotation in normal flight envelope (clamped alpha prevents inversion at >90 deg)
+    const double alpha_rot = clamp(alpha, -45.0 * DEG2RAD, 45.0 * DEG2RAD);
+    const double cos_ar    = std::cos(alpha_rot);
+    const double sin_ar    = std::sin(alpha_rot);
+
+    double Mx = Mx_stab * cos_ar - My_stab * sin_ar
+              + prop_torque_roll
+              - 700.0 * S.omega_body.x;
+
+    double My = My_stab * cos_ar + Mx_stab * sin_ar
+              + p_factor_my
+              - 1800.0 * S.omega_body.y;
 
     // Stall buffet / cockpit head shake
     const double buffet = stall_blend * clamp(q / 3500.0, 0.0, 1.0);
@@ -692,7 +772,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_simulate(double dt) {
     if (dt <= 0.0 || dt > 0.25) dt = 0.006;
     update_controls(dt);
     update_engine(dt, S.vel_body.x - S.wind_body.x);
-    compute_aerodynamics();
+    compute_aerodynamics(dt);
 }
 
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_surface(double h, double h_obj, unsigned,

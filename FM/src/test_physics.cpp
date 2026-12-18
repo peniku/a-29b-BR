@@ -68,7 +68,7 @@ int main() {
     double beta_damped = std::fabs(std::atan2(w, u) * 57.2958);
     std::printf("Test 1 (3.0s after rudder release): |wy|=%.3f deg/s, |beta|=%.3f deg\n",
                 wy_damped, beta_damped);
-    ok &= check(wy_initial < 0.0 && beta_deg < -10.0, "Right rudder produces negative My (nose right, left sideslip)");
+    ok &= check(wy_initial < 0.0 && beta_deg < -5.0 && beta_deg > -25.0, "Right rudder produces controlled nose-right sideslip (5-25 deg)");
     ok &= check(wy_damped < 1.5 && beta_damped < 1.5, "Yaw rate and sideslip damp cleanly to ~0 after rudder release");
 
     // -------------------------------------------------------------------------
@@ -122,6 +122,26 @@ int main() {
     ok &= check(idle_ng > 0.64 && idle_ng < 0.66, "Idle Ng matches EICAS (64.6%)");
     ok &= check(max_ng > 0.99 && max_ng < 1.01, "Max Ng matches EICAS (100%)");
     ok &= check(max_thr > 10000.0 && max_thr < 14000.0, "Max static thrust is realistic PT6A-68C (~11.9 kN, T/W < 0.35)");
+
+    // -------------------------------------------------------------------------
+    // TEST 4: Steady Roll Rate at 250 KCAS (must be ~110-185 deg/s, NOT 400+!)
+    // -------------------------------------------------------------------------
+    ed_fm_hot_start_in_air();
+    ed_fm_set_atmosphere(1000.0, 281.65, 336.4, 1.1117, 89874.0, 0, 0, 0);
+    ed_fm_set_command(2002, 1.0f); // full right roll
+    double wx = 0.0;
+    const double Ixx = 5800.0;
+    for (int i = 0; i < 400; ++i) { // 2.4s
+        ed_fm_set_current_state(0,0,0, 128.0,0,0, 0,1000,0, 0,0,0, wx,0,0, 0,0,0,1);
+        ed_fm_set_current_state_body_axis(0,0,0, 128.0,-2.0,0, 0,0,0, 0,0,0, wx,0,0, 0,0,0, 0,0);
+        ed_fm_simulate(dt);
+        double mx, my, mz;
+        ed_fm_add_local_moment(mx, my, mz);
+        wx += (mx / Ixx) * dt;
+    }
+    double roll_dps = wx * 57.2958;
+    std::printf("Test 4 (full roll @ 250 KCAS): steady roll rate = %.1f deg/s\n", roll_dps);
+    ok &= check(roll_dps > 100.0 && roll_dps < 190.0, "Roll rate at 250 KCAS is realistic A-29B (100-190 deg/s)");
 
     return ok ? 0 : 1;
 }
