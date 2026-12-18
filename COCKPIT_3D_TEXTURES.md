@@ -1,0 +1,116 @@
+# A-29B Super Tucano (DCS) — Plano de Melhorias 3D e Texturas do Cockpit
+
+> [!IMPORTANT]
+> **LEITURA OBRIGATÓRIA PARA QUALQUER IA QUE MEXER EM 3D OU TEXTURAS NESTE PROJETO:**
+> 1. Leia este documento inteiro antes de editar qualquer `.EDM` ou textura.
+> 2. **Documente aqui TUDO o que for levantado, pesquisado, alterado ou testado** no 3D e nas texturas.
+> 3. **SEMPRE faça backup** do `Cockpit/Shape/Cockpit_A-29B.EDM` e de qualquer textura/zip antes de sobrescrever.
+> 4. Para assuntos de Flight Model (EFM/Lua), consulte [`FM_INVESTIGATION.md`](./FM_INVESTIGATION.md).
+
+---
+
+## 1. Inventário de Arquivos 3D e Texturas do Cockpit
+
+- **Modelo 3D compilado do cockpit:** `Cockpit/Shape/Cockpit_A-29B.EDM` (~6,6 MB, não criptografado; ~108 mil triângulos no total; sem `.blend`/`.max` fonte no repositório).
+- **Ferramenta local disponível:** Blender 4.2 instalado na máquina.
+- **Texturas do cockpit:**
+  - `Cockpit/Textures/`: `A29_frontal_panel*.png`, `A29_CMFD*.png`, `A29_UFCP*.png`, `A29_instruments*.png`, `A29_alarms*.png` (diffuse, `_nml`, `_RoughMet`, `_lm`).
+  - `Textures/A-29B.zip`: `a29b_Cockpit1.dds`, `a29b_consoleinstruments.dds` (`_RoughMet`, `_nml`, `_lm`), `a29b_frontinstruments.dds`, `a29b_panels.bmp`, `a29b_glass.dds`, `a29b_mirrors.dds`, `a29b_throttle.png`.
+
+---
+
+## 2. Lista de Itens Levantados (Backlog 3D & Texturas — Sincronizado com GitHub Issues)
+
+> **Modo atual:** Todos os itens abaixo também estão registrados como Issues em `peniku/a-29b-BR`:
+> - **Issue #2:** Item #1 — Arco do Canopy, Moldura do Para-Brisa e Vidro (3D + PBR)
+> - **Issue #3:** Item #2 — Console Direito, Painel de Disjuntores (CBs), Piso e Assento Mk.10LCX
+> - **Issue #4:** Item #3 — Alavanca do Trem de Pouso (Gear UP/DOWN) + Luzes do Trem (Lua)
+> - **Issue #5:** Item #4 — Alavanca do Flap dessincronizada Cockpit ↔ HOTAS (Lua)
+> - **Issue #6:** Item #5 — Painel Frontal (1ª Versão A-29B FAB), Botão SALVO e VSI
+> - **Issue #7:** Calibração fina em voo da `A29B_EFM.dll` (ver `FM_INVESTIGATION.md`)
+
+### Item #1 — Arco do Canopy, Moldura do Para-Brisa e Vidro (3D + PBR)
+- **Problema observado:** O arco superior do canopy tem aspecto "quadriculado"/facetado com segmentos retos visíveis.
+- **Causa raiz:** Baixa contagem de polígonos na malha original (`Cockpit_A-29B.EDM` — a moldura inteira do canopy tem apenas **1.098 triângulos**).
+- **Plano aprovado:**
+  - **3D (cirúrgico):** Suavizar **apenas** a moldura do canopy, moldura do para-brisa e vidro no Blender 4.2 com mais segmentos na curva, gravando essas peças numa cópia do `Cockpit_A-29B.EDM` **sem mexer** em botões clicáveis (`PNT_*`), telas/connectors (HUD/CMFD/UFCP/BFI) nem animações.
+  - **Cuidados obrigatórios:**
+    1. Preservar a separação hierárquica entre arco fixo (para-brisa) e arco móvel (animação de abrir/fechar canopy).
+    2. Proteger/checar o encaixe dos dois espelhos (`mirror_material.fx`) e da caixa/sensor no topo do arco para não flutuarem nem enterrarem.
+    3. Preservar UVs e recalcular normais suaves + tangentes.
+  - **Textura/PBR complementar:** Ajustar cor e `RoughMet` do arco para acabamento fosco antirreflexo (fiel ao A-29B real) em vez do cinza claro brilhante atual.
+- **Status:** `ANOTADO (aguardando fechar lista completa)`
+
+### Item #2 — Console Direito, Parede Lateral, Piso e Assento Ejetável (Texturas + PBR)
+- **Problema observado (print do console direito):**
+  1. **Painéis do Console Direito** (`MDP 1/2`, `AVIONICS MASTER`, `SMS`, `V/UHF`, `ECS`, `ELECTRIC`, `ICE PROT`, `PITOT/STAT`, `INTL LT`):
+     - Legendas borradas / baixa resolução;
+     - Switches e knobs brancos estourados/chapados sem textura metálica, serrilhado ou sombreamento;
+     - Guardas vermelhos (painel `ELECTRIC`) com aparência de plástico liso sem relevo/desgaste.
+  2. **Estrutura cinza do console direito e parede lateral/trilho do canopy:** cor cinza chapada totalmente lisa (sem grão de pintura aeronáutica, sem rebites, sem desgaste de uso, sem `RoughMet` realista).
+  3. **Grade/suporte cinza abaixo do painel `FUEL`:** cinza liso sem textura/profundidade.
+  4. **Piso metálico do cockpit (canto inferior esquerdo):** textura muito borrada / baixa resolução.
+  5. **Lateral do assento ejetável (Martin-Baker Mk.10LCX, centro inferior):** textura extremamente pixelada/borrada na lateral escura e na faixa de advertência amarelo/preto.
+- **Arquivos alvo prováveis:** `Textures/A-29B.zip` (`a29b_Cockpit1.dds`, `a29b_consoleinstruments.dds` + `_nml`/`_RoughMet`/`_lm`, `a29b_panels.bmp`).
+- **Plano aprovado:**
+  - Buscar **fotos de referência reais** do cockpit do Embraer A-29B Super Tucano (FAB / USAF / Sierra Nevada — console direito, painéis ECS/ELECTRIC/ICE PROT/INTL LT, piso e assento Martin-Baker Mk.10LCX).
+  - Refazer/upscalar as texturas (2K/4K) com tipografia nítida, pintura aeronáutica fosca com leve desgaste operacional, rebites/parafusos, e mapas `_nml` (normal) e `_RoughMet` (PBR) coerentes.
+- **Status:** `ANOTADO (aguardando fechar lista completa)`
+
+### Item #3 — Alavanca do Trem de Pouso (Gear UP/DOWN) sem Animação + Luzes do Trem (Lua + Textura)
+- **Problema observado (print do painel LANDING GEAR):** A alavanca do trem de pouso (`PNT_821`, arg `821`) nunca se move entre UP e DOWN — fica sempre travada na mesma posição.
+- **Causa raiz já identificada no código Lua (não precisa mexer no `.EDM`!):**
+  - Em `Cockpit/Scripts/clickabledata.lua` (linhas 109–113), `PNT_821` (Landing Gear Up/Down, `arg 821`), `PNT_822`, `PNT_823` e `PNT_851` estão ligados a `devices.GEAR`.
+  - Porém, em `Cockpit/Scripts/device_init.lua` (linha 29), **`creators[devices.GEAR]` está comentado** (`-- creators[devices.GEAR] = ...`), então nenhum script Lua anima o `arg 821` nem controla as 4 luzes de indicação do trem (`GEAR_NOSE_LIGHT`, `GEAR_LEFT_LIGHT`, `GEAR_RIGHT_LIGHT`, `GEAR_HANDLE_LIGHT`, args `209–212`).
+- **Plano aprovado:**
+  - Reativar `devices.GEAR` em `Cockpit/Scripts/device_init.lua` apontando para `Systems/gear.lua` corrigido.
+  - Sincronizar a animação da alavanca (`arg 821`) tanto por clique no cockpit quanto por atalho de teclado/HOTAS (`G` / `Gear Up` / `Gear Down`), refletindo o estado real do trem na `A29B_EFM.dll`.
+  - Ativar as 4 luzes do trem de pouso (3 verdes travado embaixo + luz vermelha na alavanca em trânsito).
+  - *Visual/Textura:* aproveitar o pacote de texturas para melhorar também o acabamento da roda branca da alavanca e do painel `LANDING GEAR` / `EXT LT` ao lado.
+- **Status:** `ANOTADO (aguardando fechar lista completa)`
+
+### Item #4 — Alavanca do Flap no Quadrante da Manete dessincronizada nos dois sentidos (Lua)
+- **Problema confirmado pelo usuário no DCS:**
+  - **Clicando no cockpit (`PNT_912`, arg `912`):** a alavanca 3D se move, mas **não baixa/sobe os flaps nas asas** (não aciona o EFM).
+  - **Usando comando de joystick/HOTAS (`PlaneFlaps`/`On`/`Off`):** **baixa/sobe os flaps nas asas**, mas **não movimenta a alavanca 3D no cockpit**.
+- **Causa raiz já identificada no código Lua:**
+  - Em `Cockpit/Scripts/Systems/flaps.lua` (linhas 19–20), a função `SetCommand(command, value)` está **completamente vazia** (`function SetCommand(command,value) end`).
+  - Por isso, os comandos de HOTAS/teclado (`72`, `145`, `146`) chegam na `A29B_EFM.dll` e movimentam os flaps nas asas (`arg 9/10`), mas ninguém atualiza a alavanca do cockpit (`device_commands.flaps` / arg `912`) — e clicar no cockpit também não despacha o comando para o EFM.
+- **Plano aprovado:**
+  - Implementar `SetCommand` e sincronização em `Cockpit/Scripts/Systems/flaps.lua` nos dois sentidos:
+    - HOTAS/teclado (`PlaneFlaps`, `PlaneFlapsOn`, `PlaneFlapsOff`) → move a alavanca do cockpit (`dev:performClickableAction(device_commands.flaps, ...)`).
+    - Clique no cockpit (`device_commands.flaps`) → despacha `PlaneFlapsOn` (`145`) / `PlaneFlapsOff` (`146`) para o EFM (com guarda contra loop recursivo).
+- **Status:** `ANOTADO (aguardando fechar lista completa)`
+
+### Item #5 — Painel Frontal (1ª Versão A-29B FAB: 2 CMFDs + BFI + ASI/VSI Standby + UFCP)
+- **Especificação confirmada pelo usuário:** Manter fiel à **primeira versão do cockpit do A-29B da FAB** (2 CMFDs + BFI central + ASI/VSI analógicos abaixo do BFI + UFCP + HUD + placa `FAB-5935`; **não** alterar para layout modernizado de 3 telas/WAD).
+- **Melhorias visuais anotadas pelo print frontal:**
+  1. **Chapa do painel frontal (`A29_frontal_panel.png` / `_RoughMet` / `_nml`):** substituir o cinza liso atual por `FS 36231` (Dark Gull Gray) com micro-textura de pintura aeronáutica, AO sutil ao redor dos CMFDs/BFI/UFCP e leve desgaste operacional nas bordas.
+  2. **Botão `SALVO` (canto inferior esquerdo):** melhorar nitidez e contraste das faixas amarelo/preto e da legenda `SALVO`.
+  3. **Mostrador VSI (ao lado do ASI, abaixo do BFI):** melhorar contraste/legibilidade diurna das marcações brancas.
+  4. **Barras/molduras laterais do glare shield e arco do canopy:** harmonizar o PBR fosco antirreflexo (`FS 37038` / `FS 36231`) com o painel frontal.
+- **Status:** `ANOTADO (aguardando fechar lista completa)`
+
+---
+
+## 3. Guia de Referência Real (Embraer A-29B FAB 1ª Versão — Ref. Fotográfica `FAB-5906`)
+
+Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB-5906`)** enviada pelo usuário (prevalece sobre especificações genéricas de outras forças aéreas):
+
+| Área do Cockpit | Referência Real (`FAB-5906`) | Cor Base Alvo (Hex aprox.) | Acabamento PBR (`RoughMet`: R=AO, G=Roughness, B=Metallic) | O que corrigir no Mod |
+| :--- | :--- | :--- | :--- | :--- |
+| **Arco do Para-Brisa / Canopy (interior)** | **Cinza claro aeronáutico acetinado** com rebites/parafusos sextavados e junta de borracha cinza-escuro nas bordas | `#B4BAC0` (estrutura), `#3A3E42` (borracha) | Acetinado suave (`Roughness 0.50–0.62`, `Metallic 0.15`), rebites e costuras no `_nml` | Suavizar a malha 3D low-poly (Item #1) + adicionar textura com rebites/borracha de vedação |
+| **Glare Shield (topo do painel)** | Grafite/preto acetinado com textura fina + saídas de ar redondas laterais | `#2B2E32` | `Roughness 0.58–0.68`, `Metallic 0.08` | Harmonizar tom grafite acetinado com o painel |
+| **Painel Frontal e Estrutura dos Consoles** | **Cinza azulado médio (`FS 36231`)** com parafusos Dzus e sombras reais | `#6F7A86` | Semi-fosco (`Roughness 0.62–0.72`, `Metallic 0.12`), micro-textura + AO ao redor dos painéis | Substituir o cinza claro chapado/liso atual por `FS 36231` azulado com grão, parafusos e AO |
+| **Parede Lateral Direita (Painel de Disjuntores / CBs)** | **Painel completo de Circuit Breakers:** fileira superior marrom/cobre (`#7A4A24`) + 3 fileiras inferiores preto fosco com disjuntores metálicos redondos e legendas brancas | `#7A4A24` / `#1A1C1E` + CBs `#B8BEC4` | Painel fosco (`Roughness 0.72`) + pinos metálicos (`Metallic 0.75`, `Roughness 0.35`) | No mod atual essa área é um **buraco preto vazio** — adicionar textura/normal/RoughMet detalhada de CBs! |
+| **Painéis do Console Direito (`MDP/ECS`, `ELECTRIC`, `ICE PROT`, `INTL LT`)** | Preto fosco anodizado + serigrafia branca nítida + parafusos metálicos | `#1A1C1E` + texto `#E8ECEF` | `Roughness 0.72–0.80`, `Metallic 0.05` | Aumentar resolução, nitidez das legendas, parafusos e textura de superfície |
+| **Switches Metálicos e Guardas Vermelhos** | Alavancas em **aço/cromado brilhante**; guardas em **vermelho-escuro tático** | Switch `#C2C8CE`, Guarda `#9E1B1B` | Switch: `Roughness 0.25–0.32`, `Metallic 0.88`; Guarda: `Roughness 0.50`, `Metallic 0.10` | Switches hoje estão cinza fosco; guardas estão vermelho vivo flat |
+| **Knobs Rotativos (`ECS TEMP`, `PNL/CSL/CHART BRT`)** | Cinza-claro/off-white com **serrilhado lateral bem marcado e risco preto indicador** | `#C8CDD2` + risco `#181A1C` | `Roughness 0.58–0.68`, `Metallic 0.05`, `_nml` com ranhuras | Knobs hoje estão branco estourado (`#FFFFFF`) sem sombra nem serrilhado |
+| **VSI (abaixo do BFI, à direita do ASI)** | Fundo preto fosco com escala e números brancos bem legíveis | `#141618` + marcações `#ECEFF2` | Vidro com leve reflexo | Melhorar contraste/legibilidade diurna |
+| **Piso e Assento Martin-Baker Mk.10LCX** | Piso cinza azulado com desgaste metálico; assento preto fosco com faixas amarelo/preto nítidas | Piso `#5A636D`, Assento `#1C1E20` / `#DDA818` | Piso com riscos metálicos; assento fosco + tecido | Remover aspecto borrado/pixelado de baixa resolução |
+
+---
+
+## 4. Diário de Execução 3D e Texturas
+
+*(As alterações aplicadas, backups e resultados de teste no DCS serão registrados aqui conforme formos executando.)*
