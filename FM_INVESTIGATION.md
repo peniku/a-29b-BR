@@ -1,0 +1,225 @@
+# A-29B Super Tucano (DCS) — Investigação e Base de Conhecimento do Flight Model
+
+> [!IMPORTANT]
+> **LEITURA OBRIGATÓRIA PARA QUALQUER IA QUE MEXER NESTE PROJETO:**
+> 1. Leia este documento inteiro antes de propor ou editar qualquer arquivo.
+> 2. **Documente aqui TUDO o que for aprendido, testado, alterado ou revertido** (na Seção 8 — Diário de Testes e Alterações).
+> 3. Consulte também [`AGENTS.md`](./AGENTS.md). Este arquivo é a fonte única de verdade compartilhada entre todas as IAs e desenvolvedores do projeto.
+
+---
+
+## 1. Arquitetura Atual do Flight Model
+
+Ao inspecionar o repositório (`entry.lua`, `A-29B.lua`, `FM/config.lua`, `Cockpit/Scripts/Systems/` e os símbolos/strings de `bin/avSimplest.dll`), confirmou-se a seguinte estrutura:
+
+- **Binário EFM (`bin/avSimplest.dll`):**
+  - Declarado em `entry.lua` via `make_flyable("A-29B", current_mod_path..'/Cockpit/Scripts/', A29B, current_mod_path..'/comm.lua')` com `A29B[2] = 'avSimplest'`.
+  - **Não existe código-fonte C++ (`.cpp`/`.h`) neste repositório**, apenas a DLL compilada (`bin/avSimplest.dll`).
+  - A inspeção dos símbolos internos da DLL revela que ela implementa a classe **`ExternalFM::ExternalSFM`** (com `AeroDynamicsSystem`, `ControlSystem`, `EngineSystem`), exportando a API padrão de EFM do DCS (`ed_fm_simulate`, `ed_fm_add_local_force`, `ed_fm_add_local_moment`, `ed_fm_configure`, etc.).
+  - **Descoberta-chave:** Diferente de um EFM totalmente independente baseado em tabelas completas 6-DOF, o `ExternalSFM` desta DLL **consome parâmetros no formato `SFM_Data`** (`Cx0`, `Cya`, `B`, `B4`, `Nmg`, `MinRUD`, `MaksRUD`, `ForsRUD`, `dcx_eng`, `hMaxEng`, `dpdh_m`, `dpdh_f`, `Nominal_RPM`, etc.) definidos em `A-29B.lua`, somados a `FM/config.lua`.
+
+- **Configuração de Massa, Inércia e Suspensão (`FM/config.lua`):**
+  - `center_of_mass = {-0.4697, -0.552, 0.0}`
+  - `moment_of_inertia = {14056.0, 40927.0, 30700.0}` (no sistema do DCS: `{Ixx (roll), Iyy (yaw), Izz (pitch)}`)
+  - Flag `debug = false` na linha 1 (pode ser usada para habilitar telemetria/debug do EFM).
+  - *Anomalia lateral já identificada na suspensão:* o trem principal direito tem metade do amortecimento de compressão (`main_amortizer_direct_damper_force_factor / 2.0`, linha 278) e raio de roda diferente (`0.53` vs `0.563` do trem esquerdo, linhas 281 e 233).
+
+- **Dados Aerodinâmicos e de Motor (`A-29B.lua`, linhas 523–779):**
+  - Tabela `SFM_Data.aerodynamics` com coeficientes escalares (`Cy0 = 0.1933`, `Mzalfa = 4.355`, `Mzalfadt = 0.8`, `kjx = 2.25`, `kjz = 0.00125`, `Czbe = -0.056`) e `table_data` em função de Mach (`Cx0`, `Cya`, `B`, `B4`, `Omxmax`, `Aldop`, `Cymax`).
+  - Tabela `SFM_Data.engine` e `extended` (`thrust_max` com `17000 N` ao nível do mar de 0 a 400 KCAS, `TSFC_max`, `rpm_throttle_responce`, `thrust_rpm_responce`).
+
+- **Sistemas em Lua (`Cockpit/Scripts/Systems/`):**
+  - `avionics.lua`: apenas controla indicadores de trim e luz de cautela do `AutoRudder` (`MAN_RUD_T`), não aplica forças de voo.
+  - `engine.lua`, `autopilot.lua`, `flaps.lua`, `brakes.lua`, `airbrake.lua`: interface de comandos e cockpit; a física de voo em si está na `avSimplest.dll` + parâmetros de `A-29B.lua` e `FM/config.lua`.
+
+---
+
+## 2. Investigação 1 — "Túnel de Vento" (A-4E-C vs A-29B) e Influência do Modelo 3D
+
+**Pergunta:** *O A-4E-C foi feito em túnel de vento e o A-29B não tem túnel de vento (o formato dele não implica nada em como ele responde ao voo)? Isso é verdade ou boato?*
+
+### Conclusão: **Meia-verdade com um ponto técnico muito importante**
+
+1. **Sobre o formato 3D (`.EDM`):**
+   - **No DCS World, NENHUM avião — nem o A-4E-C, nem os módulos oficiais da Eagle Dynamics, nem o A-29B — usa a geometria 3D (`.EDM`) para simular aerodinâmica em tempo real.**
+   - O arquivo `.EDM` (`Shapes/a-29b.EDM`) serve apenas para renderização visual e colisão (`A-29B-collision.EDM`). O DCS não roda túnel de vento virtual / CFD sobre a malha 3D. Portanto, a frase *"o formato 3D não implica nada na resposta de voo"* é **verdadeira para qualquer aeronave no DCS**.
+
+2. **Onde está a diferença real entre o A-4E-C e este A-29B:**
+   - **Community A-4E-C:** O EFM em C++ do A-4E-C foi construído usando **tabelas aerodinâmicas (lookup tables) extraídas de relatórios reais de túnel de vento da NASA/Douglas** para o A-4 Skyhawk (curvas reais de $C_L$, $C_D$, $C_m$, $C_n$, $C_l$ variando com $\alpha$, $\beta$, Mach, deflexão de superfícies, slats, etc.) e ajustado com feedback de pilotos reais de A-4.
+   - **Este A-29B:** **Não utiliza dados de túnel de vento do A-29B** (que são dados proprietários/restritos da Embraer, diferentemente dos relatórios públicos antigos da NASA para o A-4). Ele utiliza um **`ExternalSFM`** (`avSimplest.dll`) alimentado por parâmetros simplificados (`SFM_Data` em `A-29B.lua`), estimados e ajustados manualmente.
+
+---
+
+## 3. Investigação 2 — Giro no Próprio Eixo ao Aplicar Rudder (Yaw Spin)
+
+**Sintoma:** *Ao aplicar rudder (leme), o avião começa a girar continuamente em torno do próprio eixo.*
+
+### Causas Raiz Identificadas
+
+1. **Momento de inércia em yaw (`Iyy`) muito superdimensionado em `FM/config.lua`:**
+   - Em `FM/config.lua` (linha 106):
+     ```lua
+     moment_of_inertia = {14056.0, 40927.0, 30700.0}
+     ```
+   - No DCS, o eixo Y é o eixo vertical (yaw). Um valor de `Iyy = 40.927 kg·m²` é extremamente alto para um turboélice leve de ~3.356 kg vazio (a título de comparação, é mais da metade da inércia de um caça a jato como o F-16).
+   - Com inércia rotacional muito alta, uma vez que o avião adquire velocidade angular em yaw ($\omega_y$), **ele carrega muito momento angular e demora muito para parar de girar**, especialmente se o amortecimento aerodinâmico for fraco.
+
+2. **Baixa estabilidade direcional e ausência de amortecimento completo em yaw no `ExternalSFM`:**
+   - Em `A-29B.lua` (linha 532), o único parâmetro direcional exposto no `SFM_Data` é:
+     ```lua
+     Czbe = -0.056
+     ```
+   - O `SFM_Data` não possui tabelas completas de derivadas laterais-direcionais ($C_{n\beta}$ de estabilidade direcional, $C_{nr}$ de amortecimento de taxa de guinada, $C_{l\beta}$ de efeito diedro / acoplamento yaw-roll).
+   - Em um avião real, dar rudder gera derrapagem ($\beta$), que imediatamente cria: (a) momento restaurador da deriva ($C_{n\beta}$), (b) amortecimento proporcional à velocidade de giro ($C_{nr}$), e (c) rolagem induzida pelo efeito diedro ($C_{l\beta}$). Sem essas derivadas bem modeladas (conforme também relatado nas Issues #118 e #119 do repositório original `luizrenault/a-29b-community`), o rudder atua quase como um "motor de giro" puro em torno do eixo vertical.
+
+3. **Efeito de *prop wash* no rudder implementado na DLL (`avSimplest.dll`):**
+   - O changelog (v0.5.5) registra a adição de *"Rudder and Elevator prop wash effect"*. Quando o prop-wash gera momento de guinada no leme sem o devido amortecimento aerodinâmico ($C_{nr}$) — especialmente em baixa velocidade ou alto AoA — a aeronave entra em rotação contínua no próprio eixo ("pião" / *flat spin* artificial).
+
+---
+
+## 4. Investigação 3 — Subida Vertical Travando no Ar Antes de Cair (Stall Freeze / "Modo Drone")
+
+**Sintoma:** *Ao subir verticalmente em linha reta, antes de começar a cair, o avião "trava" (congela/paira) no ar e só depois cai.*
+
+### Evidências Confirmadas no Projeto e Comunidade
+- **Já documentado no `README.md` (linha 215):**
+  > `- Stall is weird (freezes in space), same when flying inverted, on apex of looping, etc.`
+- **Já reportado na comunidade (`luizrenault/a-29b-community`, Issue #141):**
+  > *"Aeronave se comportando como drone nas velocidades de stall e em solo com potência aplicada"*
+
+### Causas Raiz Identificadas
+
+1. **Comportamento do `ExternalSFM` / SFM próximo de velocidade zero ($V \to 0$) e pitch $\pm 90^\circ$:**
+   - No ápice de uma subida vertical (ou topo de um looping), a velocidade aerodinâmica cai para próximo de `0 kt` e o ângulo de arfagem passa por $+90^\circ$.
+   - Modelos simplificados tipo SFM / `ExternalSFM` sofrem com dois problemas clássicos nessa região:
+     1. **Singularidade / proteção anti-`NaN` em $V \approx 0$:** O cálculo de $\alpha = \operatorname{atan2}(-v_y, v_x)$ e $\beta = \arcsin(v_z / V)$ fica indefinido quando $V \to 0$. Para evitar crash/NaN, o código costuma travar/zerar forças ou momentos aerodinâmicos abaixo de uma velocidade mínima, ou sofrer **gimbal lock** em Euler pitch = $\pm 90^\circ$, fazendo a atitude "congelar" brevemente no espaço até a gravidade acelerar o avião para trás/baixo.
+     2. **Ausência de dinâmica real de pós-estol:** Em `A-29B.lua` (linhas 595–617), a tabela `SFM_Data` apenas define `Aldop = 18°` e `Cymax = 1.7771` em baixa velocidade (`0` a `110 kt`), sem curva de pós-estol (queda de $C_L$ e aumento de $C_D$ para $\alpha$ de $18^\circ$ até $90^\circ$/$180^\circ$) e sem momento de picada (*pitch-down*) nem queda natural de asa (*wing drop*).
+
+2. **Empuxo estático alto e constante em `0 KCAS` + Prop-wash:**
+   - Em `A-29B.lua` (linha 678), `extended.thrust_max` entrega `17000 N` constantes de `0 KCAS` até `400 KCAS` (mesmo sem queda realista de empuxo com velocidade de avanço da hélice ou de potência com altitude baixa). Somado ao prop-wash artificial sobre profundor/leme em velocidade quase nula, o avião perde a transição natural de perda de controle no ápice e "pendura" como um drone antes da gravidade vencer e derrubar o nariz.
+
+---
+
+## 5. O Que Pode Ser Ajustado Aqui vs. O Que Exige o Código C++
+
+| Aspecto | Ajustável só com Lua (`A-29B.lua` / `FM/config.lua`)? | Requer código-fonte C++ (`avSimplest.dll`)? |
+| :--- | :---: | :---: |
+| Momento de inércia (`Ixx, Iyy, Izz`) e CG (`FM/config.lua`) | **Sim** (testar redução de `Iyy` e `Izz`) | Não |
+| Estabilidade direcional básica (`Czbe`), `kjx`, `kjz`, `Aldop`, `Cymax`, tabela de empuxo (`A-29B.lua`) | **Sim** (efeito depende de quanto o `ExternalSFM` lê cada campo) | Parcialmente |
+| Assimetria do trem de pouso direito/esquerdo (`FM/config.lua`) | **Sim** | Não |
+| Amortecimento de yaw ($C_{nr}$), acoplamento yaw-roll ($C_{l\beta}$), intensidade do prop-wash | **Não** | **Sim** |
+| Correção definitiva do "congelamento no ar" em $V \to 0$ / pós-estol / gimbal lock | **Não** (só mitigável parcialmente) | **Sim** |
+
+### Próximos Passos Sugeridos de Diagnóstico
+1. **Confirmar se o código-fonte C++ da `avSimplest.dll` está disponível** (sem ele, só conseguimos mitigar via `FM/config.lua` e `A-29B.lua`, não corrigir a física interna de pós-estol/gimbal lock/prop-wash).
+2. **Testar `debug = true` em `FM/config.lua`** no DCS para visualizar em tempo real `Alpha`, `Beta`, `wx/wy/wz`, `Fx` e confirmar exatamente quais variáveis do `A-29B.lua` alteram o comportamento do `ExternalSFM` em voo.
+3. **Experimento controlado em Lua:** testar redução de `moment_of_inertia` (especialmente `Iyy`) em `FM/config.lua` e ajuste de `Czbe` em `A-29B.lua` para medir o impacto direto no giro de rudder.
+
+---
+
+## 6. Código-Fonte da `avSimplest.dll` e Caminhos Alternativos
+
+### Onde está o código-fonte da `avSimplest.dll`?
+- O código-fonte C++ da `avSimplest.dll` **não é público no GitHub** (`luizrenault/a-29b-community` distribui apenas os binários compilados `bin/avSimplest.dll` e `bin/avSimplestRadio.dll`).
+- O próprio `README.md` (linha 8) esclarece a política do autor (**Luiz Renault**):
+  > *"All aircraft systems implemented in C++ can be freely used in other non-paid public open-source DCS World Modules on request."*
+- **Como solicitar acesso:**
+  1. Pelo repositório oficial no GitHub: `https://github.com/luizrenault/a-29b-community` (abrindo issue ou entrando em contato com `luizrenault`).
+  2. Pelo tópico oficial no fórum da Eagle Dynamics: `https://forums.eagle.ru/topic/265017-a-29-super-tucano/`.
+
+### Detalhe Crítico de Arquitetura: O que mais está dentro da `avSimplest.dll`
+A `avSimplest.dll` **não contém apenas o Flight Model (`ExternalFM::ExternalSFM`)**. Conforme `Cockpit/Scripts/device_init.lua`, ela também fornece os dispositivos C++ do cockpit:
+- `avSimplestMFD` / `ccSimplestMFD` (CMFDs esquerdo e direito)
+- `ccSimplestHUD` (HUD)
+- `avSimplestWeaponSystem` (sistema de armamentos)
+- `avSimplestFLIR` (FLIR)
+- `LR::avSimplestILS` (ILS)
+
+### Alternativa caso não consiga o código-fonte: DLL de EFM separada
+No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perder a `avSimplest.dll`:
+- Em `entry.lua`, pode-se declarar duas DLLs em `binaries = { 'avSimplest', 'A29B_EFM' }` e apontar `A29B[2] = 'A29B_EFM'` no `make_flyable(...)`.
+- A `avSimplest.dll` continuaria carregando os aviônicos/cockpit, enquanto uma nova DLL `A29B_EFM.dll` (escrita em C++ a partir do `ED_FM_Template` oficial do DCS ou de bases open-source como Community A-4E-C / OV-10A) implementaria um EFM 6-DOF limpo apenas para as callbacks `ed_fm_*`.
+- *Ressalva a validar antes:* confirmar se algum dispositivo de cockpit na `avSimplest.dll` depende de chamadas internas diretas ao `ExternalSFM` (ou se tudo é lido via `base_data` / `param_handle` padrão do DCS).
+
+---
+
+## 7. Engenharia Reversa vs. Reconstrução Limpa (Status: Projeto Original Abandonado)
+
+### Lua vs. C++ (DLL)
+- **Arquivos `.lua` (`A-29B.lua`, `FM/config.lua`, `Cockpit/Scripts/`):** Já são **código-fonte aberto em texto puro** — não precisam de engenharia reversa; podemos ler e editar tudo diretamente.
+- **Binário `bin/avSimplest.dll` (C++ compilado, ~428 KB):** É onde está a lógica de física (`ExternalFM::ExternalSFM`) e também os dispositivos de aviônicos.
+
+### Por que NÃO vale a pena fazer engenharia reversa da `avSimplest.dll`
+1. **Complexidade e fragilidade:** Descompilar C++ otimizado (ex.: Ghidra/IDA) e tentar recompilar uma DLL compatível com o DCS exigiria reconstruir headers internos não documentados da Eagle Dynamics (usados por `avSimplestMFD`, `ccSimplestHUD`, `avSimplestFLIR`, `avSimplestWeaponSystem`, `LR::avSimplestILS`). Qualquer divergência de ABI causa crash imediato no DCS.
+2. **Não precisa mexer nela para ter um Flight Model novo:** A API de EFM do DCS (`wHumanCustomPhysicsAPI_ImplementationDeclare.h`) é **pública e oficial** (vem na própria pasta `API/` do DCS World) e é independente dos aviônicos.
+
+### Estratégia Recomendada (Passo a Passo)
+1. **Teste rápido de desacoplamento (5 minutos):** Testar em `entry.lua` trocar `make_flyable("A-29B", ..., A29B, ...)` por `nil` no 3º parâmetro (usando temporariamente o SFM nativo do DCS), mantendo `'avSimplest'` em `binaries`.
+   - **Se o cockpit/HUD/CMFDs/FLIR continuarem funcionando:** fica provado que os aviônicos da `avSimplest.dll` **não dependem** do `ExternalSFM` interno, liberando o caminho 100% limpo para criar uma `A29B_EFM.dll` própria.
+2. **Caminho A (Definitivo — EFM próprio em C++):** Manter `avSimplest.dll` intacta só para aviônicos e criar `A29B_EFM.dll` limpa em C++ (com aerodinâmica 6-DOF de turboélice, pós-estol real sem congelar em $V \to 0$, amortecimento em yaw $C_{nr}$ e acoplamento yaw-roll $C_{l\beta}$).
+3. **Caminho B (Rápido — Ajustes em Lua):** Se quiser testar melhorias imediatas antes de escrever C++, ajustar `moment_of_inertia` e suspensão em `FM/config.lua` + `SFM_Data` em `A-29B.lua` (com `debug = true` em `FM/config.lua` para observar os números em tempo real no DCS).
+
+---
+
+## 8. Diário de Testes e Alterações (Changelog de Engenharia)
+
+### Teste #1 — Validação de Desacoplamento entre Aviônicos (`avSimplest.dll`) e Flight Model
+- **Data:** 2026-12-18
+- **Status:** `SUBSTITUÍDO PELO TESTE #2` (usuário solicitou implementar a solução completa antes de testar no DCS)
+- **Descoberta da Auditoria de Cockpit/Lua (`Cockpit/Scripts/**`):**
+  - **Confirmado:** Nenhum script Lua do cockpit depende de `param_handle` proprietário da `avSimplest.dll` para o Flight Model. Toda a comunicação de instrumentos (HUD, CMFDs, EICAS, BFI, UFCP, FLIR, ILS, armas) flui por `sensor_data` (`get_base_data()`), `BASE_SENSOR_*`, `iCommand*` padrão do DCS e draw arguments (`0, 3, 5, 9, 10, 11, 12, 15, 16, 17, 407`), além de `LEFT_BRAKE_PEDAL` / `RIGHT_BRAKE_PEDAL` (opcionais em `mainpanel_init.lua`).
+  - **Contrato exato do EICAS (`Cockpit/Scripts/Systems/CMFD/eicas.lua`):** `sensor_data.getEngineLeftRPM() * 100` alimenta o torque com `64.6% -> 0% TQ`, `84.0% -> 10% TQ`, `100.0% -> 100% TQ`. `getEngineLeftTemperatureBeforeTurbine()` alimenta T5 (`* 1.067`, verde `< 860 °C`).
+
+---
+
+### Teste #2 — Novo EFM 6-DOF Independente (`bin/A29B_EFM.dll`) + Correções em `FM/config.lua` e `entry.lua`
+- **Data:** 2026-12-18
+- **Status:** `PRONTO PARA TESTE NO DCS`
+- **Objetivo:** Substituir o `ExternalSFM` legado da `avSimplest.dll` por um EFM 6-DOF próprio, aberto e compilável em C++ (`FM/src/A29B_EFM.cpp` -> `bin/A29B_EFM.dll`), mantendo `avSimplest.dll` carregada intacta para os aviônicos (HUD, CMFDs, FLIR, ILS, armas).
+- **Arquivos criados/alterados:**
+  1. **`FM/src/A29B_EFM.cpp`** (novo): EFM 6-DOF completo do A-29B Super Tucano (EMB-314 / PT6A-68C), compilado contra os headers oficiais do DCS World (`Y:\DCS World\API\include`):
+     - **Correção do giro no eixo com rudder:** Estabilidade direcional realista (`Cn_beta = 0.155`), forte amortecimento de guinada (`Cn_r = -0.48` + piso de amortecimento em baixa velocidade), autoridade equilibrada de leme (`Cn_dr = 0.060`), acoplamento diedro yaw-roll (`Cl_beta = -0.095`) e *prop-wash* fisicamente limitado na cauda.
+     - **Correção do travamento no ar na subida vertical / estol:** Aerodinâmica 100% vetorial em eixos do corpo (imune a *gimbal lock* em ±90° de pitch e sem travamento/NaN em `V -> 0`), modelo contínuo 360° de estol e pós-estol com momento natural de picada na recuperação, e empuxo realista do PT6A-68C de 1.600 shp (~11,9 kN estático máx., `T/W ≈ 0,31`, nunca paira como drone).
+     - **Integração completa de sistemas:** Motor (Ng/Np/Torque/T5/FF alinhados ao `eicas.lua`, start/cutoff `309/310/311/313`), trem de pouso (`68/430/431`), flaps (`72/145/146`, arg `9/10`), freio aerodinâmico (`73/147/148/10025`), freios diferenciais e parking brake (`74/75/855/2101/2112/2113` + `LEFT/RIGHT_BRAKE_PEDAL`), NWS com atenuação por velocidade, trim 3 eixos (`93-99/215`), piloto automático básico (`386/389/408/427/428`), efeito solo, `ed_fm_make_balance` e telemetria `ed_fm_debug_watch` (`Ctrl+Pause`).
+  2. **`FM/src/build.ps1`** (novo): Script PowerShell para recompilar `bin/A29B_EFM.dll` via `zig c++` (x64 Windows, linkagem estática sem dependências externas).
+  3. **`FM/src/test_physics.cpp`** (novo): Suíte de testes físicos offline (step de rudder + release, subida vertical passando por `V = 0`, contrato PT6A-68C/EICAS).
+  4. **`FM/config.lua`**:
+     - `moment_of_inertia` ajustado de `{14056.0, 40927.0, 30700.0}` para `{5800.0, 14500.0, 11500.0}` (realista para 3.356 kg vazio; reduz drasticamente a inércia de yaw que alimentava o giro no rudder).
+     - Corrigida assimetria do trem principal direito: removido `/2.0` do `amortizer_direct_damper_force_factor` e `wheel_radius` igualado de `0.53` para `0.563`.
+  5. **`entry.lua`**:
+     - `binaries = { 'avSimplest', 'A29B_EFM' }`
+     - `A29B[2] = 'A29B_EFM'` e `make_flyable("A-29B", current_mod_path..'/Cockpit/Scripts/', A29B, current_mod_path..'/comm.lua')`.
+     - *Reversão rápida:* mudar `A29B[2]` para `'avSimplest'` volta ao EFM legado; trocar `A29B` por `nil` no `make_flyable` testa SFM nativo.
+- **Checklist para validar no DCS:**
+  1. Avião carrega sem crash; HUD, CMFDs (incluindo EICAS Torque/Ng/Np/T5/Fuel), UFCP, FLIR e armas funcionam normalmente?
+  2. Em voo de cruzeiro, aplicar **rudder forte e soltar**: a guinada estabiliza e amortece rápido sem ficar girando no próprio eixo?
+  3. **Subida vertical em linha reta (90°)** até perder velocidade: ele desacelera continuamente até `V = 0` e cai/abaixa o nariz naturalmente sem "travar" no ar?
+  4. **Taxi, decolagem, flaps, trem de pouso, freios diferenciais e pouso** respondem de forma suave e simétrica?
+  5. Pressionar **`Ctrl+Pause`** (Info Bar) para ver a telemetria `A29B_EFM` em tempo real se quiser ajustar algum ganho fino (taxa de rolagem, sensibilidade de pitch, velocidade máxima, etc.).
+- **Verificação Offline Concluída (2026-12-18):**
+  - `bin/A29B_EFM.dll` compilada com sucesso (`239.104 bytes`, x64 Windows PE DLL, sem dependências externas faltando) e validada via carregamento dinâmico x64 (`ctypes.WinDLL`: `DLL LOADED OK`).
+  - `FM/src/test_physics.cpp` — **7/7 testes PASS**:
+    - *Rudder step + release:* 1,5s de leme direito total → `beta = -26,31°`; 3,0s após soltar o pedal → `|wy| = 0,622°/s`, `|beta| = 0,630°` (amortecimento limpo, sem giro infinito).
+    - *Subida vertical (+90° pitch) com potência máxima:* desacelera suavemente passando por `V = 0` até cair (`min_vx = -5,02 m/s`, `0 NaNs`, sem congelar/pairar).
+    - *Motor PT6A-68C / EICAS:* Idle `Ng = 64,6%` (`0 N`), Máx `Ng = 99,9%` (`11.886 N` estático, `T/W ≈ 0,31`).
+- **Instalação no DCS World (2026-12-18):**
+  - Criada Junction NTFS: `M:\Saved Games\DCS\Mods\aircraft\A-29B` → `E:\Projetos\a-29b-BR`.
+  - Qualquer alteração em Lua ou recompilação de `bin/A29B_EFM.dll` feita neste repositório já reflete automaticamente no DCS sem precisar copiar arquivos.
+- **Resultado observado no DCS (Tentativa 1 — 18:27):**
+  - Ambas as DLLs (`avSimplest.dll` e `A29B_EFM.dll`) carregaram sem erro; dispositivos de cockpit (VUHF1, VUHF2, ILS, CMFDs, HUD) e shaders (`mirror_material.fx`) finalizaram às `18:27:11`.
+  - Após `18:27:11`, o DCS travou em `Spawn Objects` com 1 núcleo de CPU em 100% (`12,7%` total) sem avançar.
+- **Ajuste aplicado (Tentativa 2 — 18:34):**
+  - Removidos de `FM/src/A29B_EFM.cpp` os callbacks opcionais ausentes no `ED_FM_Template` oficial (`ed_fm_make_balance`, `ed_fm_wind_vector_field_*`, `ed_fm_LERX_vortex_update`, `ed_fm_pop_simulation_event`, `ed_fm_push_simulation_event`).
+  - Adicionado trace leve em `M:\Saved Games\DCS\Logs\a29b_efm_trace.log` (`DLL_PROCESS_ATTACH`, `ed_fm_configure`, `ed_fm_*_start*`, 3 primeiros `ed_fm_simulate`, `ed_fm_release`) e recompilada `bin/A29B_EFM.dll`.
+- **Resultado observado no DCS (Tentativa 2 — 18:48):**
+  - **SUCESSO!** `a29b_efm_trace.log` confirmou `DLL_PROCESS_ATTACH` → `ed_fm_configure` → `ed_fm_hot_start` → `ed_fm_simulate #1..#3 (dt=0.00600)` rodando perfeitamente no DCS 2.9 ao lado da `avSimplest.dll`.
+  - O travamento anterior em `Spawn Objects` foi causado por um dos callbacks opcionais removidos na Tentativa 2.
+- **Empacotamento e Release `v0.8.1-efm` (2026-12-18):**
+  - Removido o trace hardcoded (`M:\Saved Games\DCS\Logs\a29b_efm_trace.log`) de `FM/src/A29B_EFM.cpp` e recompilada a DLL limpa de release.
+  - Atualizada versão em `entry.lua` para `"0.8.1-efm"`.
+  - Criado documento consolidado `RELEASE_NOTES_v0.8.1-efm.md` com resumo completo das correções e guia de instalação/testes.
+  - Subido para `origin` (`peniku/a-29b-BR`) e publicada a Release `v0.8.1-efm` com `A-29B-v0.8.1-efm.zip`.
+
+
+
+

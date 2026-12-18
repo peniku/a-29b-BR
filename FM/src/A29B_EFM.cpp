@@ -1,0 +1,1139 @@
+// =============================================================================
+// A-29B Super Tucano (EMB-314 / PT6A-68C) — Standalone 6-DOF External Flight Model
+// =============================================================================
+// Built against official DCS World 2.9.x EFM API (wHumanCustomPhysicsAPI.h).
+// Designed to decouple flight physics from bin/avSimplest.dll (which remains
+// loaded for HUD, CMFD, FLIR, ILS, and weapon systems).
+//
+// Key fixes over legacy ExternalSFM:
+//   1. Rudder yaw-spin fix: realistic directional stability (Cn_beta = 0.14),
+//      strong yaw damping (Cn_r = -0.28), natural dihedral yaw-roll coupling
+//      (Cl_beta = -0.095), and bounded tail slipstream.
+//   2. Vertical climb / stall freeze fix: 100% body-axis vector aerodynamics
+//      (zero Euler gimbal lock at +-90 deg pitch), zero V->0 freeze/clamping,
+//      full 360-deg post-stall flat-plate aerodynamics with natural pitch-down
+//      recovery moment, and realistic PT6A-68C power-based thrust (~11.8 kN
+//      static max — never hovers like a drone).
+// =============================================================================
+
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <algorithm>
+
+#define EXPORT_ED_FM_PHYSICS_IMP extern "C" __declspec(dllexport)
+#include "FM/wHumanCustomPhysicsAPI_ImplementationDeclare.h"
+#include "Cockpit/ccParametersAPI.h"
+
+namespace {
+
+constexpr double PI        = 3.14159265358979323846;
+constexpr double DEG2RAD   = PI / 180.0;
+constexpr double RAD2DEG   = 180.0 / PI;
+constexpr double MPS2KT    = 1.9438444924406;
+constexpr double RHO_SL    = 1.225;
+
+// Embraer A-29B Super Tucano reference geometry (matching A-29B.lua)
+constexpr double WING_AREA      = 19.4;    // m^2
+constexpr double WING_SPAN      = 11.135;  // m
+constexpr double WING_CHORD     = 1.82;    // m (MAC)
+constexpr double ASPECT_RATIO   = (WING_SPAN * WING_SPAN) / WING_AREA; // 6.391
+constexpr double PROP_DIAMETER  = 2.388;   // m (Hartzell 5-blade, 94 in)
+constexpr double PROP_DISK_AREA = PI * (PROP_DIAMETER * 0.5) * (PROP_DIAMETER * 0.5); // 4.479 m^2
+constexpr double MAX_SHAFT_PWR  = 1193120.0; // W (1,600 shp PT6A-68C)
+constexpr double MAX_INT_FUEL   = 495.0;   // kg (usable internal fuel in A-29B.lua)
+
+// DCS iCommand IDs (verified against Input/A-29B and command_defs.lua)
+enum DCSCommand {
+    CMD_AUT_INC_REGIME     = 66,
+    CMD_AUT_DEC_REGIME     = 67,
+    CMD_GEAR_TOGGLE        = 68,
+    CMD_FLAPS_TOGGLE       = 72,
+    CMD_AIRBRAKE_TOGGLE    = 73,
+    CMD_WHEEL_BRAKE_ON     = 74,
+    CMD_WHEEL_BRAKE_OFF    = 75,
+    CMD_TRIM_LEFT          = 93,
+    CMD_TRIM_RIGHT         = 94,
+    CMD_TRIM_UP            = 95,
+    CMD_TRIM_DOWN          = 96,
+    CMD_TRIM_RUDDER_LEFT   = 98,
+    CMD_TRIM_RUDDER_RIGHT  = 99,
+    CMD_FLAPS_ON           = 145,
+    CMD_FLAPS_OFF          = 146,
+    CMD_AIRBRAKE_ON        = 147,
+    CMD_AIRBRAKE_OFF       = 148,
+    CMD_PITCH_DOWN_START   = 193, // iCommandPlaneUpStart ("Aircraft Pitch Down" in Input)
+    CMD_PITCH_DOWN_STOP    = 194,
+    CMD_PITCH_UP_START     = 195, // iCommandPlaneDownStart ("Aircraft Pitch Up" in Input)
+    CMD_PITCH_UP_STOP      = 196,
+    CMD_ROLL_LEFT_START    = 197,
+    CMD_ROLL_LEFT_STOP     = 198,
+    CMD_ROLL_RIGHT_START   = 199,
+    CMD_ROLL_RIGHT_STOP    = 200,
+    CMD_RUDDER_LEFT_START  = 201,
+    CMD_RUDDER_LEFT_STOP   = 202,
+    CMD_RUDDER_RIGHT_START = 203,
+    CMD_RUDDER_RIGHT_STOP  = 204,
+    CMD_TRIM_STOP          = 215,
+    CMD_ENGINES_START      = 309,
+    CMD_ENGINES_STOP       = 310,
+    CMD_LEFT_ENG_START     = 311,
+    CMD_LEFT_ENG_STOP      = 313,
+    CMD_AP_ATT_HOLD        = 386,
+    CMD_AP_ALT_HOLD        = 389,
+    CMD_AP_CANCEL          = 408,
+    CMD_AP_OVRD_ON         = 427,
+    CMD_AP_OVRD_OFF        = 428,
+    CMD_GEAR_UP            = 430,
+    CMD_GEAR_DOWN          = 431,
+    CMD_PARKING_BRAKE      = 855,
+    CMD_THROTTLE_INC       = 1032,
+    CMD_THROTTLE_DEC       = 1033,
+    CMD_THROTTLE_STOP      = 1034,
+    CMD_AXIS_PITCH         = 2001,
+    CMD_AXIS_ROLL          = 2002,
+    CMD_AXIS_RUDDER        = 2003,
+    CMD_AXIS_THROTTLE      = 2004,
+    CMD_AXIS_BRAKE_BOTH    = 2101,
+    CMD_AXIS_BRAKE_LEFT    = 2112,
+    CMD_AXIS_BRAKE_RIGHT   = 2113,
+    CMD_AXIS_AIRBRAKE_A29  = 10025
+};
+
+inline double clamp(double v, double lo, double hi) {
+    return (v < lo) ? lo : ((v > hi) ? hi : v);
+}
+
+inline double smoothstep(double edge0, double edge1, double x) {
+    double t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+inline double move_toward(double cur, double target, double max_delta) {
+    if (cur < target) return std::min(cur + max_delta, target);
+    if (cur > target) return std::max(cur - max_delta, target);
+    return target;
+}
+
+struct Vec3 {
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+};
+
+struct A29BState {
+    // Outputs to DCS
+    Vec3 force_body;
+    Vec3 moment_body;
+    Vec3 cg = {-0.4697, -0.552, 0.0};
+
+    // Mass & Fuel
+    double mass             = 3900.0;
+    double internal_fuel    = 336.0;
+    double external_fuel[8] = {0};
+    double fuel_burned_step = 0.0;
+    bool   unlimited_fuel   = false;
+    bool   immortal         = false;
+    bool   easy_flight      = false;
+
+    // Atmosphere & Surface
+    double altitude_asl     = 0.0;
+    double surface_h        = 0.0;
+    double h_agl            = 100.0;
+    double temperature_k    = 288.15;
+    double speed_of_sound   = 340.29;
+    double rho              = RHO_SL;
+    double pressure_pa      = 101325.0;
+
+    // Kinematics (body axes: X fwd, Y up, Z right)
+    Vec3 vel_body;
+    Vec3 wind_body;
+    Vec3 omega_body;   // wx=roll(RWD+), wy=yaw(NL+), wz=pitch(NU+)
+    Vec3 acc_body;
+    Vec3 vel_world;
+    Vec3 pos_world;
+    double pitch_rad        = 0.0;
+    double roll_rad         = 0.0;
+    double yaw_rad          = 0.0;
+    double alpha_rad        = 0.0;
+    double beta_rad         = 0.0;
+    double tas_mps          = 0.0;
+    double ias_mps          = 0.0;
+    double mach             = 0.0;
+
+    // Pilot Controls (raw axes & digital keys)
+    double axis_pitch       = 0.0; // +1 pull (nose up)
+    double axis_roll        = 0.0; // +1 right wing down
+    double axis_rudder      = 0.0; // +1 right pedal (nose right)
+    double throttle_cmd     = 0.0; // 0..1
+
+    int    key_pitch        = 0;   // -1 down, +1 up
+    int    key_roll         = 0;   // -1 left, +1 right
+    int    key_rudder       = 0;   // -1 left, +1 right
+    int    key_throttle     = 0;   // -1 dec, +1 inc
+    int    key_trim_pitch   = 0;
+    int    key_trim_roll    = 0;
+    int    key_trim_rudder  = 0;
+
+    // Filtered actuator positions
+    double pitch_input      = 0.0;
+    double roll_input       = 0.0;
+    double rudder_input     = 0.0;
+    double trim_pitch       = 0.0;
+    double trim_roll        = 0.0;
+    double trim_rudder      = 0.0;
+
+    // Secondary surfaces & gear
+    double gear_target      = 1.0; // 1 = down, 0 = up
+    double gear_pos         = 1.0;
+    double flaps_target     = 0.0; // 0 = up, 1 = down
+    double flaps_pos        = 0.0;
+    double airbrake_target  = 0.0;
+    double airbrake_pos     = 0.0;
+
+    // Brakes & Suspension feedback
+    double brake_both       = 0.0;
+    double brake_left_axis  = 0.0;
+    double brake_right_axis = 0.0;
+    bool   brake_key        = false;
+    bool   parking_brake    = false;
+    double brake_left_eff   = 0.0;
+    double brake_right_eff  = 0.0;
+    double nws_angle_rad    = 0.0;
+    bool   wow_nose         = false;
+    bool   wow_left         = false;
+    bool   wow_right        = false;
+
+    // Engine (PT6A-68C)
+    bool   engine_running   = true;
+    bool   engine_starting  = false;
+    double ng_rel           = 0.646; // 0..1.02 (0.646 = idle, 0.84 = 10% TQ, 1.0 = 100% TQ)
+    double np_rpm           = 1200.0; // 0..2000 RPM
+    double prop_phase       = 0.0;   // 0..1 draw arg 407
+    double thrust_n         = 0.0;
+    double torque_rel       = 0.0;   // 0..1.1
+    double fuel_flow_kgps   = 0.0;
+    double itt_c            = 460.0; // T5 before turbine (C)
+    double slipstream_mps   = 0.0;
+
+    // Autopilot (simple attitude/altitude hold)
+    bool   ap_att_hold      = false;
+    bool   ap_alt_hold      = false;
+    bool   ap_override      = false;
+    double ap_target_pitch  = 0.0;
+    double ap_target_roll   = 0.0;
+    double ap_target_alt    = 0.0;
+
+    // Shake & diagnostics
+    double shake_amp        = 0.0;
+    double last_cl          = 0.0;
+    double last_cd          = 0.0;
+    double last_stall_blend = 0.0;
+
+    // Cockpit parameter API handles (optional, lazily initialized)
+    cockpit_param_api param_api = {nullptr, nullptr, nullptr, nullptr, nullptr};
+    bool   param_api_init   = false;
+    void*  h_left_brake     = nullptr;
+    void*  h_right_brake    = nullptr;
+};
+
+A29BState S;
+
+void init_cockpit_params_if_needed() {
+    if (S.param_api_init) return;
+    HMODULE mod = GetModuleHandleA("CockpitBase.dll");
+    if (!mod) return;
+    S.param_api = ed_get_cockpit_param_api();
+    if (S.param_api.pfn_ed_cockpit_get_parameter_handle) {
+        S.h_left_brake  = S.param_api.pfn_ed_cockpit_get_parameter_handle("LEFT_BRAKE_PEDAL");
+        S.h_right_brake = S.param_api.pfn_ed_cockpit_get_parameter_handle("RIGHT_BRAKE_PEDAL");
+        S.param_api_init = true;
+    }
+}
+
+void reset_common_state() {
+    S.force_body       = {0, 0, 0};
+    S.moment_body      = {0, 0, 0};
+    S.fuel_burned_step = 0.0;
+    S.key_pitch        = 0;
+    S.key_roll         = 0;
+    S.key_rudder       = 0;
+    S.key_throttle     = 0;
+    S.key_trim_pitch   = 0;
+    S.key_trim_roll    = 0;
+    S.key_trim_rudder  = 0;
+    S.brake_key        = false;
+    S.ap_att_hold      = false;
+    S.ap_alt_hold      = false;
+    S.ap_override      = false;
+    S.shake_amp        = 0.0;
+}
+
+double total_external_fuel() {
+    double sum = 0.0;
+    for (int i = 0; i < 8; ++i) sum += S.external_fuel[i];
+    return sum;
+}
+
+bool has_any_fuel() {
+    return S.unlimited_fuel || (S.internal_fuel > 0.1) || (total_external_fuel() > 0.1);
+}
+
+void update_engine(double dt, double u_air) {
+    // Handle fuel starvation
+    if (!has_any_fuel()) {
+        S.engine_running  = false;
+        S.engine_starting = false;
+    }
+
+    // Target Ng% (matching Cockpits/Scripts/Systems/CMFD/eicas.lua torque curve:
+    // Ng = 0.646 -> 0% TQ, Ng = 0.84 -> 10% TQ, Ng = 1.00 -> 100% TQ)
+    double target_ng = 0.0;
+    if (S.engine_running) {
+        double thr = clamp(S.throttle_cmd, 0.0, 1.0);
+        if (thr < 0.10) {
+            target_ng = 0.646 + (thr / 0.10) * (0.840 - 0.646);
+        } else {
+            target_ng = 0.840 + ((thr - 0.10) / 0.90) * (1.000 - 0.840);
+        }
+    } else if (S.engine_starting) {
+        target_ng = 0.646;
+        if (S.ng_rel >= 0.62) {
+            S.engine_running  = true;
+            S.engine_starting = false;
+        }
+    } else {
+        target_ng = 0.0;
+    }
+
+    // Spool rate (PT6A-68C free-turbine response)
+    double spool_tau = S.engine_running ? ((target_ng > S.ng_rel) ? 1.15 : 1.35)
+                                        : (S.engine_starting ? 4.5 : 3.5);
+    double alpha_spool = 1.0 - std::exp(-dt / spool_tau);
+    S.ng_rel += (target_ng - S.ng_rel) * alpha_spool;
+    S.ng_rel = clamp(S.ng_rel, 0.0, 1.02);
+
+    // Torque fraction (0..1) matching eicas.lua
+    double tq_pct = 0.0;
+    if (S.ng_rel > 0.646) {
+        if (S.ng_rel < 0.840) {
+            tq_pct = ((S.ng_rel - 0.646) / 0.194) * 0.10;
+        } else {
+            tq_pct = 0.10 + ((S.ng_rel - 0.840) / 0.160) * 0.90;
+        }
+    }
+    S.torque_rel = clamp(tq_pct, 0.0, 1.05);
+
+    // Propeller RPM (constant-speed governor: 1200 RPM idle, 2000 RPM flight)
+    double target_np = 0.0;
+    if (S.ng_rel > 0.10) {
+        double idle_blend = clamp((S.ng_rel - 0.10) / 0.546, 0.0, 1.0);
+        double gov_blend  = clamp((S.ng_rel - 0.646) / 0.12, 0.0, 1.0);
+        target_np = 1200.0 * idle_blend + 800.0 * gov_blend;
+    }
+    S.np_rpm += (target_np - S.np_rpm) * (1.0 - std::exp(-dt / 0.8));
+    S.prop_phase = std::fmod(S.prop_phase + (S.np_rpm / 60.0) * dt, 1.0);
+    if (S.prop_phase < 0.0) S.prop_phase += 1.0;
+
+    // Altitude density derating (PT6A-68C is thermodynamically flat-rated to ~8,000 ft)
+    double sigma = clamp(S.rho / RHO_SL, 0.10, 1.15);
+    double pwr_alt_factor = (sigma > 0.78) ? 1.0 : std::pow(sigma / 0.78, 0.85);
+    double shaft_power = MAX_SHAFT_PWR * S.torque_rel * pwr_alt_factor;
+
+    // Realistic turboprop thrust from shaft power + momentum-theory static cap:
+    // At V = 0, T_static_max ~ 11,800 N (T/W ~ 0.31 at nominal weight — realistic
+    // for 1,600 shp 5-blade Hartzell prop, NEVER hovers vertically like a drone!)
+    double v_fwd = std::max(u_air, 0.0);
+    double eta_prop = 0.84 * (1.0 - 0.20 * smoothstep(145.0, 195.0, v_fwd)); // drops above ~280-380 KTAS
+    double v_eff_for_power = std::max(v_fwd, 84.0); // smoothly caps static thrust at ~11.9 kN
+    double thrust_raw = (shaft_power * eta_prop) / v_eff_for_power;
+
+    // Slight ram/idle thrust + windmilling prop drag at high speed & idle
+    double prop_idle_drag = 0.0;
+    if (v_fwd > 25.0 && S.torque_rel < 0.08 && S.np_rpm > 500.0) {
+        double idle_factor = (0.08 - S.torque_rel) / 0.08;
+        prop_idle_drag = 0.5 * S.rho * v_fwd * v_fwd * 0.28 * idle_factor;
+    }
+    S.thrust_n = thrust_raw - prop_idle_drag;
+
+    // Momentum theory slipstream velocity increment (bounded & physically accurate)
+    double t_pos = std::max(S.thrust_n, 0.0);
+    double rho_safe = std::max(S.rho, 0.15);
+    S.slipstream_mps = std::sqrt(v_fwd * v_fwd + (2.0 * t_pos) / (rho_safe * PROP_DISK_AREA)) - v_fwd;
+
+    // Fuel flow (kg/s): ~0.032 kg/s idle to ~0.112 kg/s max power
+    if (S.ng_rel > 0.20) {
+        S.fuel_flow_kgps = (0.032 + 0.080 * S.torque_rel) * pwr_alt_factor;
+    } else {
+        S.fuel_flow_kgps = 0.0;
+    }
+
+    if (!S.unlimited_fuel && S.fuel_flow_kgps > 0.0) {
+        double burned = S.fuel_flow_kgps * dt;
+        // Burn external tanks first, then internal
+        double rem = burned;
+        for (int i = 0; i < 8 && rem > 0.0; ++i) {
+            if (S.external_fuel[i] > 0.0) {
+                double take = std::min(S.external_fuel[i], rem);
+                S.external_fuel[i] -= take;
+                rem -= take;
+            }
+        }
+        if (rem > 0.0) {
+            double take = std::min(S.internal_fuel, rem);
+            S.internal_fuel -= take;
+            rem -= take;
+        }
+        S.fuel_burned_step += (burned - rem);
+    }
+
+    // ITT / T5 temperature (C) — eicas.lua multiplies by 1.067; green < 860 C
+    double oat_c = S.temperature_k - 273.15;
+    double target_itt = oat_c;
+    if (S.ng_rel > 0.15) {
+        target_itt = 440.0 + 315.0 * S.torque_rel + 120.0 * clamp((0.646 - S.ng_rel) / 0.45, 0.0, 1.0);
+    }
+    S.itt_c += (target_itt - S.itt_c) * (1.0 - std::exp(-dt / 1.8));
+}
+
+void update_controls(double dt) {
+    // Digital keyboard pitch/roll/rudder integration
+    double target_pitch  = S.axis_pitch;
+    double target_roll   = S.axis_roll;
+    double target_rudder = S.axis_rudder;
+
+    if (S.key_pitch != 0)  target_pitch  = clamp(S.pitch_input  + S.key_pitch  * 1.4 * dt, -1.0, 1.0);
+    if (S.key_roll != 0)   target_roll   = clamp(S.roll_input   + S.key_roll   * 1.6 * dt, -1.0, 1.0);
+    if (S.key_rudder != 0) target_rudder = clamp(S.rudder_input + S.key_rudder * 1.6 * dt, -1.0, 1.0);
+
+    if (S.key_throttle != 0) {
+        S.throttle_cmd = clamp(S.throttle_cmd + S.key_throttle * 0.45 * dt, 0.0, 1.0);
+    }
+
+    // Trim integration
+    S.trim_pitch  = clamp(S.trim_pitch  + S.key_trim_pitch  * 0.18 * dt, -0.40, 0.40);
+    S.trim_roll   = clamp(S.trim_roll   + S.key_trim_roll   * 0.18 * dt, -0.30, 0.30);
+    S.trim_rudder = clamp(S.trim_rudder + S.key_trim_rudder * 0.18 * dt, -0.35, 0.35);
+
+    // Simple Autopilot (when engaged and not overridden)
+    double ap_pitch_cmd = 0.0;
+    double ap_roll_cmd  = 0.0;
+    if ((S.ap_att_hold || S.ap_alt_hold) && !S.ap_override) {
+        double desired_pitch = S.ap_target_pitch;
+        if (S.ap_alt_hold) {
+            double alt_err = S.ap_target_alt - S.altitude_asl;
+            double desired_vy = clamp(alt_err * 0.20, -10.0, 10.0);
+            double vy_err = desired_vy - S.vel_world.y;
+            desired_pitch = clamp(vy_err * 0.04, -15.0 * DEG2RAD, 15.0 * DEG2RAD);
+        }
+        double pitch_err = desired_pitch - S.pitch_rad;
+        ap_pitch_cmd = clamp(pitch_err * 2.2 - S.omega_body.z * 0.8, -0.45, 0.45);
+
+        double roll_err = S.ap_target_roll - S.roll_rad;
+        ap_roll_cmd = clamp(roll_err * 1.4 - S.omega_body.x * 0.4, -0.45, 0.45);
+    }
+
+    // Smooth actuator response (prevents harsh instantaneous spikes)
+    double act_alpha = 1.0 - std::exp(-dt / 0.045);
+    S.pitch_input  += (clamp(target_pitch  + ap_pitch_cmd, -1.0, 1.0) - S.pitch_input)  * act_alpha;
+    S.roll_input   += (clamp(target_roll   + ap_roll_cmd,  -1.0, 1.0) - S.roll_input)   * act_alpha;
+    S.rudder_input += (clamp(target_rudder,                -1.0, 1.0) - S.rudder_input) * act_alpha;
+
+    // Gear, Flaps, Airbrake smooth transit
+    S.gear_pos     = move_toward(S.gear_pos,     S.gear_target,     dt / 4.5);
+    S.flaps_pos    = move_toward(S.flaps_pos,    S.flaps_target,    dt / 3.5);
+    S.airbrake_pos = move_toward(S.airbrake_pos, S.airbrake_target, dt / 2.0);
+
+    // Wheel brakes (differential + common + key + parking brake)
+    double common_brk = std::max(S.brake_both, S.brake_key ? 1.0 : 0.0);
+    if (S.parking_brake) common_brk = 1.0;
+    S.brake_left_eff  = clamp(std::max(common_brk, S.brake_left_axis),  0.0, 1.0);
+    S.brake_right_eff = clamp(std::max(common_brk, S.brake_right_axis), 0.0, 1.0);
+
+    // Nose wheel steering: +/-20 deg at taxi speeds, smoothly reduced above 35 kt
+    double ground_speed = std::hypot(S.vel_body.x, S.vel_body.z);
+    double nws_gain = 1.0 - 0.72 * smoothstep(15.0, 45.0, ground_speed);
+    // In DCS suspension, positive wheel yaw turns wheel LEFT; right rudder (>0) turns RIGHT (<0)
+    S.nws_angle_rad = -S.rudder_input * (20.0 * DEG2RAD) * nws_gain;
+
+    // Update optional cockpit brake pedal animation params
+    init_cockpit_params_if_needed();
+    if (S.param_api_init && S.param_api.pfn_ed_cockpit_update_parameter_with_number) {
+        if (S.h_left_brake)  S.param_api.pfn_ed_cockpit_update_parameter_with_number(S.h_left_brake,  S.brake_left_eff * 2.0 - 1.0);
+        if (S.h_right_brake) S.param_api.pfn_ed_cockpit_update_parameter_with_number(S.h_right_brake, S.brake_right_eff * 2.0 - 1.0);
+    }
+}
+
+void compute_aerodynamics() {
+    // Airspeed vector in body axes (X fwd, Y up, Z right)
+    const double u = S.vel_body.x - S.wind_body.x;
+    const double v = S.vel_body.y - S.wind_body.y;
+    const double w = S.vel_body.z - S.wind_body.z;
+
+    const double V = std::sqrt(u * u + v * v + w * w);
+    S.tas_mps = V;
+    S.ias_mps = V * std::sqrt(std::max(S.rho, 0.05) / RHO_SL);
+    S.mach    = V / std::max(S.speed_of_sound, 200.0);
+
+    // Full 360-deg singularity-free Alpha & Beta (NO clamping/freezing at V -> 0!)
+    const double V_safe = std::max(V, 0.05);
+    const double alpha  = std::atan2(-v, u); // [-pi, +pi], positive when nose is above airflow
+    const double beta   = std::asin(clamp(w / V_safe, -1.0, 1.0)); // [-pi/2, +pi/2], positive when sliding right
+    S.alpha_rad = alpha;
+    S.beta_rad  = beta;
+
+    const double q = 0.5 * S.rho * V * V;
+
+    // Tail dynamic pressure includes physically bounded prop slipstream
+    const double u_tail = u + 0.42 * S.slipstream_mps;
+    const double V_tail = std::sqrt(u_tail * u_tail + v * v + w * w);
+    const double q_tail = 0.5 * S.rho * V_tail * V_tail;
+
+    // Ground effect factor (smooth when h_agl < wingspan)
+    const double ge = 1.0 - smoothstep(1.5, WING_SPAN, S.h_agl);
+    const double ge_lift_mult = 1.0 + 0.12 * ge;
+    const double ge_ind_mult  = 1.0 - 0.25 * ge;
+
+    // -------------------------------------------------------------------------
+    // 1. Lift & Drag (full 360-deg smooth stall & post-stall flat-plate model)
+    // -------------------------------------------------------------------------
+    const double alpha_stall_pos = (15.5 - 1.5 * S.flaps_pos) * DEG2RAD;
+    const double alpha_stall_neg = -13.5 * DEG2RAD;
+
+    double stall_blend = 0.0;
+    if (alpha >= 0.0) {
+        stall_blend = smoothstep(alpha_stall_pos, alpha_stall_pos + 7.5 * DEG2RAD, alpha);
+    } else {
+        stall_blend = smoothstep(-alpha_stall_neg, -alpha_stall_neg + 7.5 * DEG2RAD, -alpha);
+    }
+    S.last_stall_blend = stall_blend;
+
+    // Attached-flow CL (linear) + Post-stall flat-plate CL (~1.05 * sin(2*alpha))
+    const double cl_attached = (0.19 + 5.05 * alpha + 0.65 * S.flaps_pos) * ge_lift_mult;
+    const double cl_post     = 1.05 * std::sin(2.0 * alpha);
+    const double CL          = cl_attached * (1.0 - stall_blend) + cl_post * stall_blend;
+
+    // Drag coefficient (clean CD0 = 0.0245 -> realistic ~300 KTAS cruise / ~320 KTAS max)
+    const double k_induced   = (1.0 / (PI * ASPECT_RATIO * 0.80)) * ge_ind_mult;
+    const double sin_a       = std::sin(alpha);
+    const double cos_a       = std::cos(alpha);
+    const double sin_b       = std::sin(beta);
+
+    double cd_mach = 0.0;
+    if (S.mach > 0.52) {
+        double dm = S.mach - 0.52;
+        cd_mach = 0.65 * dm * dm;
+    }
+
+    const double CD = 0.0245
+                    + k_induced * CL * CL * (1.0 - 0.6 * stall_blend)
+                    + 1.25 * (sin_a * sin_a) * stall_blend
+                    + 0.38 * (sin_b * sin_b)
+                    + 0.055 * S.flaps_pos
+                    + 0.032 * S.gear_pos
+                    + 0.070 * S.airbrake_pos
+                    + cd_mach;
+
+    S.last_cl = CL;
+    S.last_cd = CD;
+
+    // Side force coefficient (opposes rightward sideslip +w; right rudder pushes tail left -Fz)
+    const double rudder_tot = clamp(S.rudder_input + S.trim_rudder, -1.2, 1.2);
+    const double CY = -0.68 * sin_b - 0.16 * rudder_tot;
+
+    // Exact 3D wind-to-body force projection (continuous through V = 0 and all 360 deg!)
+    const double Lift = q * WING_AREA * CL;
+    const double Drag = q * WING_AREA * CD;
+    const double Side = q * WING_AREA * CY;
+
+    // Unit airspeed vector (0 when V == 0, avoiding any 0/0 NaN)
+    const double inv_V = (V > 0.05) ? (1.0 / V) : 0.0;
+    const double vx_hat = u * inv_V;
+    const double vy_hat = v * inv_V;
+    const double vz_hat = w * inv_V;
+
+    // Lift is perpendicular to airflow in body X-Y plane; Drag opposes airflow vector
+    const double Fx_aero = Lift * sin_a - Drag * vx_hat;
+    const double Fy_aero = Lift * cos_a - Drag * vy_hat;
+    const double Fz_aero = Side         - Drag * vz_hat;
+
+    // -------------------------------------------------------------------------
+    // 2. Moments (Pitch Mz, Roll Mx, Yaw My) — right-handed DCS body frame
+    //    +Mx = Right Wing Down | +My = Nose Left | +Mz = Nose Up
+    // -------------------------------------------------------------------------
+    const double V_damp_wing = std::max(V, 18.0);
+    const double V_damp_tail = std::max(V_tail, 18.0);
+
+    const double p_hat = (S.omega_body.x * WING_SPAN)  / (2.0 * V_damp_wing);
+    const double r_hat = (-S.omega_body.y * WING_SPAN) / (2.0 * V_damp_tail); // aerospace r = yaw right (+), DCS wy = yaw left (+)
+    const double q_hat = (S.omega_body.z * WING_CHORD) / (2.0 * V_damp_tail);
+
+    const double elev_tot = clamp(S.pitch_input + S.trim_pitch, -1.2, 1.2);
+    const double ail_tot  = clamp(S.roll_input  + S.trim_roll,  -1.2, 1.2);
+
+    // --- PITCH MOMENT (Mz: positive = nose UP) ---
+    // Static stability Cm_alpha < 0 (nose down when alpha > 0).
+    // Extra nose-down pitch break during stall ensures crisp recovery instead of hanging!
+    const double alpha_cm     = std::sin(alpha) * std::cos(alpha);
+    const double cm_static    = 0.025 - 0.72 * alpha_cm - 0.35 * stall_blend * ((alpha >= 0.0) ? 1.0 : -1.0);
+    const double cm_flaps     = -0.09 * S.flaps_pos;
+    const double cm_damp      = -15.5 * q_hat;
+    const double cm_elev      =  0.98 * elev_tot * (1.0 - 0.35 * stall_blend);
+
+    double Mz = (q * WING_AREA * WING_CHORD) * (cm_static + cm_flaps)
+              + (q_tail * WING_AREA * WING_CHORD) * (cm_damp + cm_elev)
+              - 1200.0 * S.omega_body.z; // gentle low-speed rotational air resistance
+
+    // --- ROLL MOMENT (Mx: positive = right wing DOWN) ---
+    // Dihedral Cl_beta < 0 (right slip beta > 0 rolls left, Mx < 0).
+    // Roll damping Cl_p < 0 opposes omega_x.
+    // Aileron authority degrades realistically at deep stall.
+    const double cl_beta = -0.095 * sin_b;
+    const double cl_p    = -0.54  * p_hat;
+    const double cl_r    =  0.11  * r_hat;
+    const double cl_ail  =  0.175 * ail_tot * (1.0 - 0.65 * stall_blend);
+    const double cl_rud  =  0.015 * rudder_tot;
+
+    // Subtle realistic prop torque reaction (CW prop from cockpit -> slight left roll tendency)
+    const double prop_torque_roll = -0.18 * (S.torque_rel * 4200.0) * (1.0 - 0.6 * smoothstep(30.0, 100.0, V));
+
+    double Mx = (q * WING_AREA * WING_SPAN) * (cl_beta + cl_p + cl_r + cl_ail)
+              + (q_tail * WING_AREA * WING_SPAN) * cl_rud
+              + prop_torque_roll
+              - 600.0 * S.omega_body.x;
+
+    // --- YAW MOMENT (My: positive = nose LEFT, negative = nose RIGHT) ---
+    // NOTE: In aerospace notation, Cn > 0 is nose RIGHT. In DCS (+Y up), My = -Cn * q * S * b!
+    //   - Weathercock stability (Cn_beta = +0.14): right slip (beta > 0) -> nose RIGHT (My < 0)
+    //   - Yaw damping (Cn_r = -0.28): opposes yaw rate wy directly -> STOPS RUDDER SPIN!
+    //   - Rudder (Cn_dr = +0.085): right rudder (rudder_tot > 0) -> nose RIGHT (My < 0)
+    //   - Adverse yaw (Cn_p = -0.03): rolling right (+p_hat) pulls nose slightly left (+My)
+    const double cn_beta =  0.155 * sin_b;
+    const double cn_r    = -0.48  * r_hat; // since r_hat = -wy*b/(2V), -cn_r*qSb = -0.48*(wy*b/(2V))*qSb -> strictly opposes wy!
+    const double cn_p    = -0.025 * p_hat;
+    const double cn_dr   =  0.060 * rudder_tot;
+
+    // Mild P-factor / spiraling slipstream (left yaw tendency at high power + high AoA; easily trimmed/countered)
+    const double p_factor_my = 0.08 * S.thrust_n * clamp(sin_a, 0.0, 0.5) * 0.45;
+
+    double My = -(q * WING_AREA * WING_SPAN) * (cn_beta + cn_p)
+                -(q_tail * WING_AREA * WING_SPAN) * (cn_r + cn_dr)
+                + p_factor_my
+                - 1800.0 * S.omega_body.y; // low-speed yaw rate damping floor (prevents low-speed flat-spin runaway)
+
+    // Stall buffet / cockpit head shake
+    const double buffet = stall_blend * clamp(q / 3500.0, 0.0, 1.0);
+    S.shake_amp = clamp(0.012 * S.torque_rel + 0.14 * buffet + 0.03 * S.airbrake_pos * clamp(q / 8000.0, 0.0, 1.0), 0.0, 0.35);
+
+    // Total body forces & moments (Thrust along +X)
+    S.force_body.x  = Fx_aero + S.thrust_n;
+    S.force_body.y  = Fy_aero;
+    S.force_body.z  = Fz_aero;
+
+    S.moment_body.x = Mx;
+    S.moment_body.y = My;
+    S.moment_body.z = Mz;
+}
+
+} // anonymous namespace
+
+// =============================================================================
+// DCS EFM Exported Callbacks
+// =============================================================================
+
+BOOL APIENTRY DllMain(HMODULE, DWORD, LPVOID) {
+    return TRUE;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_add_local_force(double& x, double& y, double& z,
+                                                    double& pos_x, double& pos_y, double& pos_z) {
+    x = S.force_body.x;
+    y = S.force_body.y;
+    z = S.force_body.z;
+    pos_x = S.cg.x;
+    pos_y = S.cg.y;
+    pos_z = S.cg.z;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_add_global_force(double& x, double& y, double& z,
+                                                     double& pos_x, double& pos_y, double& pos_z) {
+    x = y = z = pos_x = pos_y = pos_z = 0.0;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_add_local_force_component(double&, double&, double&, double&, double&, double&) {
+    return false;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_add_global_force_component(double&, double&, double&, double&, double&, double&) {
+    return false;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_add_local_moment(double& x, double& y, double& z) {
+    x = S.moment_body.x;
+    y = S.moment_body.y;
+    z = S.moment_body.z;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_add_global_moment(double& x, double& y, double& z) {
+    x = y = z = 0.0;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_add_local_moment_component(double&, double&, double&) {
+    return false;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_add_global_moment_component(double&, double&, double&) {
+    return false;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_simulate(double dt) {
+    if (dt <= 0.0 || dt > 0.25) dt = 0.006;
+    update_controls(dt);
+    update_engine(dt, S.vel_body.x - S.wind_body.x);
+    compute_aerodynamics();
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_surface(double h, double h_obj, unsigned,
+                                                double, double, double) {
+    S.surface_h = std::max(h, h_obj);
+    S.h_agl     = std::max(0.0, S.pos_world.y - S.surface_h);
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_atmosphere(double h, double t, double a, double ro, double p,
+                                                   double, double, double) {
+    S.altitude_asl   = h;
+    S.temperature_k  = t;
+    S.speed_of_sound = a;
+    S.rho            = ro;
+    S.pressure_pa    = p;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_clouds_density(const atmo_clouds_and_precipation&) {}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_current_mass_state(double mass,
+                                                           double cx, double cy, double cz,
+                                                           double, double, double) {
+    S.mass = (mass > 100.0) ? mass : 3900.0;
+    S.cg.x = cx;
+    S.cg.y = cy;
+    S.cg.z = cz;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_current_state(double, double, double,
+                                                      double vx, double vy, double vz,
+                                                      double px, double py, double pz,
+                                                      double, double, double,
+                                                      double, double, double,
+                                                      double, double, double, double) {
+    S.vel_world = {vx, vy, vz};
+    S.pos_world = {px, py, pz};
+    S.h_agl     = std::max(0.0, py - S.surface_h);
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_current_state_body_axis(double ax, double ay, double az,
+                                                                double vx, double vy, double vz,
+                                                                double wvx, double wvy, double wvz,
+                                                                double, double, double,
+                                                                double wx, double wy, double wz,
+                                                                double yaw, double pitch, double roll,
+                                                                double, double) {
+    S.acc_body   = {ax, ay, az};
+    S.vel_body   = {vx, vy, vz};
+    S.wind_body  = {wvx, wvy, wvz};
+    S.omega_body = {wx, wy, wz};
+    S.yaw_rad    = yaw;
+    S.pitch_rad  = pitch;
+    S.roll_rad   = roll;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_command(int command, float value) {
+    switch (command) {
+        // Primary axes
+        case CMD_AXIS_PITCH:
+            S.axis_pitch = clamp(static_cast<double>(value), -1.0, 1.0);
+            break;
+        case CMD_AXIS_ROLL:
+            S.axis_roll = clamp(static_cast<double>(value), -1.0, 1.0);
+            break;
+        case CMD_AXIS_RUDDER:
+            S.axis_rudder = clamp(static_cast<double>(value), -1.0, 1.0);
+            break;
+        case CMD_AXIS_THROTTLE:
+            // DCS throttle axis: +1 = idle, -1 = full power
+            S.throttle_cmd = clamp(0.5 * (-static_cast<double>(value) + 1.0), 0.0, 1.0);
+            break;
+
+        // Wheel brake axes (-1..+1 -> 0..1)
+        case CMD_AXIS_BRAKE_BOTH:
+            S.brake_both = clamp(0.5 * (static_cast<double>(value) + 1.0), 0.0, 1.0);
+            break;
+        case CMD_AXIS_BRAKE_LEFT:
+            S.brake_left_axis = clamp(0.5 * (static_cast<double>(value) + 1.0), 0.0, 1.0);
+            break;
+        case CMD_AXIS_BRAKE_RIGHT:
+            S.brake_right_axis = clamp(0.5 * (static_cast<double>(value) + 1.0), 0.0, 1.0);
+            break;
+        case CMD_AXIS_AIRBRAKE_A29:
+            S.airbrake_target = clamp(static_cast<double>(value), 0.0, 1.0);
+            break;
+
+        // Digital flight control keys
+        case CMD_PITCH_DOWN_START:   S.key_pitch = -1; break;
+        case CMD_PITCH_DOWN_STOP:    if (S.key_pitch < 0) S.key_pitch = 0; break;
+        case CMD_PITCH_UP_START:     S.key_pitch =  1; break;
+        case CMD_PITCH_UP_STOP:      if (S.key_pitch > 0) S.key_pitch = 0; break;
+        case CMD_ROLL_LEFT_START:    S.key_roll  = -1; break;
+        case CMD_ROLL_LEFT_STOP:     if (S.key_roll  < 0) S.key_roll  = 0; break;
+        case CMD_ROLL_RIGHT_START:   S.key_roll  =  1; break;
+        case CMD_ROLL_RIGHT_STOP:    if (S.key_roll  > 0) S.key_roll  = 0; break;
+        case CMD_RUDDER_LEFT_START:  S.key_rudder = -1; break;
+        case CMD_RUDDER_LEFT_STOP:   if (S.key_rudder < 0) S.key_rudder = 0; break;
+        case CMD_RUDDER_RIGHT_START: S.key_rudder =  1; break;
+        case CMD_RUDDER_RIGHT_STOP:  if (S.key_rudder > 0) S.key_rudder = 0; break;
+
+        // Digital throttle
+        case CMD_THROTTLE_INC:       S.key_throttle =  1; break;
+        case CMD_THROTTLE_DEC:       S.key_throttle = -1; break;
+        case CMD_THROTTLE_STOP:      S.key_throttle =  0; break;
+        case CMD_AUT_INC_REGIME:     S.throttle_cmd = clamp(S.throttle_cmd + 0.05, 0.0, 1.0); break;
+        case CMD_AUT_DEC_REGIME:     S.throttle_cmd = clamp(S.throttle_cmd - 0.05, 0.0, 1.0); break;
+
+        // Trim
+        case CMD_TRIM_UP:            S.key_trim_pitch  =  1; break;
+        case CMD_TRIM_DOWN:          S.key_trim_pitch  = -1; break;
+        case CMD_TRIM_LEFT:          S.key_trim_roll   = -1; break;
+        case CMD_TRIM_RIGHT:         S.key_trim_roll   =  1; break;
+        case CMD_TRIM_RUDDER_LEFT:   S.key_trim_rudder = -1; break;
+        case CMD_TRIM_RUDDER_RIGHT:  S.key_trim_rudder =  1; break;
+        case CMD_TRIM_STOP:
+            S.key_trim_pitch = S.key_trim_roll = S.key_trim_rudder = 0;
+            break;
+
+        // Gear
+        case CMD_GEAR_TOGGLE:        S.gear_target = (S.gear_target > 0.5) ? 0.0 : 1.0; break;
+        case CMD_GEAR_UP:            S.gear_target = 0.0; break;
+        case CMD_GEAR_DOWN:          S.gear_target = 1.0; break;
+
+        // Flaps
+        case CMD_FLAPS_TOGGLE:       S.flaps_target = (S.flaps_target > 0.5) ? 0.0 : 1.0; break;
+        case CMD_FLAPS_ON:           S.flaps_target = 1.0; break;
+        case CMD_FLAPS_OFF:          S.flaps_target = 0.0; break;
+
+        // Airbrake
+        case CMD_AIRBRAKE_TOGGLE:    S.airbrake_target = (S.airbrake_target > 0.5) ? 0.0 : 1.0; break;
+        case CMD_AIRBRAKE_ON:        S.airbrake_target = 1.0; break;
+        case CMD_AIRBRAKE_OFF:       S.airbrake_target = 0.0; break;
+
+        // Wheel & Parking Brakes
+        case CMD_WHEEL_BRAKE_ON:     S.brake_key = true;  break;
+        case CMD_WHEEL_BRAKE_OFF:    S.brake_key = false; break;
+        case CMD_PARKING_BRAKE:      S.parking_brake = (value > 0.5f) ? true : ((value < -0.5f || value == 0.0f) ? false : !S.parking_brake); break;
+
+        // Engine Start / Stop
+        case CMD_ENGINES_START:
+        case CMD_LEFT_ENG_START:
+            if (!S.engine_running && has_any_fuel()) S.engine_starting = true;
+            break;
+        case CMD_ENGINES_STOP:
+        case CMD_LEFT_ENG_STOP:
+            S.engine_running  = false;
+            S.engine_starting = false;
+            break;
+
+        // Autopilot
+        case CMD_AP_ATT_HOLD:
+            S.ap_att_hold     = true;
+            S.ap_alt_hold     = false;
+            S.ap_target_pitch = clamp(S.pitch_rad, -25.0 * DEG2RAD, 25.0 * DEG2RAD);
+            S.ap_target_roll  = clamp(S.roll_rad,  -45.0 * DEG2RAD, 45.0 * DEG2RAD);
+            break;
+        case CMD_AP_ALT_HOLD:
+            S.ap_alt_hold     = true;
+            S.ap_att_hold     = true;
+            S.ap_target_alt   = S.altitude_asl;
+            S.ap_target_roll  = 0.0;
+            break;
+        case CMD_AP_CANCEL:
+            S.ap_att_hold     = false;
+            S.ap_alt_hold     = false;
+            break;
+        case CMD_AP_OVRD_ON:  S.ap_override = true;  break;
+        case CMD_AP_OVRD_OFF: S.ap_override = false; break;
+
+        default:
+            break;
+    }
+}
+
+EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_change_mass(double& delta_mass,
+                                                double& pos_x, double& pos_y, double& pos_z,
+                                                double& moi_x, double& moi_y, double& moi_z) {
+    if (S.fuel_burned_step > 0.01) {
+        delta_mass = -S.fuel_burned_step;
+        pos_x = S.cg.x;
+        pos_y = S.cg.y;
+        pos_z = 0.0;
+        moi_x = moi_y = moi_z = 0.0;
+        S.fuel_burned_step = 0.0;
+        return true;
+    }
+    return false;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_internal_fuel(double fuel) {
+    S.internal_fuel = clamp(fuel, 0.0, MAX_INT_FUEL);
+}
+
+EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_internal_fuel() {
+    return S.internal_fuel;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_external_fuel(int station, double fuel, double, double, double) {
+    if (station >= 0 && station < 8) {
+        S.external_fuel[station] = std::max(0.0, fuel);
+    }
+}
+
+EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_external_fuel() {
+    return total_external_fuel();
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_refueling_add_fuel(double fuel) {
+    S.internal_fuel = clamp(S.internal_fuel + fuel, 0.0, MAX_INT_FUEL);
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args_v2(float* array, size_t size) {
+    if (!array) return;
+    // Landing gear posts
+    if (size > 5) {
+        array[0] = static_cast<float>(S.gear_pos); // nose gear
+        array[3] = static_cast<float>(S.gear_pos); // right main gear
+        array[5] = static_cast<float>(S.gear_pos); // left main gear
+    }
+    // Flaps (arg 9 is read by Cockpit/Scripts/Systems/flaps.lua for D_FLAPS_IND)
+    if (size > 10) {
+        array[9]  = static_cast<float>(S.flaps_pos);
+        array[10] = static_cast<float>(S.flaps_pos);
+    }
+    // Ailerons, Elevators, Rudder
+    if (size > 17) {
+        const float ail  = static_cast<float>(clamp(S.roll_input   + S.trim_roll,   -1.0, 1.0));
+        const float elev = static_cast<float>(clamp(S.pitch_input  + S.trim_pitch,  -1.0, 1.0));
+        const float rud  = static_cast<float>(clamp(S.rudder_input + S.trim_rudder, -1.0, 1.0));
+        array[11] =  ail;  // right aileron
+        array[12] = -ail;  // left aileron
+        array[15] =  elev; // right elevator
+        array[16] =  elev; // left elevator
+        array[17] = -rud;  // rudder
+    }
+    // Propeller rotation
+    if (size > 407) {
+        array[407] = static_cast<float>(S.prop_phase);
+    }
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_fc3_cockpit_draw_args_v2(float*, size_t) {}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args(EdDrawArgument* array, size_t size) {
+    if (!array) return;
+    if (size > 5) {
+        array[0].f = static_cast<float>(S.gear_pos);
+        array[3].f = static_cast<float>(S.gear_pos);
+        array[5].f = static_cast<float>(S.gear_pos);
+    }
+    if (size > 17) {
+        array[9].f  = static_cast<float>(S.flaps_pos);
+        array[10].f = static_cast<float>(S.flaps_pos);
+        array[11].f = static_cast<float>(S.roll_input);
+        array[12].f = static_cast<float>(-S.roll_input);
+        array[15].f = static_cast<float>(S.pitch_input);
+        array[16].f = static_cast<float>(S.pitch_input);
+        array[17].f = static_cast<float>(-S.rudder_input);
+    }
+    if (size > 407) {
+        array[407].f = static_cast<float>(S.prop_phase);
+    }
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_fc3_cockpit_draw_args(EdDrawArgument*, size_t) {}
+
+EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_shake_amplitude() {
+    return S.shake_amp;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_configure(const char*) {
+    S.param_api_init = false;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_release() {
+    S.param_api_init = false;
+    S.h_left_brake   = nullptr;
+    S.h_right_brake  = nullptr;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
+    switch (param_enum) {
+        // Engine #1 (PT6A-68C) — matched to Cockpit/Scripts/Systems/CMFD/eicas.lua
+        case ED_FM_ENGINE_1_RPM:                  return S.np_rpm;
+        case ED_FM_ENGINE_1_RELATED_RPM:          return S.ng_rel; // getEngineLeftRPM() -> Ng 0..1
+        case ED_FM_ENGINE_1_CORE_RPM:             return S.ng_rel * 30000.0;
+        case ED_FM_ENGINE_1_CORE_RELATED_RPM:     return S.ng_rel;
+        case ED_FM_ENGINE_1_THRUST:               return S.thrust_n;
+        case ED_FM_ENGINE_1_RELATED_THRUST:       return S.torque_rel;
+        case ED_FM_ENGINE_1_CORE_THRUST:          return S.thrust_n;
+        case ED_FM_ENGINE_1_CORE_RELATED_THRUST:  return S.torque_rel;
+        case ED_FM_PROPELLER_1_RPM:               return S.np_rpm;
+        case ED_FM_PROPELLER_1_PITCH:             return 23.0 + 35.0 * S.torque_rel;
+        case ED_FM_PROPELLER_1_INTEGRITY_FACTOR:  return 1.0;
+        case ED_FM_ENGINE_1_TEMPERATURE:          return S.itt_c;
+        case ED_FM_ENGINE_1_OIL_PRESSURE:         return S.engine_running ? 450000.0 : 0.0;
+        case ED_FM_ENGINE_1_FUEL_FLOW:            return S.fuel_flow_kgps;
+        case ED_FM_ENGINE_1_COMBUSTION:           return S.engine_running ? 1.0 : 0.0;
+        case ED_FM_ENGINE_1_TORQUE:               return S.torque_rel * 4200.0;
+        case ED_FM_ENGINE_1_RELATIVE_TORQUE:      return S.torque_rel;
+        case ED_FM_ENGINE_1_OPERABILITY_FACTOR:   return 1.0;
+        case ED_FM_ENGINE_1_FAN_PHASE:            return S.prop_phase * 2.0 * PI;
+        case ED_FM_ENGINE_1_FLOW_SPEED:           return S.tas_mps + S.slipstream_mps;
+
+        // Suspension: 0 = Nose, 1 = Left Main, 2 = Right Main
+        case ED_FM_SUSPENSION_0_GEAR_POST_STATE:     return S.gear_pos;
+        case ED_FM_SUSPENSION_0_UP_LOCK:             return (S.gear_pos < 0.02) ? 1.0 : 0.0;
+        case ED_FM_SUSPENSION_0_DOWN_LOCK:           return (S.gear_pos > 0.98) ? 1.0 : 0.0;
+        case ED_FM_SUSPENSION_0_WHEEL_YAW:           return S.nws_angle_rad;
+        case ED_FM_SUSPENSION_0_WHEEL_SELF_ATTITUDE: return 0.0; // steered by NWS
+        case ED_FM_SUSPENSION_0_RELATIVE_BRAKE_MOMENT: return 0.0;
+
+        case ED_FM_SUSPENSION_1_GEAR_POST_STATE:     return S.gear_pos;
+        case ED_FM_SUSPENSION_1_UP_LOCK:             return (S.gear_pos < 0.02) ? 1.0 : 0.0;
+        case ED_FM_SUSPENSION_1_DOWN_LOCK:           return (S.gear_pos > 0.98) ? 1.0 : 0.0;
+        case ED_FM_SUSPENSION_1_RELATIVE_BRAKE_MOMENT: return S.brake_left_eff;
+
+        case ED_FM_SUSPENSION_2_GEAR_POST_STATE:     return S.gear_pos;
+        case ED_FM_SUSPENSION_2_UP_LOCK:             return (S.gear_pos < 0.02) ? 1.0 : 0.0;
+        case ED_FM_SUSPENSION_2_DOWN_LOCK:           return (S.gear_pos > 0.98) ? 1.0 : 0.0;
+        case ED_FM_SUSPENSION_2_RELATIVE_BRAKE_MOMENT: return S.brake_right_eff;
+
+        // Anti-skid & Fuel
+        case ED_FM_ANTI_SKID_ENABLE:                 return 1.0;
+        case ED_FM_FLOW_VELOCITY:                    return S.tas_mps + S.slipstream_mps;
+        case ED_FM_FUEL_INTERNAL_FUEL:               return S.internal_fuel;
+        case ED_FM_FUEL_TOTAL_FUEL:                  return S.internal_fuel + total_external_fuel();
+        case ED_FM_FUEL_LOW_SIGNAL:                  return (S.internal_fuel < 100.0) ? 1.0 : 0.0;
+
+        // Cockpit controls / base_data bridge
+        case ED_FM_FC3_GEAR_HANDLE_POS:              return S.gear_target;
+        case ED_FM_FC3_FLAPS_HANDLE_POS:             return S.flaps_pos;
+        case ED_FM_FC3_SPEED_BRAKE_HANDLE_POS:       return S.airbrake_pos;
+        case ED_FM_FC3_STICK_PITCH:                  return S.pitch_input;
+        case ED_FM_FC3_STICK_ROLL:                   return S.roll_input;
+        case ED_FM_FC3_RUDDER_PEDALS:                return S.rudder_input;
+        case ED_FM_FC3_THROTTLE_LEFT:                return S.throttle_cmd;
+        case ED_FM_FC3_WHEEL_BRAKE_LEFT:             return S.brake_left_eff;
+        case ED_FM_FC3_WHEEL_BRAKE_RIGHT:            return S.brake_right_eff;
+        case ED_FM_FC3_WHEEL_BRAKE_COMMAND_LEFT:     return S.brake_left_eff;
+        case ED_FM_FC3_WHEEL_BRAKE_COMMAND_RIGHT:    return S.brake_right_eff;
+        case ED_FM_FC3_AUTOPILOT_STATUS:             return (S.ap_att_hold || S.ap_alt_hold) ? 1.0 : 0.0;
+
+        default:
+            return 0.0;
+    }
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_cold_start() {
+    reset_common_state();
+    S.engine_running  = false;
+    S.engine_starting = false;
+    S.ng_rel          = 0.0;
+    S.np_rpm          = 0.0;
+    S.throttle_cmd    = 0.0;
+    S.gear_target     = 1.0;
+    S.gear_pos        = 1.0;
+    S.flaps_target    = 0.0;
+    S.flaps_pos       = 0.0;
+    S.airbrake_target = 0.0;
+    S.airbrake_pos    = 0.0;
+    S.parking_brake   = true;
+    S.trim_pitch      = 0.0;
+    S.trim_roll       = 0.0;
+    S.trim_rudder     = 0.0;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_hot_start() {
+    reset_common_state();
+    S.engine_running  = true;
+    S.engine_starting = false;
+    S.ng_rel          = 0.646;
+    S.np_rpm          = 1200.0;
+    S.throttle_cmd    = 0.0;
+    S.gear_target     = 1.0;
+    S.gear_pos        = 1.0;
+    S.flaps_target    = 0.0;
+    S.flaps_pos       = 0.0;
+    S.airbrake_target = 0.0;
+    S.airbrake_pos    = 0.0;
+    S.parking_brake   = false;
+    S.trim_pitch      = 0.0;
+    S.trim_roll       = 0.0;
+    S.trim_rudder     = 0.0;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_hot_start_in_air() {
+    reset_common_state();
+    S.engine_running  = true;
+    S.engine_starting = false;
+    S.ng_rel          = 0.94;
+    S.np_rpm          = 2000.0;
+    S.throttle_cmd    = 0.72;
+    S.gear_target     = 0.0;
+    S.gear_pos        = 0.0;
+    S.flaps_target    = 0.0;
+    S.flaps_pos       = 0.0;
+    S.airbrake_target = 0.0;
+    S.airbrake_pos    = 0.0;
+    S.parking_brake   = false;
+    S.trim_pitch      = 0.0;
+    S.trim_roll       = 0.0;
+    S.trim_rudder     = 0.0;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_enable_debug_info() {
+    return false;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP size_t ed_fm_debug_watch(int, char* buffer, size_t maxlen) {
+    if (!buffer || maxlen == 0) return 0;
+    int n = std::snprintf(
+        buffer, maxlen,
+        "A29B_EFM | KCAS:%5.1f KTAS:%5.1f M:%.2f | AoA:%5.1f AoS:%5.1f Stall:%.2f\n"
+        "Ng:%5.1f%% Np:%4.0f TQ:%5.1f%% Thr:%6.0fN | wx:%5.1f wy:%5.1f wz:%5.1f\n"
+        "Gear:%.1f Flap:%.1f Brk:%.1f | Trim P:%+.2f R:%+.2f Y:%+.2f",
+        S.ias_mps * MPS2KT, S.tas_mps * MPS2KT, S.mach,
+        S.alpha_rad * RAD2DEG, S.beta_rad * RAD2DEG, S.last_stall_blend,
+        S.ng_rel * 100.0, S.np_rpm, S.torque_rel * 100.0, S.thrust_n,
+        S.omega_body.x * RAD2DEG, S.omega_body.y * RAD2DEG, S.omega_body.z * RAD2DEG,
+        S.gear_pos, S.flaps_pos, S.airbrake_pos,
+        S.trim_pitch, S.trim_roll, S.trim_rudder
+    );
+    return (n > 0) ? static_cast<size_t>(n) : 0;
+}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_plugin_data_install_path(const char*) {}
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_planned_failure(const char*) {}
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_damage(int, double) {}
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_repair() {}
+EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_need_to_be_repaired() { return false; }
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_immortal(bool value) { S.immortal = value; }
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_unlimited_fuel(bool value) { S.unlimited_fuel = value; }
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_easy_flight(bool value) { S.easy_flight = value; }
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_property_numeric(const char*, float) {}
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_property_string(const char*, const char*) {}
+
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_suspension_feedback(int idx, const ed_fm_suspension_info* info) {
+    if (!info) return;
+    bool on_ground = (info->struct_compression > 0.001);
+    if (idx == 0) S.wow_nose  = on_ground;
+    if (idx == 1) S.wow_left  = on_ground;
+    if (idx == 2) S.wow_right = on_ground;
+}

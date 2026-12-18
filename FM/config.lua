@@ -103,7 +103,9 @@ local mainGear = {
 A29B =
 {
 	center_of_mass		=	{-0.4697  , -0.552 , 0.0},			-- center of mass position relative to object 3d model center for empty aircraft
-	moment_of_inertia  	= 	{14056.0, 40927.0, 30700.0},   -- moment of inertia of empty aircraft
+	-- [A29B_EFM] Momentos de inercia realistas para turboelice de 3.356 kg vazio (Ixx=roll, Iyy=yaw, Izz=pitch).
+	-- Valores anteriores {14056.0, 40927.0, 30700.0} eram ~2.7x superdimensionados e agravavam o giro de yaw no rudder.
+	moment_of_inertia  	= 	{5800.0, 14500.0, 11500.0},   -- moment of inertia of empty aircraft
 
 	disable_built_in_oxygen_system	= true,
 
@@ -275,10 +277,10 @@ suspension =
 		amortizer_spring_force_factor_rate 		= main_amortizer_spring_force_factor_rate,
 		
 		amortizer_static_force 					= main_amortizer_static_force,
-		amortizer_direct_damper_force_factor 	= main_amortizer_direct_damper_force_factor/2.0,
+		amortizer_direct_damper_force_factor 	= main_amortizer_direct_damper_force_factor, -- [A29B_EFM] corrigida assimetria (/2.0 removido)
 		amortizer_back_damper_force_factor 		= main_amortizer_back_damper_force_factor,
 		
-		wheel_radius 							= 0.53,
+		wheel_radius 							= 0.563, -- [A29B_EFM] igualado ao trem esquerdo (era 0.53)
 		wheel_static_friction_factor 			= wheel_static_friction_factor_COMMON,
 		wheel_side_friction_factor 				= wheel_side_friction_factor_COMMON,
 		wheel_roll_friction_factor 				= wheel_roll_friction_factor_COMMON,

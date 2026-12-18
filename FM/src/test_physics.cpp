@@ -1,0 +1,127 @@
+// Offline 6-DOF physics verification harness for A29B_EFM.cpp
+// Tests:
+//   1. Rudder step & release -> verifies yaw rate damps cleanly (no endless spin!)
+//   2. Vertical climb through V -> 0 -> verifies zero NaN, zero freeze, smooth fall!
+//   3. Level cruise trim & PT6A-68C thrust/Ng/Torque consistency with eicas.lua!
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include "A29B_EFM.cpp"
+
+static bool check(bool cond, const char* msg) {
+    if (!cond) {
+        std::printf("[FAIL] %s\n", msg);
+        return false;
+    }
+    std::printf("[PASS] %s\n", msg);
+    return true;
+}
+
+int main() {
+    bool ok = true;
+    const double dt = 0.006;
+
+    // -------------------------------------------------------------------------
+    // TEST 1: Rudder step & release at 180 kt cruise (no yaw-spin runaway!)
+    // -------------------------------------------------------------------------
+    ed_fm_hot_start_in_air();
+    ed_fm_set_atmosphere(1000.0, 281.65, 336.4, 1.1117, 89874.0, 0, 0, 0);
+    ed_fm_set_surface(0.0, 0.0, 0, 0, 1, 0);
+    ed_fm_set_current_mass_state(3900.0, -0.4697, -0.552, 0.0, 5800.0, 14500.0, 11500.0);
+
+    double u = 95.0, v = -4.0, w = 0.0;
+    double wy = 0.0; // yaw rate (rad/s)
+    const double Iyy = 14500.0;
+
+    double wy_initial = 0.0;
+    // Apply full right rudder for 1.5 seconds
+    ed_fm_set_command(2003, 1.0f);
+    for (int i = 0; i < 250; ++i) {
+        ed_fm_set_current_state(0,0,0, u,0,w, 0,1000,0, 0,0,0, 0,wy,0, 0,0,0,1);
+        ed_fm_set_current_state_body_axis(0,0,0, u,v,w, 0,0,0, 0,0,0, 0,wy,0, 0,0,0, 0,0);
+        ed_fm_simulate(dt);
+        double fx, fy, fz, px, py, pz, mx, my, mz;
+        ed_fm_add_local_force(fx, fy, fz, px, py, pz);
+        ed_fm_add_local_moment(mx, my, mz);
+        wy += (my / Iyy) * dt;
+        w  += (fz / 3900.0 + wy * u) * dt; // lateral accel - (omega x v)_z = az + wy*u
+        if (i == 30) wy_initial = wy;
+    }
+    double beta_deg = std::atan2(w, u) * 180.0 / 3.14159265;
+    std::printf("Test 1 (after 1.5s full right rudder): wy_init=%.2f deg/s, wy_end=%.2f deg/s, beta=%.2f deg\n",
+                wy_initial * 57.2958, wy * 57.2958, beta_deg);
+
+    // Release rudder to 0 and simulate 3.0 seconds
+    ed_fm_set_command(2003, 0.0f);
+    for (int i = 0; i < 500; ++i) {
+        ed_fm_set_current_state(0,0,0, u,0,w, 0,1000,0, 0,0,0, 0,wy,0, 0,0,0,1);
+        ed_fm_set_current_state_body_axis(0,0,0, u,v,w, 0,0,0, 0,0,0, 0,wy,0, 0,0,0, 0,0);
+        ed_fm_simulate(dt);
+        double fx, fy, fz, px, py, pz, mx, my, mz;
+        ed_fm_add_local_force(fx, fy, fz, px, py, pz);
+        ed_fm_add_local_moment(mx, my, mz);
+        wy += (my / Iyy) * dt;
+        w  += (fz / 3900.0 + wy * u) * dt;
+    }
+    double wy_damped = std::fabs(wy * 57.2958);
+    double beta_damped = std::fabs(std::atan2(w, u) * 57.2958);
+    std::printf("Test 1 (3.0s after rudder release): |wy|=%.3f deg/s, |beta|=%.3f deg\n",
+                wy_damped, beta_damped);
+    ok &= check(wy_initial < 0.0 && beta_deg < -10.0, "Right rudder produces negative My (nose right, left sideslip)");
+    ok &= check(wy_damped < 1.5 && beta_damped < 1.5, "Yaw rate and sideslip damp cleanly to ~0 after rudder release");
+
+    // -------------------------------------------------------------------------
+    // TEST 2: Vertical climb straight up (+90 deg pitch) through V = 0
+    // -------------------------------------------------------------------------
+    ed_fm_hot_start_in_air();
+    ed_fm_set_command(2004, -1.0f); // full throttle
+    double vx_vert = 80.0; // climbing straight up at 80 m/s (~155 kt)
+    double alt = 2000.0;
+    bool crossed_zero = false;
+    bool any_nan = false;
+    double min_vx = 1e9;
+    for (int i = 0; i < 2500; ++i) { // 15 seconds
+        ed_fm_set_current_state(0,0,0, 0,vx_vert,0, 0,alt,0, 0,0,0, 0,0,0, 0,0,0,1);
+        ed_fm_set_current_state_body_axis(0,0,0, vx_vert,0,0, 0,0,0, 0,0,0, 0,0,0, 0,1.5707963,0, 0,0);
+        ed_fm_simulate(dt);
+        double fx, fy, fz, px, py, pz, mx, my, mz;
+        ed_fm_add_local_force(fx, fy, fz, px, py, pz);
+        ed_fm_add_local_moment(mx, my, mz);
+        if (!std::isfinite(fx) || !std::isfinite(fy) || !std::isfinite(fz) ||
+            !std::isfinite(mx) || !std::isfinite(my) || !std::isfinite(mz)) {
+            any_nan = true;
+            break;
+        }
+        // Net vertical accel along nose (+X points straight up): (Fx / m) - g
+        double ax_net = (fx / 3900.0) - 9.81;
+        vx_vert += ax_net * dt;
+        alt     += vx_vert * dt;
+        if (vx_vert < min_vx) min_vx = vx_vert;
+        if (vx_vert < -5.0) { crossed_zero = true; break; }
+    }
+    std::printf("Test 2 (vertical climb full power): min_vx=%.2f m/s, crossed_zero=%d, any_nan=%d\n",
+                min_vx, (int)crossed_zero, (int)any_nan);
+    ok &= check(!any_nan, "Zero NaNs through V = 0 and pitch = +90 deg");
+    ok &= check(crossed_zero, "Aircraft decelerates smoothly through V = 0 and falls (no drone hover/freeze)");
+
+    // -------------------------------------------------------------------------
+    // TEST 3: Engine Ng / Torque / Fuel / EICAS contract
+    // -------------------------------------------------------------------------
+    ed_fm_hot_start();
+    for (int i = 0; i < 500; ++i) ed_fm_simulate(dt);
+    double idle_ng = ed_fm_get_param(ED_FM_ENGINE_1_RELATED_RPM);
+    double idle_thr = ed_fm_get_param(ED_FM_ENGINE_1_THRUST);
+
+    ed_fm_set_command(2004, -1.0f); // full power
+    for (int i = 0; i < 1200; ++i) ed_fm_simulate(dt);
+    double max_ng = ed_fm_get_param(ED_FM_ENGINE_1_RELATED_RPM);
+    double max_thr = ed_fm_get_param(ED_FM_ENGINE_1_THRUST);
+    std::printf("Test 3 (PT6A-68C): idle Ng=%.3f Thr=%.0fN | max Ng=%.3f Thr=%.0fN\n",
+                idle_ng, idle_thr, max_ng, max_thr);
+    ok &= check(idle_ng > 0.64 && idle_ng < 0.66, "Idle Ng matches EICAS (64.6%)");
+    ok &= check(max_ng > 0.99 && max_ng < 1.01, "Max Ng matches EICAS (100%)");
+    ok &= check(max_thr > 10000.0 && max_thr < 14000.0, "Max static thrust is realistic PT6A-68C (~11.9 kN, T/W < 0.35)");
+
+    return ok ? 0 : 1;
+}

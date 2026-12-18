@@ -9,12 +9,13 @@ shortName		= "A-29B",
 state		 = "installed",
 developerName   = "Fight's On BR",
 info		 = _("A-29B Super Tucano is a turboprop light attack aircraft designed for counter-insurgency (COIN) operations, close air support, and aerial reconnaissance missions in low-threat environments. It is developed by the Brazilian aerospace company Embraer and has been widely used by various air forces around the world."),
-version		 = "0.6.0b",
+version		 = "0.8.1-efm",
 developerLink   = "https://github.com/luizrenault/a-29b-community",
 
 binaries 	 = 
 {
-	'avSimplest'
+	'avSimplest',
+	'A29B_EFM'
 },
 
 Skins	=
@@ -76,12 +77,13 @@ dofile(current_mod_path..'/A-29B.lua')
 mount_vfs_sound_path (current_mod_path.."/Sounds/")
 
 A29B[1] = self_ID
-A29B[2] = 'avSimplest'
+A29B[2] = 'A29B_EFM' -- [A29B_EFM] Flight Model 6-DOF proprio; avSimplest.dll permanece carregada apenas para avionicos
 A29B.config_path = cfg_path
 A29B.user_options = 'A-29B'
 
 dofile(current_mod_path.."/Views.lua")
 make_view_settings('A-29B', ViewSettings, SnapViews)
 
+-- [A29B_EFM] Usando a nova DLL A29B_EFM.dll (para voltar ao legado, mude A29B[2] acima para 'avSimplest'; para SFM nativo, troque A29B por nil)
 make_flyable("A-29B", current_mod_path..'/Cockpit/Scripts/' , A29B , current_mod_path..'/comm.lua')
 plugin_done()
