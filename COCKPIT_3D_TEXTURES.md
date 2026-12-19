@@ -353,3 +353,35 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Backup:** `Shapes/a-29b.EDM.pre-blending.bak` (local only, ignored by git).
 - **Validation:** loads in `ModelViewer2.exe` with no model or shader errors. Lamp brightness was not checked there.
 - **Status:** approved by the user in DCS (Landing and Taxi lamps look good). Keep. Next: same change for Nav, Strobe and Search.
+
+### Test — Same Emissive Fix for Nav, Strobe and Search (Issue #10)
+- **Date:** 2026-12-19
+- **Objective:** extend the approved Landing/Taxi fix to the other exterior lamps. Beacon and Formation are unchanged.
+- **Change (`Shapes/a-29b.EDM`, in place, same size):** `BLENDING 0 -> 1` and `selfIlluminationValue -> 50` on:
+
+  | Lamp | Material | Previous value | Offsets (`BLENDING` / value) |
+  |---|---|---|---|
+  | Nav green (`arg 49`) | `Material #60845` | `250` | `0x58A` / `0x6FE` |
+  | Nav red (`arg 49`) | `Material #60844` | `250` | `0x70A` / `0x87E` |
+  | Strobe (`arg 83`) | `Material #60843` | `600` | `0x88A` / `0xA5A` |
+  | Search (`arg 209`) | `Material #60841` | `1200` | `0xBE6` / `0xDB6` |
+
+- **Backup:** `Shapes/a-29b.EDM.pre-nav-strobe-search.bak` (local only; holds the approved Landing/Taxi version).
+- **Status:** NOT tested in DCS, not committed.
+
+---
+
+### Execution — Cockpit v5: recessed floor plates, stick module and boot, pedals (Issue #3)
+- **Date:** 2026-12-19
+- **Status:** `APPROVED BY THE USER IN DCS` on 2026-12-19 (local rollback: `Dev/cockpit_texturas_v5/voltar_para_v4.ps1`, with DCS closed)
+- **User request:** the floor was flat; match the reference photo (stick module, perforated plates set into the floor) and redo the pedals.
+- **What changes:**
+  - **Floor (mesh 56):** the 8 flat floor triangles forward of y = 0.53 were replaced by a dark sub-floor 19 mm lower, with separate plates on top. Each side plate has 41 real 9.4 mm holes and 10 screws.
+  - **Stick module (mesh 56):** raised central box with ribs, screwed frame and a black leather boot.
+  - **Stick:** slim light-grey tube with a collar. The moving part of the boot is a dome centred on the stick pivot, so it stays closed at full deflection (20 deg pitch, 15 deg roll).
+  - **Pedals (mesh 46):** painted plates with four recessed windows and a worn foot pad. Same animated nodes and arguments (4, 5, 6).
+  - **`a29b_02.dds` / `_RoughMet`:** only the unused block x 5824-6848, y 6016-8192 (8192 scale) was repainted; the colour texture is unchanged outside it.
+- **EDM structure:** node `STICK` moved from mesh 50 to mesh 46, and mesh 46 went from `chrome_material` (stride 7) to the `a29b_02` material (stride 9). This also gives the `PROP` switch the same metal as the others (pending item from v4). No node is listed in two meshes; `itype` unchanged; the other 57 meshes are identical.
+- **Triangles:** 205,652 -> 234,702; mesh 56: 31,806 -> 54,988 (48,717 vertices, limit 65,535).
+- **Validation:** normals, winding and node lists checked; stick and brake extremes previewed in Blender with no gaps or contact with the plates; loads in `ModelViewer2.exe` with no model errors; install and rollback scripts tested on a copy.
+- **To check in DCS:** `Spawn Objects`, FPS, boot and pedal movement, `PROP` switch, gear pins.
