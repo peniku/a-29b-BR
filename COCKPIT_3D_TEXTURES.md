@@ -320,3 +320,19 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   2. Harmonized the dark glareshield to satin anti-glare graphite (`#2B2E32`, `Roughness ~0.64`, `Metallic ~0.08`).
   3. Upgraded the **VSI dial** (`A29_instruments.png`, center `2243, 1600`) to deep anti-glare matte black (`#141618`, `RoughMet` `Roughness ~0.83`, `Metallic 0.0`) with sharpened, high-contrast crisp white tick marks and digits (`#F4F7FA`) for clear daytime legibility.
 - **Status:** Committed and pushed; awaiting in-sim DCS 2.9 verification.
+
+---
+
+### Execution — Root Cause & Definitive Fix for Intermittent `Spawn Objects` Freeze (Issue #15)
+- **Date:** 2026-12-19
+- **Root cause proven by live 128-thread stack capture (`PID 7568`, two snapshots 1s apart):**
+  - **Main thread (`TID 39440`)** blocked forever on `MSVCP140.dll!Cnd_wait` inside `CockpitBase.dll!cockpit::ccIndicator::initPages+0x7c3` (called from `avSimplest.dll` during `create_indicator`).
+  - **Worker thread (`TID 24884`)** spinning forever at 100% CPU inside `CockpitBase.dll!cockpit::fictional_value::operator=+0x5ab / +0x5ed` ← `readVectorArray` ← `triggers::compare_parameters` ← `ceSimple::setValue` ← `ccIndicatorPage::load+0x90`.
+  - **Mechanism:** In DCS 2.9 MT, `ccIndicator::initPages` loads all `page_subsets` of an indicator **concurrently across worker threads**. `CMFD_init_COMMON.lua` declared **19 parallel `page_subsets`** (all belonging to one `pages[PAGE_ID]`), causing concurrent unsynchronized writes to the shared parameter/trigger container inside `CockpitBase.dll` / `avSimplest.dll` — intermittently corrupting a node pointer into an infinite loop (hang) or crashing with `ACCESS_VIOLATION`.
+- **Fix applied (100% Lua, zero C++/EDM risk):**
+  - Serialized all indicators into **1 single `page_subset`** each so `ccIndicator::initPages` runs sequentially with 0 parallel worker threads:
+    - `CMFD`: `CMFD/Indicator/CMFD_ALL.lua` + `CMFD/CMFD_init_COMMON.lua` (with unique `screen_name = create_guid_string()` in `CMFD_defs.lua` and `osb_txt_m2_` in `CMFD_Menu2.lua` to avoid element name collisions).
+    - `HUD`: `HUD/Indicator/HUD_ALL.lua` + `HUD/Indicator/HUD_page_init.lua`.
+    - `UFCP`: `UFCP/Indicator/UFCP_ALL.lua` + `UFCP/UFCP_page_init.lua`.
+    - `BFI`: `BFI/BFI_ALL.lua` + `BFI/init.lua`.
+- **Status:** Ready for repeated-load validation in DCS 2.9 (Issue #15).
