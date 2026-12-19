@@ -197,3 +197,28 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Status:** `REGISTRADO (ISSUE #18)`
 - **Problema:** Os pedais de leme (rudder) e freios no cockpit 3D (`Cockpit_A-29B.EDM`, nó `Pedals`) não se movimentam quando acionados.
 - **Pistas iniciais:** `mainpanel_init.lua` usa `arg 4` (`base_gauge_RudderPosition`, `input = {-100, 100}`), `arg 5` (`LEFT_BRAKE_PEDAL`) e `arg 6` (`RIGHT_BRAKE_PEDAL`). Pendente investigar os argumentos exatos de animação do nó `Pedals` em `Cockpit_A-29B.EDM` e a alimentação pela `A29B_EFM.dll`/Lua.
+
+### Execução — Texturas internas do cockpit, pacote v1 (Issue #3)
+- **Data:** 2026-12-18
+- **Status:** `APROVADO NO DCS PELO USUÁRIO (2026-12-18)` (para desfazer: `Dev/cockpit_texturas_v1/reverter.ps1`, com o DCS fechado; originais em `backup/`, conferidos contra o git)
+- **Onde está:** `Dev/cockpit_texturas_v1/` (pasta ignorada pelo git): `novo/`, `instalar.ps1`, `reverter.ps1`, `fontes/` (scripts que geram tudo) e `antes_depois.png`.
+- **Descoberta:** banco, cintos, piso, paredes, tampos dos consoles, trilho e `SALVO` usam **um único atlas**, `Textures/a29b_02.dds` (origem: mod de FSX de 2008). A moldura interna do canopy usa uma área própria de `Textures/a29b_01.dds`.
+- **O que muda:**
+  - `a29b_02.dds`: repintado em 8192x8192 DXT1. O alfa foi descartado porque todos os materiais que usam essa textura têm `BLENDING = 0`.
+  - `a29b_02_RoughMet.dds`: novo. O material não o referencia; espera-se que o DCS o carregue pelo nome, como nas demais texturas do mod. **Não confirmado.**
+  - `a29b_01.dds`: só a moldura interna do canopy; a pintura externa não foi tocada.
+  - `Cockpit_A-29B.EDM`: 96 bytes, só as coordenadas UV de 12 vértices (nó 56 da leitura, triângulos 345 a 348). O "buraco preto" da parede direita agora mostra o painel de disjuntores. Tamanho, `itype` e contagens idênticos.
+- **Validação:** prévia no Blender e EDM aberto 14 s no `ModelViewer2.exe` sem erro de modelo. **Ainda não testado no DCS.**
+- **Limites:** as legendas dos disjuntores são ilustrativas, não copiadas do avião real. Banco e cintos continuam com a malha original. Painéis pretos, botões, guardas vermelhas, manche e manete não foram alterados.
+- **Também afeta:** o cockpit visto de fora e o assento traseiro, que usam o mesmo atlas.
+
+### Execução — Moldura do canopy v2: rebites 3D e juntas finas (Issue #3)
+- **Data:** 2026-12-18
+- **Status:** `APROVADO NO DCS PELO USUÁRIO (2026-12-18): carregou; rebites 3D "ficou ótimo", pede um pouco mais de relevo` (para desfazer: `voltar_para_v1.ps1`, com o DCS fechado)
+- **Resultado da v1 no DCS (usuário):** carregou e "melhorou muito". Pontos negativos: rebites pintados estranhos e linhas pretas com "cara de desenho animado".
+- **Causas:** o UV da moldura é esticado, então rebite pintado vira losango. A borracha foi pintada larga em toda borda da ilha de UV, inclusive na linha de simetria (x=0), onde não há junta: daí a mancha preta no topo do arco.
+- **Onde está:** `Dev/cockpit_texturas_v2/` (ignorada pelo git): `instalar.ps1` (exige a v1 instalada), `voltar_para_v1.ps1`, `novo/`, `fontes/`, `previa.png`.
+- **O que muda:**
+  - `Textures/a29b_01.dds`: sem rebites pintados; junta fina só nas bordas reais; faixa clara da espessura da moldura repintada. Alteração restrita a x 822-3102, y 93-743.
+  - `Cockpit_A-29B.EDM`: 301 rebites em geometria (40 tris cada, cerca de 11 mm com o rebaixo), só da altura do piloto para a frente (y > -0,5). Malha 40 `External`: 2.832 → 7.352 tris; malha 42 `BX_LOD_100`: 4.760 → 12.280 tris. `itype = 1` mantido, demais malhas idênticas byte a byte. Arquivo: 7.116.218 → 7.784.438 bytes.
+- **Validação:** `ModelViewer2.exe` carregou e ficou 21 s ativo, sem erro de modelo; instalar e voltar testados em cópia. **Não testado no DCS.** Atenção a `Spawn Objects`: a malha 42 fica abaixo dos 19.040 tris da Execução #1, mas acima da #2.
