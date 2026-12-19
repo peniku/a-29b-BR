@@ -15,13 +15,14 @@ init_pageID     = 1
 BASE    = 1
 INDICATION = 2
 
--- Single serialized page_subset to prevent DCS 2.9 MT race condition in ccIndicator::initPages (Issue #15)
+-- Keep BFI's 2 subsets separate: base_page.lua uses SetScale(FOV) while indication_page.lua uses SetScale(METERS)
 page_subsets  = {
-    [BASE] = LockOn_Options.script_path.."BFI/BFI_ALL.lua",
+    [BASE]       = LockOn_Options.script_path.."BFI/base_page.lua",
+    [INDICATION] = LockOn_Options.script_path.."BFI/indication_page.lua",
 }
 pages =
 {
-    { BASE },
+    { BASE, INDICATION },
 }
 
 dofile(LockOn_Options.common_script_path.."ViewportHandling.lua") 

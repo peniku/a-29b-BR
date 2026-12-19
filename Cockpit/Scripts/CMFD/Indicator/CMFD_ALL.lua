@@ -3,25 +3,45 @@
 -- triggers a C++ data race in CockpitBase.dll (fictional_value::operator= infinite loop
 -- or ACCESS_VIOLATION in ccIndicatorPage::load). Loading all 19 subsets sequentially
 -- in a single page_subset preserves 100% identical behavior with zero MT race condition.
+--
+-- IMPORTANT: Reset indicator globals before each sub-page so default_parent /
+-- default_controllers / default_material never leak from one page into the next!
 
 local cmfd_page_path = LockOn_Options.script_path .. "CMFD/Indicator/"
 
-dofile(cmfd_page_path .. "FULL_BASE.lua")
-dofile(cmfd_page_path .. "CMFD_OFF.lua")
-dofile(cmfd_page_path .. "CMFD_NOAUX.lua")
-dofile(cmfd_page_path .. "CMFD_Menu1.lua")
-dofile(cmfd_page_path .. "CMFD_Menu2.lua")
-dofile(cmfd_page_path .. "CMFD_DTE.lua")
-dofile(cmfd_page_path .. "CMFD_FLIR.lua")
-dofile(cmfd_page_path .. "CMFD_DVR.lua")
-dofile(cmfd_page_path .. "CMFD_CHECKLIST.lua")
-dofile(cmfd_page_path .. "CMFD_PFL.lua")
-dofile(cmfd_page_path .. "CMFD_BIT.lua")
-dofile(cmfd_page_path .. "CMFD_NAV.lua")
-dofile(cmfd_page_path .. "CMFD_HSD.lua")
-dofile(cmfd_page_path .. "CMFD_HUD.lua")
-dofile(cmfd_page_path .. "CMFD_SMS.lua")
-dofile(cmfd_page_path .. "CMFD_EW.lua")
-dofile(cmfd_page_path .. "CMFD_ADHSI.lua")
-dofile(cmfd_page_path .. "CMFD_UFCP.lua")
-dofile(cmfd_page_path .. "CMFD_EICAS.lua")
+local function load_cmfd_page(filename)
+    DEFAULT_LEVEL          = nil
+    default_parent         = nil
+    default_material       = nil
+    default_element_params = nil
+    default_controllers    = nil
+    additive_alpha         = nil
+    collimated             = nil
+    stroke_font            = nil
+    stroke_material        = nil
+    stroke_thickness       = nil
+    stroke_fuzziness       = nil
+    object                 = nil
+    mesh_poly              = nil
+    dofile(cmfd_page_path .. filename)
+end
+
+load_cmfd_page("FULL_BASE.lua")
+load_cmfd_page("CMFD_OFF.lua")
+load_cmfd_page("CMFD_NOAUX.lua")
+load_cmfd_page("CMFD_Menu1.lua")
+load_cmfd_page("CMFD_Menu2.lua")
+load_cmfd_page("CMFD_DTE.lua")
+load_cmfd_page("CMFD_FLIR.lua")
+load_cmfd_page("CMFD_DVR.lua")
+load_cmfd_page("CMFD_CHECKLIST.lua")
+load_cmfd_page("CMFD_PFL.lua")
+load_cmfd_page("CMFD_BIT.lua")
+load_cmfd_page("CMFD_NAV.lua")
+load_cmfd_page("CMFD_HSD.lua")
+load_cmfd_page("CMFD_HUD.lua")
+load_cmfd_page("CMFD_SMS.lua")
+load_cmfd_page("CMFD_EW.lua")
+load_cmfd_page("CMFD_UFCP.lua")
+load_cmfd_page("CMFD_EICAS.lua")
+load_cmfd_page("CMFD_ADHSI.lua")
