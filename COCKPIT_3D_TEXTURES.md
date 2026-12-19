@@ -222,3 +222,22 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - `Textures/a29b_01.dds`: sem rebites pintados; junta fina só nas bordas reais; faixa clara da espessura da moldura repintada. Alteração restrita a x 822-3102, y 93-743.
   - `Cockpit_A-29B.EDM`: 301 rebites em geometria (40 tris cada, cerca de 11 mm com o rebaixo), só da altura do piloto para a frente (y > -0,5). Malha 40 `External`: 2.832 → 7.352 tris; malha 42 `BX_LOD_100`: 4.760 → 12.280 tris. `itype = 1` mantido, demais malhas idênticas byte a byte. Arquivo: 7.116.218 → 7.784.438 bytes.
 - **Validação:** `ModelViewer2.exe` carregou e ficou 21 s ativo, sem erro de modelo; instalar e voltar testados em cópia. **Não testado no DCS.** Atenção a `Spawn Objects`: a malha 42 fica abaixo dos 19.040 tris da Execução #1, mas acima da #2.
+
+### Execução — Cockpit v3: disjuntores 3D, aba do glareshield, peças arredondadas (Issue #3)
+- **Data:** 2026-12-19
+- **Status:** `APROVADO PELO USUÁRIO (2026-12-19): "ficou ótimo os circuit breakers"` (para desfazer: `Dev/cockpit_texturas_v3/voltar_para_v2.ps1`, com o DCS fechado; a v2 aprovada é o commit `9b07dd8`)
+- **Pedido do usuário:** painel de disjuntores em 3D, rebites com mais relevo, aba preta até o pino como no avião real e peças menos quadradas.
+- **O que muda:**
+  - **Painel de disjuntores (malha 56):** 4 réguas, 42 disjuntores (11+11+12+8) com porca, bucha e botão numerado, e 6 tampas cegas, sobre chapa inclinada com a parede. O "rasgo preto" era um triângulo que faltava na malha original. Legendas e amperagens são ilustrativas.
+  - **Aba do glareshield direito (malha 55, pai 3):** extensão curva até o pino, com parafuso. No lado esquerdo não foi feita: taparia o botão `SALVO`, e a foto não mostra essa aba lá.
+  - **Saída de ar direita:** refeita redonda, com aletas.
+  - **85 partes** das malhas 56 e 59 com quinas chanfradas e lados suavizados. As da região traseira (y < -0,15) ficaram como estavam.
+  - **Rebites da moldura (malhas 40 e 42):** 12 lados, 3,6 mm de altura (antes 2,2 mm).
+  - `a29b_02.dds` e `a29b_02_RoughMet.dds`: réguas, tampas e amostras de material no bloco livre x 1516-1984, y 1159-1480 (escala 2048).
+- **Triângulos:** 40: 7.352 → 9.612; 42: 12.280 → 16.040; 55: 6.589 → 8.637; 56: 4.772 → 30.886; 59: 3.040 → 11.278. Todas abaixo de 65.535 vértices, `itype = 1` mantido, demais malhas idênticas. EDM: 7.784.438 → 9.094.958 bytes.
+- **Descobertas sobre o EDM:**
+  - Os nós (962) são lidos por `fontes/nodes.py` e posicionados por `fontes/world.py`; `cockpit_v3.blend` traz o cockpit completo, só para visualização.
+  - O 4º float do vértice é o índice do pai na lista do RenderNode. Um triângulo nunca mistura pais: arredondar por peça **e por pai**.
+  - `CHART _LIGHT_L` (malha 56, pai 0) é espelhado (determinante -1): as normais precisam ser opostas ao sentido dos triângulos.
+- **Validação:** 0 normais invertidas novas, 0 triângulos degenerados; `ModelViewer2.exe` carregou e ficou 24 s ativo sem erro de modelo; instalar e voltar testados em cópia. **Não testado no DCS** (observar `Spawn Objects` e FPS).
+- **Pendente:** paredes e consoles grandes ainda têm quinas retas; laterais do banco só foram chanfradas, com a textura antiga.
