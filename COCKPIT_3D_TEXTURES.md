@@ -160,15 +160,7 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - Implementado `SetCommand` com sincronização bidirecional (com guarda `syncing` anti-loop):
     - Clique na alavanca 3D (`PNT_912`, arg `912`) → despacha `PlaneFlapsOn` (`145`) / `PlaneFlapsOff` (`146`) para o EFM (baixa/sobe os flaps nas asas).
     - Comando HOTAS/teclado (`PlaneFlaps`, `PlaneFlapsOn`, `PlaneFlapsOff`, `Hotas`) → movimenta a alavanca 3D no cockpit (`device_commands.flaps`).
-- **Resultado no DCS:** *(A preencher após teste do usuário)*
-
-### Execução #5 — Correção das Luzes Externas (`Cockpit/Scripts/Systems/extlights.lua`)
-- **Data:** 2026-12-18
-- **Status:** `APLICADO E ENVIADO AO GITHUB — AGUARDANDO TESTE NO DCS`
-- **Problema reportado:** Apenas o BEACON externo funcionava; demais luzes externas (NAV, STROBE, LANDING, TAXI, FORMATION) não acendiam.
-- **Causa raiz:** `extlights.lua` escrevia apenas os argumentos legados (`49`, `83`, `51`, `88`), enquanto `A-29B.lua` / `a-29b.EDM` usa `190/191` (Nav), `192` (Strobe), `193` (Landing) e `83` (Formation) — apenas o Beacon (`200/201`) coincidia! Além disso, o modo `TAXI AUTO` estava invertido (`WOW == 0` no ar em vez de `WOW > 0` no solo).
-- **Correção aplicada:** `extlights.lua` agora aciona todos os argumentos externos (`49/190/191` Nav, `192` Strobe, `51/193` Landing, `83/88` Formation, `198/200/201` Beacon, `208` Taxi com `AUTO` no solo, `209` Search).
-- **Resultado no DCS:** *(A preencher após teste do usuário)*
+- **Resultado no DCS:** Aprovado pelo usuário (alavancas de Gear e Flaps + 4 luzes do Gear funcionando perfeitamente; Issues #4 e #5 fechadas).
 
 ### Execução #4 — Correção Definitiva do Travamento/Crash em `Spawn Objects` no DCS 2.9 MT (`ceStringSLine` vs `ceTexPolyFont`)
 - **Data:** 2026-12-18
@@ -180,10 +172,22 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - `Indicator_defs.lua` e `HUD/symbology_defs.lua` agora usam `"ceStringSLine"` somente quando a fonte contém `"stroke"` (`font_stroke_HUD*`) e `"ceStringPoly"` para todas as fontes `ceTexPolyFont`, eliminando os 1.123 erros no log e o deadlock em MT.
 - **Resultado no DCS:** *(A preencher após teste do usuário)*
 
-### Execução #5 — Correção das Luzes Externas (`Cockpit/Scripts/Systems/extlights.lua`)
+### Execução #5 — Correção das Luzes Externas (`Cockpit/Scripts/Systems/extlights.lua` + `Shapes/a-29b.EDM` — Issue #10)
 - **Data:** 2026-12-18
-- **Status:** `APLICADO E ENVIADO AO GITHUB — AGUARDANDO TESTE NO DCS`
-- **Problema reportado:** Apenas o BEACON externo funcionava; demais luzes externas (NAV, STROBE, LANDING, TAXI, FORMATION) não acendiam.
-- **Causa raiz:** `extlights.lua` escrevia apenas os argumentos legados (`49`, `83`, `51`, `88`), enquanto `A-29B.lua` / `a-29b.EDM` usa `190/191` (Nav), `192` (Strobe), `193` (Landing) e `83` (Formation) — apenas o Beacon (`200/201`) coincidia! Além disso, o modo `TAXI AUTO` estava invertido (`WOW == 0` no ar em vez de `WOW > 0` no solo).
-- **Correção aplicada:** `extlights.lua` agora aciona todos os argumentos externos (`49/190/191` Nav, `192` Strobe, `51/193` Landing, `83/88` Formation, `198/200/201` Beacon, `208` Taxi com `AUTO` no solo, `209` Search).
-- **Resultado no DCS:** *(A preencher após teste do usuário)*
+- **Status:** `APLICADO E VALIDADO NO MODELVIEWER2 — AGUARDANDO TESTE NO DCS`
+- **Problemas reportados:**
+  1. Inicialmente apenas o `BEACON` funcionava; após a 1ª correção em `extlights.lua` (commit `41f7350`), os fachos de luz passaram a aparecer no chão, porém **as lâmpadas no modelo 3D da aeronave continuavam apagadas** (apenas o Beacon acendia).
+- **Causa raiz real descoberta via inspeção binária de `Shapes/a-29b.EDM`:**
+  1. **Mapeamento exato dos 8 materiais emissivos (`selfIlluminationValue`) e 11 `LIGHT_NODES` em `Shapes/a-29b.EDM`:**
+     - `arg 49` = **Navigation** (`Object130` verde dir., `Object129` vermelha esq., `navlightL`/`Spot006`/`Spot007`/`navlightL001`)
+     - `arg 51` = **Landing** (`Object126` branca, `Spot001`/`Spot002`)
+     - `arg 83` = **Strobe** (`Object128` branca) — **bug anterior:** `extlights.lua` enviava Strobe para `arg 192` e Formation para `arg 83`, desconectando o Strobe!
+     - `arg 88` = **Formation** (`AB_LOD_001` faixas verdes)
+     - `arg 200` = **Beacon** (`Sphere001` vermelha, `Spot008`/`Spot009`)
+     - `arg 208` = **Taxi** (`AZ_LOD_001` branca no trem, `Spot003`/`Spot004`)
+     - `arg 209` = **Search** (`Object127` branca, `Spot005`)
+  2. **Por que apenas o Beacon parecia aceso no 3D durante o dia:** todos os 8 materiais `self_illum_material` / `additive_self_illum_material` tinham `selfIlluminationValue` limitado a **`1.0`**. No renderizador HDR/PBR do DCS 2.9 sob luz solar direta, emissivo `1.0` fica mais escuro que a fuselagem iluminada pelo sol (sem bloom/brilho visível). Apenas o Beacon parecia aceso porque `Spot008`/`Spot009` (`Dist=2.13`) iluminam a fuselagem em vermelho ao redor da lâmpada.
+- **Correções aplicadas:**
+  1. `Cockpit/Scripts/Systems/extlights.lua`: alinhado 100% aos 7 argumentos reais do `Shapes/a-29b.EDM` (`49` Nav, `51` Landing, **`83` Strobe**, **`88` Formation**, `200` Beacon, `208` Taxi com `AUTO` no solo `WOW > 0`, `209` Search).
+  2. `Shapes/a-29b.EDM` (backup preservado em `Shapes/a-29b.EDM.bak`, tamanho idêntico `5.549.673` bytes — patch in-place apenas nos 8 floats `selfIlluminationValue` de pico): elevado o pico emissivo HDR para visibilidade diurna no DCS 2.9 (`Nav 49 -> 12.0`, `Strobe 83 -> 25.0`, `Beacon 200 -> 6.0`, `Search 209 -> 25.0`, `Landing 51 -> 25.0`, `Taxi 208 -> 20.0`, `Formation 88 -> 8.0`). Validado no `ModelViewer2.exe` com 0 erros de EDM.
+- **Resultado no DCS:** *(A preencher após teste do usuário — requer reiniciar o DCS por ser alteração em `.EDM`)*
