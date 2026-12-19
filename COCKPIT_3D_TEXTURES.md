@@ -406,3 +406,29 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Issue #15 rule kept:** still one sequential `page_subset`; no `ceStringSLine` added.
 - **Validation:** all CMFD pages run offline in the DCS `lua.dll` with no errors, and an element-by-element diff shows only the intended changes; the EDM loads in `ModelViewer2.exe`; install and rollback scripts tested on a copy.
 - **To check in DCS:** `Spawn Objects`, legibility in direct sun and at night, brightness knob, display off, FLIR page, stroke width.
+
+
+### Execution — Cockpit v7: new stick grip, pedal linkage and open pedal windows (Issue #3)
+
+- **Goal:** replace the old low-poly grip and give the pedals visible machinery. Everything in v7 was modelled from scratch **by Pipo**. The v7 grip was later replaced, see v8.
+- **References:** real cockpit photos supplied by the user for the grip. No photo of the area behind the pedals is available, so the linkage is plausible, not an exact copy.
+- **Grip (`Cockpit_A-29B.EDM`, nodes 52-89):** asymmetric head with a raised hood on the left and top, recessed face, neck on the right side, twisted and leaning handle with finger grooves, thumb shelf, side paddle and metal base ring. The 4-way hat, red button, ribbed oblong button, ringed trim hat, stepped thumb button, trigger and front buttons stay on their original animated nodes, so arguments and `PNT_*` click points are unchanged.
+- **Pedals (nodes 38-41 and `Cockpit Base`):** the four windows of each pedal are now real openings. Behind them: carriage on floor rails, axle, side arms, brake cylinder with hoses, and a rudder rod sliding in a fixed guide tube. Only the existing rudder (args 4) and brake (args 5, 6) animations are used. The brake rod is an arc centred on the pedal pivot, so it stays inside the cylinder over the full 20 degrees (max 2.5 mm off axis).
+- **Meshes:** mesh 46 `7,032 -> 59,125` verts, mesh 56 `48,717 -> 57,861`, mesh 50 `17,245 -> 10,649` (grip moved to material `a29b_02.bmp`). Limit is 65,535 per mesh; `itype` untouched.
+- **Textures:** colour, edge wear and AO baked into three free areas of `a29b_02.dds` / `a29b_02_RoughMet.dds` (px 6792,4024 1368x568; 6864,5960 720x680; 4832,5752 552x1688). Only those DXT1 blocks changed.
+- **Finding (atlas use):** `a29b_02` is shared with `Shapes/a-29b.EDM` and `A-29B CANOPY.EDM`. Before painting, check the UVs of all three files **and** that `a29b_02_lm` is dark there, otherwise parts glow with the panel lights. The v5 floor area was re-checked: no external use.
+- **Checks:** node list unchanged, untouched meshes identical, stick, rudder and brake extremes previewed without gaps, EDM opens in `ModelViewer2.exe`, install and rollback rehearsed on a copy.
+- **Rollback:** `Dev/cockpit_stick_pedais_v7/voltar_para_v6.ps1` (local, git-ignored).
+- **Result in DCS:** pedals, linkage and open windows **approved**; grip **rejected** by the user.
+
+### Execution — Cockpit v8: supplied stick grip (Issue #3)
+
+- **Goal:** replace the rejected v7 grip with the one from the reference model supplied by the user. Approved pedals and linkage are unchanged.
+- **Source and credit:** grip body and buttons come from `f5m.blend` (parts `RenderNode_46.026`, `34.009`-`34.012`, `66.005`-`66.009`), supplied to the user by a person who states it is their own work. **The author prefers to stay anonymous and authorized its distribution in this mod (both confirmed by the user on 2026-12-19).** The stick base, boot and pedals of that file reference DCS JF-17 module textures and were **not** used.
+- **Adaptation by Pipo:** placed on our tube (node 51), vertices welded, black neck and metal ring added, colours and wear baked into our atlas. The source textures were not supplied.
+- **Button colours (from real cockpit photos):** light grey 4-way hat, ribbed button and front buttons; red button; off-white thumb button; black trim hat. The trigger is red and is not visible in the photos.
+- **Animations:** pivots and axes of nodes 53, 59, 62, 64, 67, 70, 73 and 83 moved to the new button positions; arguments unchanged. Nodes 52, 56, 57, 58, 63, 76, 77, 82, 86, 88 and 89 remain in the file without geometry, so the small side paddle is no longer shown.
+- **Meshes:** mesh 46 `59,125 -> 47,021` verts (limit 65,535); `itype` untouched.
+- **Checks:** button travel 1-4 mm, stick corners previewed without gaps, EDM opened in `ModelViewer2.exe`, install and rollback rehearsed on a copy.
+- **Rollback:** `Dev/cockpit_stick_ref_v8/voltar_para_v7.ps1` (local, git-ignored).
+- **Result in DCS:** approved by the user, released in `v0.8.7`.
