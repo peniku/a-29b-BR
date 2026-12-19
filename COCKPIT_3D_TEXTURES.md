@@ -367,7 +367,7 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   | Search (`arg 209`) | `Material #60841` | `1200` | `0xBE6` / `0xDB6` |
 
 - **Backup:** `Shapes/a-29b.EDM.pre-nav-strobe-search.bak` (local only; holds the approved Landing/Taxi version).
-- **Status:** NOT tested in DCS, not committed.
+- **Status:** released in `v0.8.6` after the user tested the build in DCS and asked for it to be published. No separate per-lamp feedback was recorded. Next: Beacon and Formation.
 
 ---
 
@@ -385,3 +385,24 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Triangles:** 205,652 -> 234,702; mesh 56: 31,806 -> 54,988 (48,717 vertices, limit 65,535).
 - **Validation:** normals, winding and node lists checked; stick and brake extremes previewed in Blender with no gaps or contact with the plates; loads in `ModelViewer2.exe` with no model errors; install and rollback scripts tested on a copy.
 - **To check in DCS:** `Spawn Objects`, FPS, boot and pedal movement, `PROP` switch, gear pins.
+
+---
+
+### Execution — CMFD screens v6: real glass, LCD backlight, softer symbols (Issue #6)
+- **Date:** 2026-12-19
+- **Status:** `APPROVED BY THE USER IN DCS, RELEASED IN v0.8.6` (local rollback: `Dev/cockpit_telas_v6/voltar_para_v5.ps1`, with DCS closed)
+- **User request:** the CMFDs look flat compared with the C-130J displays.
+- **Findings:**
+  - The cockpit already has a glass plane about 5 mm in front of each CMFD (meshes 22 and 23), but it used `A29_front_glass`: fully transparent texture, `reflectionValue` 0 and no `_RoughMet`. That material is shared with the HUD, UFCP, standby instruments and clock glass.
+  - The page background was pure black. In the user's screenshots the C-130J background reads about 25/255 and ours 2 to 10.
+  - The CMFD font already has 88x144 px glyphs and mipmaps; the hard look comes from hard glyph edges.
+- **What changes:**
+  - **`Cockpit_A-29B.EDM`:** unused material 12 (`Black`) was replaced by `A29_CMFD_glass` (`glass_material`, `specFactor` 0.1, `reflectionValue` 1). Only meshes 22 and 23 use it, with UVs remapped to 0-1. Everything else, including `itype`, is byte-identical.
+  - **`Textures/a29b_cmfd_glass.png` and `_RoughMet.png`:** faint grey tint, light smudges, dark seal at the edges, roughness about 0.2.
+  - **`FULL_BASE.lua`:** new `cmfd_tex_lcd` background (`a29b_cmfd_lcd.png`) with a bezel shadow. It is a child of `page_root` (off with the display) and follows the brightness knob.
+  - **`a29b_font_CMFD.dds`, `a29b_cmfd.png`:** softer edges and a faint halo.
+  - **`CMFD/materials.lua`:** less saturated green, red, yellow, cyan, magenta, sky and ground.
+  - **`CMFD_defs.lua`, `Indicator_defs.lua`:** CMFD strokes 15% thicker and 30% softer, and 1 px `lines` drawn as thin quads. HUD and UFCP keep their values.
+- **Issue #15 rule kept:** still one sequential `page_subset`; no `ceStringSLine` added.
+- **Validation:** all CMFD pages run offline in the DCS `lua.dll` with no errors, and an element-by-element diff shows only the intended changes; the EDM loads in `ModelViewer2.exe`; install and rollback scripts tested on a copy.
+- **To check in DCS:** `Spawn Objects`, legibility in direct sun and at night, brightness knob, display off, FLIR page, stroke width.

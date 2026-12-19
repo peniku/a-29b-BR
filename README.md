@@ -52,6 +52,23 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 
 # Changelog
 
+## Version 0.8.6 (by Pipo) - 19 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v0.8.6.md`](./RELEASE_NOTES_v0.8.6.md).
+
+### Added
+- CMFD glass with live reflections, and an LCD backlight behind the pages.
+- 3D perforated floor plates, stick module with leather boot, and new pedals.
+
+### Changes
+- Softer CMFD text, lines and colours.
+- Front panel repainted in FS 36231 grey, with a sharper vertical speed indicator.
+
+### Fixes
+- Landing, Taxi, Nav, Strobe and Search lamps now look lit on the 3D model.
+- `PROP` switch texture.
+- Display pages load one at a time to avoid the freeze at `Spawn Objects` (issue #15, still being confirmed).
+
 ## Version 0.8.3 (by Pipo) - 19 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v0.8.3.md`](./RELEASE_NOTES_v0.8.3.md).
