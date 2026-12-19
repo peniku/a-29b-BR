@@ -224,7 +224,7 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 
 ### Teste #3 — Correção de Sensibilidade Excessiva nos Comandos + Técnicas de Estabilidade do A-4E-C (Issue #7)
 - **Data:** 2026-12-18
-- **Status:** `PRONTO PARA TESTE NO DCS` (já ativo via Junction em `M:\Saved Games\DCS\Mods\aircraft\A-29B`)
+- **Status:** `APROVADO EM VOO NO DCS` (ativo via Junction em `M:\Saved Games\DCS\Mods\aircraft\A-29B`; feedback do usuário: *"essa versão com esse flight model ficou boa demais"*)
 - **Sintoma reportado na `v0.8.1-efm`:** *"Se você dá input, o avião fica maluco, parece que ele recebe muito input."*
 - **Causa raiz identificada (`FM/src/A29B_EFM.cpp`):**
   - As derivadas aerodinâmicas (`Cm_de = 0.98/rad`, `Cl_da = 0.175/rad`, `Cn_dr = 0.060/rad`) são definidas **por radiano** (`57,3°`), mas estavam sendo multiplicadas direto pelo input normalizado `[-1..+1]` **sem multiplicar pelo ângulo máximo real de deflexão das superfícies (~20° = 0,35 rad)** — resultando em **3x a 4x autoridade excessiva** (ex.: taxa de rolagem teórica de `427°/s` e pitch tentando puxar `78°` de AoA a 250 KCAS).

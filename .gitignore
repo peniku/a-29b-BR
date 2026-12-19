@@ -7,3 +7,4 @@ DTC
 *.lib
 
 *.bak
+*.smoothed

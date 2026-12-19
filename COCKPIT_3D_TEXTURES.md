@@ -126,4 +126,12 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - `59/59` RenderNodes lidos até o EOF exato (`diff = 0`, total `147.250` triângulos).
   - Prefixo (`0..266.434 bytes`: RootNode, materiais, hierarquia, connectors, animações, nós `0..37`) e cauda (`6.242.096 bytes`: nós `43..58`, todo o painel/botões/CMFDs/UFCP/assento) **100% idênticos bit-a-bit ao original**.
   - `0 NaNs` em todos os vértices; bounding boxes preservadas dentro de ~1–3 mm (garantindo alinhamento dos espelhos e vedação).
-- **Resultado observado no DCS:** *(A preencher após teste do usuário no DCS)*
+- **Resultado observado no DCS (2026-12-18 19:43–19:47):**
+  - Tentativa 1 (`19:43`): Crash `ACCESS_VIOLATION` em `CockpitBase.dll` (`ccIndicatorPage::load` / `ceStringPoly::setValue`).
+  - Tentativa 2 (`19:47`): Travou em `Spawn Objects` logo após `22:47:10.166` (sem crash dump).
+  - **Teste de isolamento aplicado:** Salva a versão suavizada em `Cockpit_A-29B.EDM.smoothed` e restaurado temporariamente `Cockpit_A-29B.EDM.bak` → `Cockpit_A-29B.EDM` (mantendo `bin/A29B_EFM.dll` da `649e826` ativa).
+- **Resultado do isolamento (2026-12-18 21:06):**
+  - **CONFIRMADO:** Com `Cockpit_A-29B.EDM` original restaurado + `bin/A29B_EFM.dll` (`649e826`), o DCS **abriu o cockpit em ~0,4 segundos sem travar nem crashar!**
+  - **Causa raiz isolada:** O patch binário direto em `Cockpit_A-29B.EDM` (troca de `Front glass` `itype 0 -> 1` e/ou expansão agressiva de vértices/índices para `19.040` tris) provocou incompatibilidade/corrupção de memória no carregador de `.EDM` do DCS (refletindo em crash/hang no `CockpitBase.dll` logo após carregar o cockpit).
+  - **Regra permanente registrada em `AGENTS.md`:** Nunca publicar `.EDM` editado binariamente sem validar antes no `ModelViewer2.exe` e testar em voo no DCS.
+  - **Decisão:** Mantido `Cockpit_A-29B.EDM` original estável; necessário atualizar a Release `v0.8.2-efm` no GitHub para remover o `.EDM` bugado do `.zip`.
