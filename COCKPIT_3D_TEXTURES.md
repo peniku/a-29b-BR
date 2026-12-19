@@ -191,3 +191,9 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   1. `Cockpit/Scripts/Systems/extlights.lua`: alinhado 100% aos 7 argumentos reais do `Shapes/a-29b.EDM` (`49` Nav, `51` Landing, **`83` Strobe**, **`88` Formation**, `200` Beacon, `208` Taxi com `AUTO` no solo `WOW > 0`, `209` Search).
   2. `Shapes/a-29b.EDM` (backup preservado em `Shapes/a-29b.EDM.bak`, tamanho idêntico `5.549.673` bytes — patch in-place apenas nos 8 floats `selfIlluminationValue` de pico): elevado o pico emissivo HDR para visibilidade diurna no DCS 2.9 (`Nav 49 -> 12.0`, `Strobe 83 -> 25.0`, `Beacon 200 -> 6.0`, `Search 209 -> 25.0`, `Landing 51 -> 25.0`, `Taxi 208 -> 20.0`, `Formation 88 -> 8.0`). Validado no `ModelViewer2.exe` com 0 erros de EDM.
 - **Resultado no DCS:** *(A preencher após teste do usuário — requer reiniciar o DCS por ser alteração em `.EDM`)*
+
+### Pendência Registrada — Pedais do Cockpit sem Animação 3D (Issue #18)
+- **Data:** 2026-12-18
+- **Status:** `REGISTRADO (ISSUE #18)`
+- **Problema:** Os pedais de leme (rudder) e freios no cockpit 3D (`Cockpit_A-29B.EDM`, nó `Pedals`) não se movimentam quando acionados.
+- **Pistas iniciais:** `mainpanel_init.lua` usa `arg 4` (`base_gauge_RudderPosition`, `input = {-100, 100}`), `arg 5` (`LEFT_BRAKE_PEDAL`) e `arg 6` (`RIGHT_BRAKE_PEDAL`). Pendente investigar os argumentos exatos de animação do nó `Pedals` em `Cockpit_A-29B.EDM` e a alimentação pela `A29B_EFM.dll`/Lua.
