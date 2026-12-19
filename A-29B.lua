@@ -388,16 +388,16 @@ A_29B =  {
 					use_full_connector_position = false,
 				},
 				{
-					{ CLSID = "{A-29B TANK}" },
+					{ CLSID = "{A-29B TANK}",                             forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} },
 
-					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}" }, -- Mk-20 Rockeye
-					{ CLSID = "{90321C8E-7ED1-47D4-A160-E074D5ABD902}" }, -- Mk-81
-					{ CLSID = "{BCE4E030-38E9-423E-98ED-24BE3DA87C32}" }, -- Mk-82
-					{ CLSID = "{Mk82SNAKEYE}" }, 						  -- MK82SE
-					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}" }, -- M-117
-					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}" }, -- GBU12
-					{ CLSID = "{0D33DDAE-524F-4A4E-B5B8-621754FE3ADE}" }, -- GBU16
-					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}" }, -- CBU-97
+					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- Mk-20 Rockeye
+					{ CLSID = "{90321C8E-7ED1-47D4-A160-E074D5ABD902}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- Mk-81
+					{ CLSID = "{BCE4E030-38E9-423E-98ED-24BE3DA87C32}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- Mk-82
+					{ CLSID = "{Mk82SNAKEYE}",                            forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- MK82SE
+					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- M-117
+					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- GBU12
+					{ CLSID = "{0D33DDAE-524F-4A4E-B5B8-621754FE3ADE}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- GBU16
+					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- CBU-97
 
 					{ CLSID = "<CLEAN>", arg_value = 1 }, -- CLEAN --
 	
@@ -466,7 +466,25 @@ A_29B =  {
 				    DisplayName 	= "FLIR",
 				},
 				{
-					{ CLSID = "{FLIR-STAR-SAFIRE}" },
+					{
+						CLSID = "{FLIR-STAR-SAFIRE}",
+						forbidden = {
+							{
+								station = 3,
+								loadout = {
+									"{A-29B TANK}",
+									"{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}", -- Mk-20 Rockeye
+									"{90321C8E-7ED1-47D4-A160-E074D5ABD902}", -- Mk-81
+									"{BCE4E030-38E9-423E-98ED-24BE3DA87C32}", -- Mk-82
+									"{Mk82SNAKEYE}",                          -- MK82SE
+									"{00F5DAC4-0466-4122-998F-B1A298E34113}", -- M-117
+									"{DB769D48-67D7-42ED-A2BE-108D566C8B1E}", -- GBU12
+									"{0D33DDAE-524F-4A4E-B5B8-621754FE3ADE}", -- GBU16
+									"{5335D97A-35A5-4643-9D9B-026C75961E52}", -- CBU-97
+								},
+							},
+						},
+					},
 					{ CLSID = "<CLEAN>", arg_value = 1 }, -- CLEAN --
 				}
 			),
@@ -866,25 +884,73 @@ A_29B =  {
 			[WOLALIGHT_STROBES]	= {
 				typename	=	"collection",
 				lights 		= {
-					{ typename = "argnatostrobelight", argument = 83, period = 1.2},		-- beacon lights
+					{ typename = "argnatostrobelight", argument = 83, period = 1.2 },		-- wingtip strobe
 				},
 			},--must be collection
 			[WOLALIGHT_LANDING_LIGHTS]	= {
 				typename	= 	"collection",
 				lights		= {
-					{ typename  = "argumentlight",	argument  = 51, },
+					{ typename = "argumentlight", argument = 51 },
+					{
+						typename = "spotlight", connector = "LeftLandingLinght", argument = 51,
+						proto = lamp_prototypes.LFS_P_27_450,
+					},
+					{
+						typename = "omnilight", connector = "LeftLandingLinght", argument = 51,
+						proto = lamp_prototypes.LFS_P_27_450, range = 6.0,
+					},
+					{
+						typename = "spotlight", connector = "RightLandingLinght", argument = 51,
+						proto = lamp_prototypes.LFS_P_27_450,
+					},
+					{
+						typename = "omnilight", connector = "RightLandingLinght", argument = 51,
+						proto = lamp_prototypes.LFS_P_27_450, range = 6.0,
+					},
 				},
 			},--must be collection
 			[WOLALIGHT_TAXI_LIGHTS]	= {
 				typename	= 	"collection",
 				lights		= {
-					{ typename  = "argumentlight",	argument  = 208, },
+					{ typename = "argumentlight", argument = 208 },
+					{
+						typename = "spotlight", connector = "MAIN_SPOT_PTR_01", argument = 208,
+						proto = lamp_prototypes.LFS_R_27_250, movable = true,
+					},
+					{
+						typename = "omnilight", connector = "MAIN_SPOT_PTR_01", argument = 208,
+						proto = lamp_prototypes.LFS_R_27_250, range = 6.0, movable = true,
+					},
+					{
+						typename = "spotlight", connector = "MAIN_SPOT_PTR_02", argument = 208,
+						proto = lamp_prototypes.LFS_R_27_250, movable = true,
+					},
+					{
+						typename = "omnilight", connector = "MAIN_SPOT_PTR_02", argument = 208,
+						proto = lamp_prototypes.LFS_R_27_250, range = 6.0, movable = true,
+					},
 				},
 			},--must be collection
 			[WOLALIGHT_NAVLIGHTS]	= {
 				typename 	= "collection",
 				lights 		= {
-					{ typename  = "argumentlight", argument  = 49, },				-- red
+					{ typename = "argumentlight", argument = 49 },
+					{
+						typename = "omnilight", connector = "RED_NAV_L", argument = 49,
+						proto = lamp_prototypes.ANO_3_Kr, range = 4.0,
+					},
+					{
+						typename = "omnilight", connector = "GREEN_NAV_R", argument = 49,
+						proto = lamp_prototypes.ANO_3_Zl, range = 4.0,
+					},
+					{
+						typename = "omnilight", connector = "luznavegacao brancaL", argument = 49,
+						proto = lamp_prototypes.ANO_3_Bl, range = 4.0,
+					},
+					{
+						typename = "omnilight", connector = "luznavegacaobrancaR", argument = 49,
+						proto = lamp_prototypes.ANO_3_Bl, range = 4.0,
+					},
 				},
 			},--must be collection
 			[WOLALIGHT_FORMATION_LIGHTS] = {
@@ -898,8 +964,18 @@ A_29B =  {
 			[WOLALIGHT_BEACONS] = {
 				typename = "collection",
 				lights = {
-					-- 0 -- Anti-collision strobe
+					-- 0 -- Anti-collision beacon
 					{ typename = "argnatostrobelight", argument = 200, period = 0.4, flash_time = 0.1, },
+				},
+			},
+			[WOLALIGHT_AUX_LIGHTS] = {
+				typename = "collection",
+				lights = {
+					{ typename = "argumentlight", argument = 209 },
+					{
+						typename = "spotlight", connector = "searchlight", argument = 209,
+						proto = lamp_prototypes.LFS_P_27_450,
+					},
 				},
 			},
         }

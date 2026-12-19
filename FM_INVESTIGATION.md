@@ -258,3 +258,21 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
   - Causa do aspecto "quadriculado": poucos segmentos na curva (geometria), não textura.
 - **Não verificado:** regravar o EDM e carregá-lo no DCS. Nenhum exportador EDM foi encontrado nas pastas verificadas.
 - **Próximo passo:** subdividir/suavizar só as três malhas acima e regravar numa cópia do EDM, mantendo backup do original (a pasta é junction ativa no DCS).
+
+---
+
+### Batch Fix — EFM Moments, Gear WOW Interlock & Cockpit Param Bridge (Issues #12, #13, #14, #18, #19)
+- **Date:** 2026-12-19
+- **Files modified:**
+  - `FM/src/A29B_EFM.cpp` & `bin/A29B_EFM.dll`
+  - `FM/src/test_physics.cpp`
+  - `Cockpit/Scripts/mainpanel_init.lua`
+  - `Cockpit/Scripts/Systems/gear.lua`
+  - `Cockpit/Scripts/Systems/flaps.lua`
+- **Changes:**
+  1. **Stability → Body Moment Rotation Signs (#12):** Fixed inverted sine terms in `compute_aerodynamics`:
+     `Mx = Mx_stab * cos_ar + My_stab * sin_ar` and `My = My_stab * cos_ar - Mx_stab * sin_ar`. Added unit test (Test 5) verifying right roll at +12° AoA produces negative `dMy`.
+  2. **Landing Gear Weight-on-Wheels (WOW) Interlock (#13):** Blocked `CMD_GEAR_TOGGLE` and `CMD_GEAR_UP` retraction when `S.wow_nose || S.wow_left || S.wow_right` is true; `CMD_GEAR_DOWN` is always allowed. Added unit test (Test 6).
+  3. **Single Source of Truth for Gear & Flap Levers (#14):** `A29B_EFM.cpp` now publishes `EFM_READY`, `EFM_GEAR_TARGET`, and `EFM_FLAPS_TARGET` via `cockpit_param_api`. `gear.lua` and `flaps.lua` send commands to the EFM and sync the 3D cockpit levers (`arg 821`, `arg 912`) from the DLL state at 50 Hz (automatically reverting the gear lever if WOW blocks retraction). Removed unused `nil` `Keys.PlaneFlaps*Hotas` branches in `flaps.lua`.
+  4. **3D Cockpit Stick & Pedals Animation (#18, #19):** `A29B_EFM.cpp` publishes `EFM_STICK_PITCH`, `EFM_STICK_ROLL`, and `EFM_RUDDER_PEDAL` in `[-1.0, +1.0]`. Updated `mainpanel_init.lua` gauges (`arg 3` Pitch `output = {1, -1}`, `arg 2` Roll `output = {-1, 1}`, `arg 4` Rudder `output = {-1, 1}`, all `input = {-1, 1}`) to replace the old `{-100, 100}` SFM scale and inverted stick signs.
+- **Status:** Compiled (`bin/A29B_EFM.dll`) and unit-tested (`test_physics.cpp` — 6/6 tests); awaiting in-flight verification in DCS 2.9.

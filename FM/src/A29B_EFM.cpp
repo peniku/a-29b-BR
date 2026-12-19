@@ -265,8 +265,14 @@ struct A29BState {
     // Cockpit parameter API handles (optional, lazily initialized)
     cockpit_param_api param_api = {nullptr, nullptr, nullptr, nullptr, nullptr};
     bool   param_api_init   = false;
+    void*  h_efm_ready      = nullptr;
     void*  h_left_brake     = nullptr;
     void*  h_right_brake    = nullptr;
+    void*  h_stick_pitch    = nullptr;
+    void*  h_stick_roll     = nullptr;
+    void*  h_rudder_pedal   = nullptr;
+    void*  h_gear_target    = nullptr;
+    void*  h_flaps_target   = nullptr;
 };
 
 A29BState S;
@@ -277,10 +283,31 @@ void init_cockpit_params_if_needed() {
     if (!mod) return;
     S.param_api = ed_get_cockpit_param_api();
     if (S.param_api.pfn_ed_cockpit_get_parameter_handle) {
-        S.h_left_brake  = S.param_api.pfn_ed_cockpit_get_parameter_handle("LEFT_BRAKE_PEDAL");
-        S.h_right_brake = S.param_api.pfn_ed_cockpit_get_parameter_handle("RIGHT_BRAKE_PEDAL");
+        auto get_h = S.param_api.pfn_ed_cockpit_get_parameter_handle;
+        S.h_efm_ready    = get_h("EFM_READY");
+        S.h_left_brake   = get_h("LEFT_BRAKE_PEDAL");
+        S.h_right_brake  = get_h("RIGHT_BRAKE_PEDAL");
+        S.h_stick_pitch  = get_h("EFM_STICK_PITCH");
+        S.h_stick_roll   = get_h("EFM_STICK_ROLL");
+        S.h_rudder_pedal = get_h("EFM_RUDDER_PEDAL");
+        S.h_gear_target  = get_h("EFM_GEAR_TARGET");
+        S.h_flaps_target = get_h("EFM_FLAPS_TARGET");
         S.param_api_init = true;
     }
+}
+
+void publish_cockpit_params() {
+    init_cockpit_params_if_needed();
+    if (!S.param_api_init || !S.param_api.pfn_ed_cockpit_update_parameter_with_number) return;
+    auto set_n = S.param_api.pfn_ed_cockpit_update_parameter_with_number;
+    if (S.h_efm_ready)    set_n(S.h_efm_ready,    1.0);
+    if (S.h_left_brake)   set_n(S.h_left_brake,   S.brake_left_eff * 2.0 - 1.0);
+    if (S.h_right_brake)  set_n(S.h_right_brake,  S.brake_right_eff * 2.0 - 1.0);
+    if (S.h_stick_pitch)  set_n(S.h_stick_pitch,  S.pitch_input);
+    if (S.h_stick_roll)   set_n(S.h_stick_roll,   S.roll_input);
+    if (S.h_rudder_pedal) set_n(S.h_rudder_pedal, S.rudder_input);
+    if (S.h_gear_target)  set_n(S.h_gear_target,  S.gear_target);
+    if (S.h_flaps_target) set_n(S.h_flaps_target, S.flaps_target);
 }
 
 void reset_common_state() {
@@ -498,12 +525,8 @@ void update_controls(double dt) {
     // In DCS suspension, positive wheel yaw turns wheel LEFT; right rudder (>0) turns RIGHT (<0)
     S.nws_angle_rad = -S.rudder_input * (20.0 * DEG2RAD) * nws_gain;
 
-    // Update optional cockpit brake pedal animation params
-    init_cockpit_params_if_needed();
-    if (S.param_api_init && S.param_api.pfn_ed_cockpit_update_parameter_with_number) {
-        if (S.h_left_brake)  S.param_api.pfn_ed_cockpit_update_parameter_with_number(S.h_left_brake,  S.brake_left_eff * 2.0 - 1.0);
-        if (S.h_right_brake) S.param_api.pfn_ed_cockpit_update_parameter_with_number(S.h_right_brake, S.brake_right_eff * 2.0 - 1.0);
-    }
+    // Update cockpit animation and lever-sync parameters
+    publish_cockpit_params();
 }
 
 void compute_aerodynamics(double dt) {
@@ -689,17 +712,18 @@ void compute_aerodynamics(double dt) {
     double My_stab = -(q * WING_AREA * WING_SPAN) * (cn_beta + cn_p)
                      -(q_tail * WING_AREA * WING_SPAN) * (cn_r + cn_bdot + cn_dr);
 
-    // Rotate Roll & Yaw aerodynamic moments from Stability Axes to Body Axes (A-4E-C style)
-    // Only apply smooth rotation in normal flight envelope (clamped alpha prevents inversion at >90 deg)
+    // Rotate Roll & Yaw aerodynamic moments from Stability Axes to Body Axes:
+    // DCS axes: +X fwd, +Y up, +Z right. With alpha > 0, x_stab = (cos a, -sin a), y_stab = (sin a, cos a)
+    // => Mx = Mx_stab*cos(a) + My_stab*sin(a), My = My_stab*cos(a) - Mx_stab*sin(a)
     const double alpha_rot = clamp(alpha, -45.0 * DEG2RAD, 45.0 * DEG2RAD);
     const double cos_ar    = std::cos(alpha_rot);
     const double sin_ar    = std::sin(alpha_rot);
 
-    double Mx = Mx_stab * cos_ar - My_stab * sin_ar
+    double Mx = Mx_stab * cos_ar + My_stab * sin_ar
               + prop_torque_roll
               - 700.0 * S.omega_body.x;
 
-    double My = My_stab * cos_ar + Mx_stab * sin_ar
+    double My = My_stab * cos_ar - Mx_stab * sin_ar
               + p_factor_my
               - 1800.0 * S.omega_body.y;
 
@@ -891,9 +915,21 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_command(int command, float value) {
             S.key_trim_pitch = S.key_trim_roll = S.key_trim_rudder = 0;
             break;
 
-        // Gear
-        case CMD_GEAR_TOGGLE:        S.gear_target = (S.gear_target > 0.5) ? 0.0 : 1.0; break;
-        case CMD_GEAR_UP:            S.gear_target = 0.0; break;
+        // Gear (WOW interlock prevents retraction on ground; extension always allowed)
+        case CMD_GEAR_TOGGLE: {
+            const bool wow = S.wow_nose || S.wow_left || S.wow_right;
+            if (S.gear_target > 0.5) {
+                if (!wow) S.gear_target = 0.0;
+            } else {
+                S.gear_target = 1.0;
+            }
+            break;
+        }
+        case CMD_GEAR_UP: {
+            const bool wow = S.wow_nose || S.wow_left || S.wow_right;
+            if (!wow) S.gear_target = 0.0;
+            break;
+        }
         case CMD_GEAR_DOWN:          S.gear_target = 1.0; break;
 
         // Flaps
@@ -1049,8 +1085,14 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_configure(const char*) {
 
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_release() {
     S.param_api_init = false;
+    S.h_efm_ready    = nullptr;
     S.h_left_brake   = nullptr;
     S.h_right_brake  = nullptr;
+    S.h_stick_pitch  = nullptr;
+    S.h_stick_roll   = nullptr;
+    S.h_rudder_pedal = nullptr;
+    S.h_gear_target  = nullptr;
+    S.h_flaps_target = nullptr;
 }
 
 EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {

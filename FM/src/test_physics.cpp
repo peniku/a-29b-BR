@@ -143,5 +143,70 @@ int main() {
     std::printf("Test 4 (full roll @ 250 KCAS): steady roll rate = %.1f deg/s\n", roll_dps);
     ok &= check(roll_dps > 100.0 && roll_dps < 190.0, "Roll rate at 250 KCAS is realistic A-29B (100-190 deg/s)");
 
+    // -------------------------------------------------------------------------
+    // TEST 5: Stability -> Body Moment Rotation Sign (Issue #12)
+    // Right aileron at high AoA (+12 deg) must add negative My (nose right),
+    // NOT positive My (adverse left yaw).
+    // -------------------------------------------------------------------------
+    ed_fm_hot_start_in_air();
+    ed_fm_set_atmosphere(1000.0, 281.65, 336.4, 1.1117, 89874.0, 0, 0, 0);
+    const double V_hi = 80.0;
+    const double a12  = 12.0 * 3.14159265358979323846 / 180.0;
+    const double vx12 = V_hi * std::cos(a12);
+    const double vy12 = -V_hi * std::sin(a12); // alpha = atan2(-vy, vx) = +12 deg
+
+    ed_fm_set_command(2002, 0.0f); // neutral roll
+    for (int i = 0; i < 60; ++i) {
+        ed_fm_set_current_state(0,0,0, vx12,vy12,0, 0,1000,0, 0,0,0, 0,0,0, 0,0,0,1);
+        ed_fm_set_current_state_body_axis(0,0,0, vx12,vy12,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
+        ed_fm_simulate(dt);
+    }
+    double mx0, my0, mz0;
+    ed_fm_add_local_moment(mx0, my0, mz0);
+
+    ed_fm_set_command(2002, 1.0f); // full right roll
+    for (int i = 0; i < 120; ++i) {
+        ed_fm_set_current_state(0,0,0, vx12,vy12,0, 0,1000,0, 0,0,0, 0,0,0, 0,0,0,1);
+        ed_fm_set_current_state_body_axis(0,0,0, vx12,vy12,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
+        ed_fm_simulate(dt);
+    }
+    double mx1, my1, mz1;
+    ed_fm_add_local_moment(mx1, my1, mz1);
+    double d_mx = mx1 - mx0;
+    double d_my = my1 - my0;
+    std::printf("Test 5 (right roll @ +12 deg AoA): dMx=%.1f Nm, dMy=%.1f Nm\n", d_mx, d_my);
+    ok &= check(d_mx > 1000.0 && d_my < -100.0, "Stability->Body rotation yields negative dMy for positive roll at +12 deg AoA (#12)");
+
+    // -------------------------------------------------------------------------
+    // TEST 6: Landing Gear WOW Interlock (Issue #13)
+    // -------------------------------------------------------------------------
+    ed_fm_hot_start(); // starts on ground, gear_target = 1.0
+    ed_fm_suspension_info susp_on_ground = {};
+    susp_on_ground.struct_compression = 0.08;
+    ed_fm_suspension_feedback(0, &susp_on_ground);
+    ed_fm_suspension_feedback(1, &susp_on_ground);
+    ed_fm_suspension_feedback(2, &susp_on_ground);
+
+    ed_fm_set_command(68, 1.0f);  // CMD_GEAR_TOGGLE
+    double g_after_toggle_wow = ed_fm_get_param(ED_FM_FC3_GEAR_HANDLE_POS);
+    ed_fm_set_command(430, 1.0f); // CMD_GEAR_UP
+    double g_after_up_wow = ed_fm_get_param(ED_FM_FC3_GEAR_HANDLE_POS);
+
+    ed_fm_suspension_info susp_air = {};
+    susp_air.struct_compression = 0.0;
+    ed_fm_suspension_feedback(0, &susp_air);
+    ed_fm_suspension_feedback(1, &susp_air);
+    ed_fm_suspension_feedback(2, &susp_air);
+
+    ed_fm_set_command(430, 1.0f); // CMD_GEAR_UP airborne
+    double g_after_up_air = ed_fm_get_param(ED_FM_FC3_GEAR_HANDLE_POS);
+    ed_fm_set_command(431, 1.0f); // CMD_GEAR_DOWN airborne
+    double g_after_down_air = ed_fm_get_param(ED_FM_FC3_GEAR_HANDLE_POS);
+
+    std::printf("Test 6 (gear WOW interlock): toggle_wow=%.1f up_wow=%.1f up_air=%.1f down_air=%.1f\n",
+                g_after_toggle_wow, g_after_up_wow, g_after_up_air, g_after_down_air);
+    ok &= check(g_after_toggle_wow > 0.5 && g_after_up_wow > 0.5 && g_after_up_air < 0.5 && g_after_down_air > 0.5,
+                "Gear retraction blocked with WOW, allowed airborne, gear down always allowed (#13)");
+
     return ok ? 0 : 1;
 }

@@ -13,8 +13,9 @@ local GEAR_NOSE_LIGHT   = get_param_handle("GEAR_NOSE_LIGHT")
 local GEAR_LEFT_LIGHT   = get_param_handle("GEAR_LEFT_LIGHT")
 local GEAR_RIGHT_LIGHT  = get_param_handle("GEAR_RIGHT_LIGHT")
 local GEAR_HANDLE_LIGHT = get_param_handle("GEAR_HANDLE_LIGHT")
+local EFM_READY         = get_param_handle("EFM_READY")
+local EFM_GEAR_TARGET   = get_param_handle("EFM_GEAR_TARGET")
 
-local gear_cmd = 1       -- 1 = DOWN, 0 = UP
 local syncing  = false
 
 function post_initialize()
@@ -22,20 +23,14 @@ function post_initialize()
     local birth = LockOn_Options.init_conditions.birth_place
     syncing = true
     if birth == "AIR_HOT" then
-        gear_cmd = 0
         dev:performClickableAction(device_commands.LndGear, 0, true)
     else
-        gear_cmd = 1
         dev:performClickableAction(device_commands.LndGear, 1, true)
     end
     dev:performClickableAction(device_commands.LndGearEmer, 0, true)
     syncing = false
     startup_print("gear: postinit end")
 end
-
-dev:listen_command(Keys.PlaneGear)
-dev:listen_command(Keys.PlaneGearUp)
-dev:listen_command(Keys.PlaneGearDown)
 
 dev:listen_command(device_commands.LndGear)
 dev:listen_command(device_commands.LndGearBeep)
@@ -46,45 +41,30 @@ function SetCommand(command, value)
     if syncing then return end
 
     if command == device_commands.LndGear then
-        -- Cockpit lever click (arg 821: 1 = DOWN, 0 = UP) -> notify EFM
-        local target = (value >= 0.5) and 1 or 0
-        if target ~= gear_cmd then
-            gear_cmd = target
-            syncing = true
-            if gear_cmd == 1 then
-                dispatch_action(nil, Keys.PlaneGearDown)
-            else
-                dispatch_action(nil, Keys.PlaneGearUp)
-            end
-            syncing = false
+        -- Cockpit lever click (arg 821: 1 = DOWN, 0 = UP) -> send request to EFM (single source of truth)
+        if value >= 0.5 then
+            dispatch_action(nil, Keys.PlaneGearDown)
+        else
+            dispatch_action(nil, Keys.PlaneGearUp)
         end
-    elseif command == Keys.PlaneGear then
-        -- Keyboard / HOTAS toggle ('G') -> animate 3D cockpit lever
-        gear_cmd = (gear_cmd == 1) and 0 or 1
-        syncing = true
-        dev:performClickableAction(device_commands.LndGear, gear_cmd, false)
-        syncing = false
-    elseif command == Keys.PlaneGearUp then
-        gear_cmd = 0
-        syncing = true
-        dev:performClickableAction(device_commands.LndGear, 0, false)
-        syncing = false
-    elseif command == Keys.PlaneGearDown then
-        gear_cmd = 1
-        syncing = true
-        dev:performClickableAction(device_commands.LndGear, 1, false)
-        syncing = false
     elseif command == device_commands.LndGearEmer and value >= 0.5 then
-        -- Emergency Gear Down
-        gear_cmd = 1
-        syncing = true
-        dev:performClickableAction(device_commands.LndGear, 1, false)
+        -- Emergency Gear Down (always allowed by EFM)
         dispatch_action(nil, Keys.PlaneGearDown)
-        syncing = false
     end
 end
 
 function update()
+    -- Sync 3D cockpit lever with actual EFM gear_target (reverts lever if WOW interlock blocks retraction)
+    if EFM_READY:get() > 0.5 then
+        local target = (EFM_GEAR_TARGET:get() >= 0.5) and 1 or 0
+        local lever  = get_cockpit_draw_argument_value(821)
+        if math.abs(lever - target) > 0.05 then
+            syncing = true
+            dev:performClickableAction(device_commands.LndGear, target, false)
+            syncing = false
+        end
+    end
+
     if not get_elec_main_bar_ok() then
         GEAR_NOSE_LIGHT:set(0)
         GEAR_LEFT_LIGHT:set(0)

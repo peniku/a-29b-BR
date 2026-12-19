@@ -277,3 +277,17 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   3. Compact HUD: it only changes numbers in the same 418 elements, and it has loaded fine.
 - **Not known:** whether v3/v4 made the freeze more frequent. v3 was never loaded on its own in DCS; there are too few samples.
 - **Next step:** a local watcher (`Dev/cockpit_texturas_v4/fontes/vigia2.py`, read-only) saves the stack of every thread if DCS stops at that point. When it freezes, keep DCS open for about 40 s.
+
+---
+
+### Execution — Pylon 3 / FLIR Mutual Exclusion & External Lights PBR Upgrade (Issues #8, #10)
+- **Date:** 2026-12-19
+- **Files modified:** `A-29B.lua`
+- **Changes:**
+  1. **Pylon 3 vs. FLIR Mutual Exclusion (#8):** Applied official DCS `forbidden` tables symmetrically between `pylon(3)` (all bombs + `{A-29B TANK}`) and `pylon(6)` (`{FLIR-STAR-SAFIRE}`). Equipping FLIR prevents centerline stores on Pylon 3 and vice-versa, eliminating 3D clipping in the Mission Editor and Rearm/Refuel UI.
+  2. **External 3D Light Bulbs in Daylight (#10):** Upgraded `lights_data` in `A-29B.lua` with DCS 2.9 `spotlight` and `omnilight` entries using `lamp_prototypes.*` bound to the existing `Shapes/a-29b.EDM` connectors:
+     - `WOLALIGHT_LANDING_LIGHTS` (`arg 51`): `LeftLandingLinght`, `RightLandingLinght` (`LFS_P_27_450`)
+     - `WOLALIGHT_TAXI_LIGHTS` (`arg 208`): `MAIN_SPOT_PTR_01`, `MAIN_SPOT_PTR_02` (`LFS_R_27_250`, `movable = true`)
+     - `WOLALIGHT_NAVLIGHTS` (`arg 49`): `RED_NAV_L` (`ANO_3_Kr`), `GREEN_NAV_R` (`ANO_3_Zl`), `luznavegacao brancaL` / `luznavegacaobrancaR` (`ANO_3_Bl`)
+     - `WOLALIGHT_AUX_LIGHTS` (`arg 209`): `searchlight` (`LFS_P_27_450`)
+- **Status:** Ready for in-sim verification in DCS 2.9.

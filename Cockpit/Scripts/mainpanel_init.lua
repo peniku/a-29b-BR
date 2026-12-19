@@ -54,17 +54,17 @@ HideStick.parameter_name        	= "HIDE_STICK"
 HideStick.input                 	= {0.0, 1.0}
 HideStick.output                	= {0.0, 1.0}
 
-StickPitch							= CreateGauge()
+StickPitch							= CreateGauge("parameter")
 StickPitch.arg_number				= 3
-StickPitch.input					= {-100, 100}
-StickPitch.output					= {-1, 1}
-StickPitch.controller				= controllers.base_gauge_StickPitchPosition
+StickPitch.input					= {-1, 1}
+StickPitch.output					= {1, -1}
+StickPitch.parameter_name			= "EFM_STICK_PITCH"
 
-StickBank							= CreateGauge()
+StickBank							= CreateGauge("parameter")
 StickBank.arg_number				= 2
-StickBank.input						= {-100, 100}
-StickBank.output					= {1, -1}
-StickBank.controller				= controllers.base_gauge_StickRollPosition
+StickBank.input						= {-1, 1}
+StickBank.output					= {-1, 1}
+StickBank.parameter_name			= "EFM_STICK_ROLL"
 
 -- Throttle							= CreateGauge()
 -- Throttle.arg_number					= 80
@@ -78,11 +78,11 @@ Throttle.input						= {-1, 1}
 Throttle.output						= {-1, 1}
 Throttle.parameter_name				= "ENGINE_THROTTLE"
 
-RudderPedals						= CreateGauge()
+RudderPedals						= CreateGauge("parameter")
 RudderPedals.arg_number				= 4
-RudderPedals.input					= {-100, 100}
+RudderPedals.input					= {-1, 1}
 RudderPedals.output					= {-1, 1}
-RudderPedals.controller				= controllers.base_gauge_RudderPosition
+RudderPedals.parameter_name			= "EFM_RUDDER_PEDAL"
 
 LeftBrakePedal						= CreateGauge("parameter")
 LeftBrakePedal.arg_number			= 5
