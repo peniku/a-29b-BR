@@ -336,3 +336,20 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
     - `UFCP`: `UFCP/Indicator/UFCP_ALL.lua` + `UFCP/UFCP_page_init.lua`.
     - `BFI`: `BFI/BFI_ALL.lua` + `BFI/init.lua`.
 - **Status:** Ready for repeated-load validation in DCS 2.9 (Issue #15).
+
+---
+
+### Test — Landing/Taxi Lamp Emissive Clamp Bypass (Issue #10)
+- **Date:** 2026-12-19
+- **Objective:** make the 3D Landing and Taxi lamps look lit in daylight (the beams already light the ground well).
+- **Finding (DCS shader sources, `Bazar/shaders`):** all external lamp materials in `Shapes/a-29b.EDM` are opaque (`BLENDING = 0`), so their emissive goes through the G-buffer, where `deferred/GBuffer.hlsl` clamps it to `emissiveValueMax = 0.1`. Raising `selfIlluminationValue` beyond that clamp (as in the `1200.0` patch) adds nothing. The emissive formula (`model/functions/matParams.hlsl`) uses `selfIlluminationColor` and texture alpha (255 here), not texture RGB, so the earlier "mid-grey UV patch" explanation does not hold.
+- **Change (in place, same size `5,549,673` bytes, two materials only):**
+
+  | Lamp | Material | `BLENDING` (offset) | `selfIlluminationValue` (offset) |
+  |---|---|---|---|
+  | Landing (`arg 51`) | `Material #60840` | `0 -> 1` (`0xDC2`) | `1200 -> 50` (`0xF92`) |
+  | Taxi (`arg 208`) | `Material #60839` | `0 -> 1` (`0x157E`) | `1200 -> 50` (`0x174E`) |
+
+- **Backup:** `Shapes/a-29b.EDM.pre-blending.bak` (local only, ignored by git).
+- **Validation:** loads in `ModelViewer2.exe` with no model or shader errors. Lamp brightness was not checked there.
+- **Status:** approved by the user in DCS (Landing and Taxi lamps look good). Keep. Next: same change for Nav, Strobe and Search.
