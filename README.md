@@ -58,6 +58,17 @@
 
 ---
 
+## Roadmap (Path to `v1.0.0`)
+
+Tracked live in **[Issue #22 — Roadmap to v1.0.0](https://github.com/peniku/a-29b-BR/issues/22)**:
+
+- **Autopilot Expansion:** `NAV` mode (UFCP/CMFD waypoint tracking) and `APR`/`GS` (ILS coupled approach).
+- **PT6A-68C & Flight Model Realism:** Ground Beta/Reverse propeller pitch, engine thermal (`T5`/ITT) & torque limits, `ed_fm_on_damage` combat damage physics, and stall/overspeed/gear audio warnings (`BEEP SUPPRESS`).
+- **Cold Start & Quality of Life:** Full cockpit Cold Start audit with `A29B_EFM.dll`, built-in Kneeboard checklists/limits, and ready-to-fly Caucasus QuickStart missions.
+- **Visuals & Night Ops:** Night/NVG cockpit & external lighting audit, plus remaining 3D/PBR cockpit upgrades (left console & Martin-Baker Mk.10LCX seat).
+
+---
+
 This is a free open source EFM A-29B independent module for DCS World. By independent it is meant that it does not require any other modules to work.
 
 The development is in a very early stage, but the author has decided on releasing it in hopes it will help others on the implementation of modern aircraft systems using EFM/SFM.
