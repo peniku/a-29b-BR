@@ -235,10 +235,13 @@ end
 default_triangle_indices = {0, 1, 2}
 
 
--- Stroke text with glyphs described in a .svg file
+-- Stroke text: use ceStringSLine only for true ceSLineFont fonts (e.g. font_stroke_HUD);
+-- use ceStringPoly for ceTexPolyFont to avoid CockpitBase errors & DCS 2.9 MT Spawn Objects hangs/crashes.
 function addStrokeText(name, value, stringdef, align, pos, parent, controllers, formats, font)
-	local txt = CreateElement "ceStringSLine"
-	setSymbolCommonProperties(txt, name, pos, parent, controllers, font or stroke_font)
+	local resolved_font = font or stroke_font
+	local is_stroke_font = (type(resolved_font) == "string" and string.find(resolved_font, "stroke", 1, true) ~= nil)
+	local txt = CreateElement(is_stroke_font and "ceStringSLine" or "ceStringPoly")
+	setSymbolCommonProperties(txt, name, pos, parent, controllers, resolved_font)
 	setSymbolAlignment(txt, align)
 
 	-- custom size is noted in documents as in percents from the original one

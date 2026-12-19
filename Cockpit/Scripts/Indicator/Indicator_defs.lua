@@ -137,13 +137,17 @@ function addPlaceholder(name, pos, parent, controllers)
 end
 
 
--- Stroke text with glyphs described in a .svg file
+-- Stroke text: use ceStringSLine only for true ceSLineFont fonts (e.g. font_stroke_HUD);
+-- use ceStringPoly for ceTexPolyFont (CMFD/UFCP/BFI) to prevent 1,100+ CockpitBase errors & DCS 2.9 MT Spawn Objects hangs/crashes.
 function addStrokeText(name, value, stringdef, align, pos, parent, controllers, formats, font)
-	local txt = CreateElement "ceStringSLine"
-    font = font or stroke_font
-    setSymbolCommonProperties(txt, name, pos, parent, controllers, font)
+	font = font or stroke_font
+	local is_stroke_font = (type(font) == "string" and string.find(font, "stroke", 1, true) ~= nil)
+	local txt = CreateElement(is_stroke_font and "ceStringSLine" or "ceStringPoly")
+	setSymbolCommonProperties(txt, name, pos, parent, controllers, font)
 	setSymbolAlignment(txt, align)
-	txt.reverse_video = true
+	if is_stroke_font then
+		txt.reverse_video = true
+	end
 	-- custom size is noted in documents as in percents from the original one
 	if type(stringdef) == "table" then
 		txt.stringdefs = stringdef

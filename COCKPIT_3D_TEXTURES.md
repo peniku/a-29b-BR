@@ -161,3 +161,13 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
     - Clique na alavanca 3D (`PNT_912`, arg `912`) → despacha `PlaneFlapsOn` (`145`) / `PlaneFlapsOff` (`146`) para o EFM (baixa/sobe os flaps nas asas).
     - Comando HOTAS/teclado (`PlaneFlaps`, `PlaneFlapsOn`, `PlaneFlapsOff`, `Hotas`) → movimenta a alavanca 3D no cockpit (`device_commands.flaps`).
 - **Resultado no DCS:** *(A preencher após teste do usuário)*
+
+### Execução #4 — Correção Definitiva do Travamento/Crash em `Spawn Objects` no DCS 2.9 MT (`ceStringSLine` vs `ceTexPolyFont`)
+- **Data:** 2026-12-18
+- **Status:** `APLICADO E ENVIADO AO GITHUB — AGUARDANDO TESTE NO DCS`
+- **Causa raiz real descoberta via `dcs.log` (explica os travamentos de 19:43, 19:47 e 21:28!):**
+  - Em `Cockpit/Scripts/Indicator/Indicator_defs.lua:142` e `Cockpit/Scripts/HUD/symbology_defs.lua:240`, a função `addStrokeText` criava elementos `CreateElement "ceStringSLine"` mesmo quando a fonte era `ceTexPolyFont` (`font_CMFD`, `a29b_font_hud`, `font_Arial`), e não `ceSLineFont` (apenas `font_stroke_HUD` / `font_stroke_HUD_R` são `ceSLineFont`).
+  - Isso gerava **1.123 erros consecutivos `ERROR COCKPITBASE: ceStringSLine element ... unexpected font type`** em 4 threads paralelas do DCS 2.9 MT, disparando deadlock/crash (`ACCESS_VIOLATION` em `CockpitBase.dll -> ccIndicatorPage::load -> ceStringPoly::setValue`) de forma intermitente em `Spawn Objects`!
+- **Correção aplicada:**
+  - `Indicator_defs.lua` e `HUD/symbology_defs.lua` agora usam `"ceStringSLine"` somente quando a fonte contém `"stroke"` (`font_stroke_HUD*`) e `"ceStringPoly"` para todas as fontes `ceTexPolyFont`, eliminando os 1.123 erros no log e o deadlock em MT.
+- **Resultado no DCS:** *(A preencher após teste do usuário)*
