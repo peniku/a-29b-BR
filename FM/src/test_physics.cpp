@@ -121,7 +121,7 @@ int main() {
                 idle_ng, idle_thr, max_ng, max_thr);
     ok &= check(idle_ng > 0.64 && idle_ng < 0.66, "Idle Ng matches EICAS (64.6%)");
     ok &= check(max_ng > 0.99 && max_ng < 1.01, "Max Ng matches EICAS (100%)");
-    ok &= check(max_thr > 10000.0 && max_thr < 14000.0, "Max static thrust is realistic PT6A-68C (~11.9 kN, T/W < 0.35)");
+    ok &= check(max_thr > 14000.0 && max_thr < 17500.0, "Max static thrust is realistic PT6A-68C (~16.2 kN, T/W ~ 0.42 < 1.0)");
 
     // -------------------------------------------------------------------------
     // TEST 4: Steady Roll Rate at 250 KCAS (must be ~110-185 deg/s, NOT 400+!)
@@ -207,6 +207,40 @@ int main() {
                 g_after_toggle_wow, g_after_up_wow, g_after_up_air, g_after_down_air);
     ok &= check(g_after_toggle_wow > 0.5 && g_after_up_wow > 0.5 && g_after_up_air < 0.5 && g_after_down_air > 0.5,
                 "Gear retraction blocked with WOW, allowed airborne, gear down always allowed (#13)");
+
+    // -------------------------------------------------------------------------
+    // TEST 7: External Stores Drag & Takeoff Slipstream Yaw (#7 calibration)
+    // -------------------------------------------------------------------------
+    ed_fm_hot_start_in_air();
+    ed_fm_set_atmosphere(3048.0, 268.3, 328.4, 0.9048, 69682.0, 0, 0, 0); // 10,000 ft
+    ed_fm_set_internal_fuel(495.0);
+    ed_fm_set_command(2004, -1.0f); // full power
+    ed_fm_set_current_mass_state(3851.0, -0.47, -0.55, 0.0, 5800, 14500, 11500); // clean (3356 + 495)
+    for (int i = 0; i < 600; ++i) {
+        ed_fm_set_current_state(0,0,0, 150.0,0,0, 0,3048,0, 0,0,0, 0,0,0, 0,0,0,1);
+        ed_fm_set_current_state_body_axis(0,0,0, 150.0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
+        ed_fm_simulate(dt);
+    }
+    double fx_clean, fy_c, fz_c, px_c, py_c, pz_c;
+    ed_fm_add_local_force(fx_clean, fy_c, fz_c, px_c, py_c, pz_c);
+
+    ed_fm_set_current_mass_state(5200.0, -0.47, -0.55, 0.0, 5800, 14500, 11500); // +1349 kg external stores
+    ed_fm_simulate(dt);
+    double fx_loaded, fy_l, fz_l, px_l, py_l, pz_l;
+    ed_fm_add_local_force(fx_loaded, fy_l, fz_l, px_l, py_l, pz_l);
+
+    // Takeoff roll slipstream left-yaw check (+My at alpha=0, V=30 m/s, full power)
+    ed_fm_set_atmosphere(0.0, 288.15, 340.29, 1.225, 101325.0, 0, 0, 0);
+    ed_fm_set_current_state(0,0,0, 30.0,0,0, 0,10,0, 0,0,0, 0,0,0, 0,0,0,1);
+    ed_fm_set_current_state_body_axis(0,0,0, 30.0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
+    ed_fm_simulate(dt);
+    double mx_to, my_to, mz_to;
+    ed_fm_add_local_moment(mx_to, my_to, mz_to);
+
+    std::printf("Test 7 (stores drag & takeoff slipstream): Fx_clean=%.0fN Fx_loaded=%.0fN (dD=%.0fN) | takeoff My=%.0f Nm\n",
+                fx_clean, fx_loaded, fx_clean - fx_loaded, my_to);
+    ok &= check((fx_clean - fx_loaded) > 2000.0 && my_to > 300.0,
+                "External stores add realistic drag (>2 kN @ 150 m/s) and takeoff power creates left-yaw slipstream (+My)");
 
     return ok ? 0 : 1;
 }

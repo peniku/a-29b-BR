@@ -124,9 +124,9 @@ A_29B =  {
 		V_max_h 					= 210/1.944, -- Max speed at max altitude in m/s (for AI)
 		Vy_max 						= 12, -- Max climb speed in m/s (for AI)
 		Mach_max 					= 0.562, -- Max speed in Mach (for AI)
-		Ny_min 						= -4, -- Min G (for AI)
-		Ny_max 						= 8.0,  -- Max G (for AI)
-		Ny_max_e 					= 8.0,  -- Max G (for AI)
+		Ny_min 						= -3.5, -- Min G (real A-29B clean limit: -3.5G)
+		Ny_max 						= 7.0,  -- Max G (real A-29B clean limit: +7.0G)
+		Ny_max_e 					= 7.0,  -- Max G (real A-29B clean limit: +7.0G)
 		AOA_take_off 				= math.rad(9.0), -- AoA in take off (for AI) -- in radians
 		bank_angle_max 				= 60, -- Max bank angle (for AI)
 	

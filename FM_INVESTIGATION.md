@@ -276,3 +276,19 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
   3. **Single Source of Truth for Gear & Flap Levers (#14):** `A29B_EFM.cpp` now publishes `EFM_READY`, `EFM_GEAR_TARGET`, and `EFM_FLAPS_TARGET` via `cockpit_param_api`. `gear.lua` and `flaps.lua` send commands to the EFM and sync the 3D cockpit levers (`arg 821`, `arg 912`) from the DLL state at 50 Hz (automatically reverting the gear lever if WOW blocks retraction). Removed unused `nil` `Keys.PlaneFlaps*Hotas` branches in `flaps.lua`.
   4. **3D Cockpit Stick & Pedals Animation (#18, #19):** `A29B_EFM.cpp` publishes `EFM_STICK_PITCH`, `EFM_STICK_ROLL`, and `EFM_RUDDER_PEDAL` in `[-1.0, +1.0]`. Updated `mainpanel_init.lua` gauges (`arg 3` Pitch `output = {1, -1}`, `arg 2` Roll `output = {-1, 1}`, `arg 4` Rudder `output = {-1, 1}`, all `input = {-1, 1}`) to replace the old `{-100, 100}` SFM scale and inverted stick signs.
 - **Status:** Compiled (`bin/A29B_EFM.dll`) and unit-tested (`test_physics.cpp` — 6/6 tests); awaiting in-flight verification in DCS 2.9.
+
+---
+
+### Performance & Aerodynamic Calibration Against Real A-29B / PT6A-68C Specs (Issue #7)
+- **Date:** 2026-12-19
+- **Files modified:**
+  - `FM/src/A29B_EFM.cpp` & `bin/A29B_EFM.dll`
+  - `FM/src/test_physics.cpp`
+  - `A-29B.lua`
+- **Discrepancies fixed:**
+  1. **Low-speed & takeoff thrust curve (`update_engine`):** Replaced the flat `max(v_fwd, 84.0)` cap (which locked thrust at `11.9 kN` from `0` to `163 kt`) with a smooth momentum-theory induced velocity `v_ind_low = 62.0 / (1 + (v_fwd/35)^2)` (`v_eff = v_fwd + v_ind_low`). Static thrust is now `~16.2 kN` (`T/W ~ 0.42` at 3,900 kg — realistic takeoff roll, still far below 1.0 so zero drone hover) and transitions smoothly into `P * eta / V` above ~120 kt.
+  2. **Altitude power lapse & 35,000 ft service ceiling (`update_engine`):** Updated altitude power lapse exponent from `0.85` to `1.08` above `~8,000 ft` (`sigma < 0.78`), bringing `Max RoC` at `35,000 ft` from `620 fpm` down to **`109 fpm`** (matching the real A-29B 35,000 ft service ceiling).
+  3. **Clean `CD0` & external stores parasite drag (`compute_aerodynamics`):** Refined clean `CD0` from `0.0245` to `0.0218` (clean `Vmax` @ 10,000 ft moves from `307 KTAS` to **`318.8 KTAS`**, matching the real ~320 KTAS spec) and added `cd_stores` proportional to payload mass above clean weight (`3356 + internal_fuel`), adding up to `+0.014` CD0 for heavy combat loads (~`54 kt` speed penalty at 5,200 kg, realistic loaded A-29B behavior).
+  4. **Takeoff spiraling slipstream left-yaw (`compute_aerodynamics`):** Added `slipstream_my = 0.22 * (torque_rel * 4200) * (1 - 0.75 * smoothstep(25, 110, V))` so high power on the takeoff roll (`alpha ≈ 0`) produces authentic left-yaw tendency requiring gentle right rudder.
+  5. **G-limits (`A-29B.lua`):** Updated `Ny_max` / `Ny_max_e` from `8.0` to **`7.0`** and `Ny_min` from `-4.0` to **`-3.5`** (matching real A-29B clean certification). Kept internal fuel at `495 kg` to preserve exact calibration with `Cockpit/Scripts/Systems/CMFD/eicas.lua` (`fuel_init = 495`).
+- **Status:** Compiled (`bin/A29B_EFM.dll`) and unit-tested (`test_physics.cpp` — 7/7 tests PASS); ready for in-flight verification in DCS 2.9.

@@ -400,17 +400,19 @@ void update_engine(double dt, double u_air) {
     S.prop_phase = std::fmod(S.prop_phase + (S.np_rpm / 60.0) * dt, 1.0);
     if (S.prop_phase < 0.0) S.prop_phase += 1.0;
 
-    // Altitude density derating (PT6A-68C is thermodynamically flat-rated to ~8,000 ft)
+    // Altitude density derating (PT6A-68C flat-rated to ~8,000 ft, service ceiling 35,000 ft ~ 100 fpm)
     double sigma = clamp(S.rho / RHO_SL, 0.10, 1.15);
-    double pwr_alt_factor = (sigma > 0.78) ? 1.0 : std::pow(sigma / 0.78, 0.85);
+    double pwr_alt_factor = (sigma > 0.78) ? 1.0 : std::pow(sigma / 0.78, 1.08);
     double shaft_power = MAX_SHAFT_PWR * S.torque_rel * pwr_alt_factor;
 
-    // Realistic turboprop thrust from shaft power + momentum-theory static cap:
-    // At V = 0, T_static_max ~ 11,800 N (T/W ~ 0.31 at nominal weight — realistic
-    // for 1,600 shp 5-blade Hartzell prop, NEVER hovers vertically like a drone!)
+    // Realistic turboprop thrust from shaft power + smooth momentum-theory low-speed induced velocity:
+    // At V = 0: T_static_max ~ 16.2 kN (T/W ~ 0.42 at 3,900 kg — realistic Hartzell 5-blade
+    // 1,600 shp takeoff acceleration, still far below 1.0 so never hovers like a drone!)
+    // Above ~120 kt: converges smoothly to P * eta / V (319 KTAS clean @ 10,000 ft).
     double v_fwd = std::max(u_air, 0.0);
-    double eta_prop = 0.84 * (1.0 - 0.20 * smoothstep(145.0, 195.0, v_fwd)); // drops above ~280-380 KTAS
-    double v_eff_for_power = std::max(v_fwd, 84.0); // smoothly caps static thrust at ~11.9 kN
+    double eta_prop = 0.84 * (1.0 - 0.20 * smoothstep(155.0, 205.0, v_fwd));
+    double v_ind_low = 62.0 / (1.0 + (v_fwd / 35.0) * (v_fwd / 35.0));
+    double v_eff_for_power = v_fwd + v_ind_low;
     double thrust_raw = (shaft_power * eta_prop) / v_eff_for_power;
 
     // Slight ram/idle thrust + windmilling prop drag at high speed & idle
@@ -598,7 +600,12 @@ void compute_aerodynamics(double dt) {
     const double cl_post     = 1.05 * std::sin(2.0 * alpha);
     const double CL          = cl_attached * (1.0 - stall_blend) + cl_post * stall_blend;
 
-    // Drag coefficient (clean CD0 = 0.0245 -> realistic ~300 KTAS cruise / ~320 KTAS max)
+    // Drag coefficient (clean CD0 = 0.0218 -> realistic ~319 KTAS max @ 10,000 ft)
+    // Plus parasite drag from external stores/pylons estimated from payload mass above clean weight
+    const double clean_mass  = 3356.0 + S.internal_fuel;
+    const double stores_mass = std::max(0.0, S.mass - clean_mass);
+    const double cd_stores   = clamp(stores_mass / 1500.0, 0.0, 1.35) * 0.014;
+
     const double k_induced   = (1.0 / (PI * ASPECT_RATIO * 0.80)) * ge_ind_mult;
     const double sin_a       = std::sin(alpha);
     const double cos_a       = std::cos(alpha);
@@ -610,7 +617,8 @@ void compute_aerodynamics(double dt) {
         cd_mach = 0.65 * dm * dm;
     }
 
-    const double CD = 0.0245
+    const double CD = 0.0218
+                    + cd_stores
                     + k_induced * CL * CL * (1.0 - 0.6 * stall_blend)
                     + 1.25 * (sin_a * sin_a) * stall_blend
                     + 0.38 * (sin_b * sin_b)
@@ -706,8 +714,9 @@ void compute_aerodynamics(double dt) {
     const double cn_p    = -0.022 * p_hat;
     const double cn_dr   =  0.068 * delta_r;
 
-    // Mild P-factor / spiraling slipstream (left yaw tendency at high power + high AoA)
-    const double p_factor_my = 0.06 * S.thrust_n * clamp(sin_a, 0.0, 0.5) * 0.45;
+    // P-factor (high AoA) + spiraling prop slipstream (takeoff roll & low-speed climb -> gentle left yaw +My)
+    const double p_factor_my   = 0.06 * S.thrust_n * clamp(sin_a, 0.0, 0.5) * 0.45;
+    const double slipstream_my = 0.22 * (S.torque_rel * 4200.0) * (1.0 - 0.75 * smoothstep(25.0, 110.0, V));
 
     double My_stab = -(q * WING_AREA * WING_SPAN) * (cn_beta + cn_p)
                      -(q_tail * WING_AREA * WING_SPAN) * (cn_r + cn_bdot + cn_dr);
@@ -724,7 +733,7 @@ void compute_aerodynamics(double dt) {
               - 700.0 * S.omega_body.x;
 
     double My = My_stab * cos_ar - Mx_stab * sin_ar
-              + p_factor_my
+              + p_factor_my + slipstream_my
               - 1800.0 * S.omega_body.y;
 
     // Stall buffet / cockpit head shake
