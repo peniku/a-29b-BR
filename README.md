@@ -1,10 +1,62 @@
 # DCS World A-29B Super Tucano by Pipo
 
-> **Este é o A-29B Super Tucano para DCS World _by Pipo_** — um fork comunitário focado em evoluir e corrigir o módulo com um novo **External Flight Model (EFM) 6-DOF open-source (`A29B_EFM.dll`)**, correções de sistemas de cockpit, iluminação, estabilidade no DCS 2.9 MT e melhorias de 3D/texturas.
+> **This is the A-29B Super Tucano for DCS World _by Pipo_** — a community fork dedicated to evolving and fixing the module with a brand-new **open-source 6-DOF External Flight Model (`A29B_EFM.dll`)**, cockpit systems fixes, autopilot improvements, realistic external lighting, DCS 2.9 Multi-Threading stability fixes, and extensive 3D/PBR cockpit upgrades.
 >
-> **Créditos ao projeto original:** este projeto é baseado no trabalho pioneiro de **Luiz Renault** e colaboradores no repositório original [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community), que iniciou e disponibilizou este módulo gratuito e open-source para toda a comunidade DCS World.
+> **Credits to the Original Project:** This work is built upon the pioneering open-source module created by **Luiz Renault** and contributors at [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community), who initiated and shared this free A-29B module with the DCS World community.
 >
-> **Identificação:** ao compartilhar, testar ou referenciar este pacote de modificações, identifique-o como **A-29B Super Tucano by Pipo**.
+> **Attribution:** When sharing, testing, or referencing this modified build, please identify it as **A-29B Super Tucano by Pipo**.
+
+---
+
+## Summary of Improvements (by Pipo)
+
+> **Latest Release:** [`v0.9.0`](https://github.com/peniku/a-29b-BR/releases/tag/v0.9.0) — Download `A-29B-v0.9.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+
+### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
+| Improvement | Version |
+| :--- | :---: |
+| **Open-source 6-DOF EFM (`A29B_EFM.dll`)** replacing the legacy closed-source SFM, eliminating uncontrollable rudder yaw-spin and vertical-climb air-freeze | `v0.8.1-efm` |
+| Realistic inertia tensor (`{5800, 14500, 11500}`), symmetric main landing gear suspension, and flight-control tuning (roll rate, pitch damping, q-limiting) | `v0.8.1-efm` / `v0.8.2-efm` |
+| Fixed stability-to-body moment rotation signs (eliminating artificial adverse yaw during high-AoA rolls) | `v0.8.4` |
+| Added **Landing Gear Weight-on-Wheels (WOW) interlock** preventing gear retraction on the ground | `v0.8.4` |
+| **Real A-29B / PT6A-68C performance calibration:** `16.1 kN` takeoff thrust curve, `319 KTAS` clean max speed @ 10,000 ft, `35,000 ft` service ceiling (`~109 fpm`), external stores parasite drag, takeoff spiraling slipstream, and `+7.0 / -3.5 G` limits | `v0.9.0` |
+| **Progressive structural limits & buffet:** over-G, `Vne` overspeed flutter/failure, and `Vfe`/`Vlo` flap & gear overspeed jam/damage (repairable) | `v0.9.0` |
+| Fixed **right main wheel rotation (`arg 103`)** on the ground with smooth airborne spin-down | `v0.9.0` |
+| Fixed **oversized propeller blur halo** by returning `ED_FM_PROPELLER_1_PITCH` in radians for DCS `3ARG_PROC_BLUR` | `v0.9.0` |
+
+### Autopilot & Cockpit Systems
+| Improvement | Version |
+| :--- | :---: |
+| Restored **Landing Gear lever animation** (`arg 821`) and all 4 gear indicator lights (3 green + in-transit red) | `v0.8.3` |
+| Bidirectional **Flaps lever sync** between cockpit clicks and HOTAS/keyboard | `v0.8.3` |
+| Single-source-of-truth **Gear & Flap lever sync** directly from `A29B_EFM.dll` (reverts lever if WOW blocks retraction) | `v0.8.4` |
+| Fixed **3D cockpit stick** full travel and pitch/roll axis directions + restored **3D rudder & brake pedal animations** | `v0.8.4` |
+| Removed broken `PNT_851` / `PNT_861` clickables (`0` log errors) and added **Landing Gear Emergency Down** keyboard/HOTAS bindings (`LCtrl+LShift+G`) | `v0.8.5` |
+| **Functional Autopilot `HDG` Hold (`PNT_432`)** tracking the ADHSI heading bug (`±25°` bank, standalone or with `ALT`) + **silky-smooth `ALT`/`HDG`/`RP` servo engagement** | `v0.9.0` |
+
+### Stability (DCS 2.9 Multi-Threading)
+| Improvement | Version |
+| :--- | :---: |
+| Eliminated `1,123` `COCKPITBASE` font-type errors (`ceStringSLine` vs. `ceTexPolyFont`) across CMFD/HUD indicators | `v0.8.3` |
+| **Fixed intermittent `Spawn Objects` freeze** by serializing `CMFD`, `HUD`, and `UFCP` `page_subsets` to eliminate the DCS 2.9 MT race condition in `ccIndicator::initPages` | `v0.8.6` |
+
+### Cockpit 3D, Displays & PBR Textures (1st-Version FAB A-29B)
+| Improvement | Version |
+| :--- | :---: |
+| Smoothed low-poly **canopy arch, windshield frame, and glass** (`1,098 → 4,760` tris) + 3D rivets and clean rubber seals | `v0.8.3` |
+| Overhauled **right console, 3D circuit breakers, worn 4K panel plates, metal toggle switches, knobs, guards, screws, and glareshield tabs** | `v0.8.3` |
+| Compact **HUD layout** + lowered **heading box and heading scale** cleanly inside the combiner glass while keeping all conformal symbology 1:1 | `v0.8.3` / `v0.8.5` |
+| Authentic **FAB `FS 36231` front panel PBR**, satin glareshield, and **high-contrast matte VSI dial** | `v0.8.6` |
+| **CMFD glass reflection, subtle LCD backlight vignette, and softer symbology** | `v0.8.6` |
+| Fixed **`PROP` switch** metal material (`ICE PROT` panel), recessed floor plates, stick module & boot, and **new 3D stick grip + visible pedal linkage** | `v0.8.6` / `v0.8.7` |
+
+### External Lights & Weapons
+| Improvement | Version |
+| :--- | :---: |
+| Fixed **Pylon 3 vs. FLIR (Pylon 6) 3D clipping** via official DCS `forbidden` mutual-exclusion rules | `v0.8.4` |
+| Fixed external light draw args (Strobe, Formation, Taxi `AUTO` on WOW) + bypassed G-buffer emissive clamp for **daylight-visible Landing, Taxi, Nav, Strobe, and Search 3D bulbs** | `v0.8.4` – `v0.8.6` |
+
+---
 
 This is a free open source EFM A-29B independent module for DCS World. By independent it is meant that it does not require any other modules to work.
 
@@ -51,6 +103,19 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 0.9.0 (by Pipo) - 19 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v0.9.0.md`](./RELEASE_NOTES_v0.9.0.md).
+
+### Added
+- Real A-29B / PT6A-68C EFM performance calibration (`16.1 kN` takeoff thrust, `319 KTAS` clean @ 10,000 ft, `35,000 ft` service ceiling, external stores drag, takeoff slipstream, `+7.0/-3.5 G` limits).
+- Progressive structural limits & buffet (over-G, `Vne` overspeed, `Vfe`/`Vlo` flap & gear overspeed jam/damage, repairable).
+- Functional Autopilot `HDG` Hold (`PNT_432`) tracking the ADHSI heading bug + smooth rate-limited `ALT`/`HDG`/`RP` engagement.
+
+### Fixed
+- Right main wheel rotation (`arg 103`) on the ground.
+- Oversized propeller blur halo at high throttle (`ED_FM_PROPELLER_1_PITCH` in radians for `3ARG_PROC_BLUR`).
 
 ## Version 0.8.7 (by Pipo) - 19 Dec 2026
 

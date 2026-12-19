@@ -16,6 +16,7 @@
    - Quais arquivos e linhas foram alterados.
    - O resultado observado pelo usuário no DCS World.
    - Próximos passos ou decisão de manter/reverter.
+6. **Manter o `README.md` sempre atualizado (OBRIGATÓRIO):** A cada nova release ou melhoria relevante publicada, **SEMPRE atualizar** (em inglês) a seção `## Summary of Improvements (by Pipo)` (incluindo o link de `Latest Release` e a versão exata de cada melhoria) e o `# Changelog` no `README.md`.
 
 ## Armadilhas Conhecidas (O que NUNCA fazer — Evitar Travamento em `Spawn Objects`)
 1. **EFM (`FM/src/A29B_EFM.cpp`):** NUNCA exportar callbacks opcionais fora do `ED_FM_Template` oficial sem teste isolado (`ed_fm_make_balance`, `ed_fm_wind_vector_field_*`, `ed_fm_LERX_vortex_update`, `ed_fm_pop/push_simulation_event`). Exportá-los causou travamento em 100% de 1 núcleo de CPU em `Spawn Objects` no DCS 2.9.
