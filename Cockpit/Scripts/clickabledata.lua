@@ -283,7 +283,7 @@ elements["PNT_441"] = default_button("Warning",												devices.ALARM, device
 elements["PNT_442"] = default_button("Caution",												devices.ALARM, device_commands.CAUTION_PRESS,  	 	442, nil, nil, TOGGLECLICK_MID_FWD)
 
 elements["PNT_431"] = default_button("AP Roll/Pitch",										devices.AUTOPILOT, device_commands.AP_RP,  				431)
--- elements["PNT_432"] = default_button("AP Heading",											devices.AUTOPILOT, device_commands.AP_HDG,  	 		432)
+elements["PNT_432"] = default_button("AP Heading",												devices.AUTOPILOT, device_commands.AP_HDG,  	 		432)
 elements["PNT_433"] = default_button("AP Altitude",											devices.AUTOPILOT, device_commands.AP_ALT,  	 		433)
 -- elements["PNT_434"] = default_button("AP Test",												devices.AUTOPILOT, device_commands.AP_TEST,  	 		434)
 -- elements["PNT_435"] = default_button("AP Nav",												devices.AUTOPILOT, device_commands.AP_NAV,  	 		435)

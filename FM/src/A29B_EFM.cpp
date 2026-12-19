@@ -1253,7 +1253,7 @@ EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
         case ED_FM_ENGINE_1_CORE_THRUST:          return S.thrust_n;
         case ED_FM_ENGINE_1_CORE_RELATED_THRUST:  return S.torque_rel;
         case ED_FM_PROPELLER_1_RPM:               return S.np_rpm;
-        case ED_FM_PROPELLER_1_PITCH:             return 23.0 + 35.0 * S.torque_rel;
+        case ED_FM_PROPELLER_1_PITCH:             return (23.0 + 35.0 * S.torque_rel) * DEG2RAD; // radians for DCS 3ARG_PROC_BLUR
         case ED_FM_PROPELLER_1_INTEGRITY_FACTOR:  return 1.0;
         case ED_FM_ENGINE_1_TEMPERATURE:          return S.itt_c;
         case ED_FM_ENGINE_1_OIL_PRESSURE:         return S.engine_running ? 450000.0 : 0.0;
