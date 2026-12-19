@@ -3,6 +3,10 @@ dofile(LockOn_Options.script_path .. "materials.lua")
 
 SetScale(FOV)
 
+-- Softer, slightly fuller stroke lines on the CMFDs only (read by Indicator_defs.lua)
+stroke_thickness_gain = 1.15
+stroke_fuzziness_gain = 1.30
+
 --CMFD_HDG_SCALE = 0.7/275
 --CMFD_HDG_DISPL = (3448 * CMFD_HDG_SCALE / 480) * GetScale()
 
@@ -160,7 +164,30 @@ SA_CONTACT_NUM_SHARED = 40
 
 --------- functions ----------
 
+-- 1 px "lines" primitives look jagged, so draw them as thin quads (same shape and indices order)
+local CMFD_LINE_WIDTH = 0.007
+local function ThickenLines(object)
+    if object.primitivetype ~= "lines" or not object.vertices or not object.indices then return end
+    local verts, inds, hw = {}, {}, CMFD_LINE_WIDTH / 2
+    for i = 1, #object.indices - 1, 2 do
+        local a, b = object.vertices[object.indices[i] + 1], object.vertices[object.indices[i + 1] + 1]
+        local dx, dy = b[1] - a[1], b[2] - a[2]
+        local len = math.sqrt(dx * dx + dy * dy)
+        if len > 0 then
+            dx, dy = dx / len * hw, dy / len * hw
+            local n = #verts
+            verts[n + 1] = {a[1] - dx - dy, a[2] - dy + dx}
+            verts[n + 2] = {b[1] + dx - dy, b[2] + dy + dx}
+            verts[n + 3] = {b[1] + dx + dy, b[2] + dy - dx}
+            verts[n + 4] = {a[1] - dx + dy, a[2] - dy - dx}
+            for _, k in ipairs({0, 1, 2, 0, 2, 3}) do inds[#inds + 1] = n + k end
+        end
+    end
+    object.primitivetype, object.vertices, object.indices = "triangles", verts, inds
+end
+
 function AddElementObject(object)
+    ThickenLines(object)
     if (object.name == nil) or (string.len(object.name) < 1) then
         object.name            = create_guid_string()
     end

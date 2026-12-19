@@ -26,22 +26,22 @@ IND_TEX_PATH = LockOn_Options.script_path .. "CMFD/Resources/"
 -- materials["HUD_IND_BASE2"]       = {255, 255,   0,   4}
 
 -- CMFDs
-materials["CMFD_IND_DEF"]        = {  0, 255,   0, 240}
-materials["CMFD_IND_RED"]        = {255,   0,   0, 240}
-materials["CMFD_IND_GREEN"]      = {  0, 255,   0, 150}
+materials["CMFD_IND_DEF"]        = { 60, 245,  80, 240}
+materials["CMFD_IND_RED"]        = {240,  45,  40, 240}
+materials["CMFD_IND_GREEN"]      = { 60, 245,  80, 150}
 materials["CMFD_IND_DGREEN"]     = {  3,  67,  40, 240}
 materials["CMFD_IND_BLUE"]       = {  0,   0, 255, 240}
-materials["CMFD_IND_CYAN"]       = {  0,   178, 255, 255}
+materials["CMFD_IND_CYAN"]       = { 40, 185, 245, 255}
 materials["CMFD_IND_BLUE_L"]     = { 70, 130, 180, 255}
 materials["CMFD_IND_BLACK"]      = {  0,   0,   0, 255}
 materials["CMFD_IND_DARK"]       = {  0,   0,   0, 128}
-materials["CMFD_IND_WHITE"]      = {255, 255, 255, 255}
+materials["CMFD_IND_WHITE"]      = {238, 242, 242, 255}
 materials["CMFD_IND_WHITE_Y"]    = {255, 255, 240, 240}
 materials["CMFD_IND_PINK"]       = {160,  32, 240, 240}
-materials["CMFD_IND_MAGENTA"]    = {255,  0, 255, 255}
-materials["CMFD_IND_YELLOW"]     = {255, 255,   0, 240}
-materials["CMFD_IND_SKY"]        = { 47, 135, 255, 255}
-materials["CMFD_IND_GRND"]       = { 204,   91,   35, 255}
+materials["CMFD_IND_MAGENTA"]    = {240,  70, 235, 255}
+materials["CMFD_IND_YELLOW"]     = {250, 236,  50, 240}
+materials["CMFD_IND_SKY"]        = { 44, 135, 200, 255}
+materials["CMFD_IND_GRND"]       = {158,  88,  45, 255}
 materials["CMFD_IND_BOXBASE"]    = {255, 255, 255,   0}
 materials["CMFD_IND_W_BASE"]     = {255, 255, 255, 255}
 
@@ -100,6 +100,8 @@ textures["hud_tex_ind2_y"]       = {nil, materials["HUD_IND_YELLOW"]}
 
 -- -- CMFDs
 textures["cmfd_tex_eicas"]        = {IND_TEX_PATH .. "a29b_cmfd.png", materials["CMFD_IND_WHITE"]}
+-- Dark grey LCD backlight with bezel shadow, drawn under every page (FULL_BASE.lua)
+textures["cmfd_tex_lcd"]          = {IND_TEX_PATH .. "a29b_cmfd_lcd.png", materials["CMFD_IND_W_BASE"]}
 
 -- textures["cmfd_tex_ind1"]        = {IND_TEX_PATH .. "Indication_CMFD_1.dds", materials["CMFD_IND_DEF"]}
 -- textures["cmfd_tex_ind1_g"]      = {IND_TEX_PATH .. "Indication_CMFD_1.dds", materials["CMFD_IND_GREEN"]}

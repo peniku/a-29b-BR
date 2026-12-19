@@ -58,8 +58,9 @@ function setStrokeSymbolProperties(symbol)
 		symbol.thickness			= override_thickness
 		symbol.fuzziness			= override_fuzziness
     else
-		symbol.thickness			= stroke_thickness
-		symbol.fuzziness			= stroke_fuzziness
+		-- gains are set only by CMFD/CMFD_defs.lua; other indicators keep their values
+		symbol.thickness			= stroke_thickness and stroke_thickness * (stroke_thickness_gain or 1)
+		symbol.fuzziness			= stroke_fuzziness and stroke_fuzziness * (stroke_fuzziness_gain or 1)
 	end
 
 	symbol.draw_as_wire			= dbg_drawStrokesAsWire

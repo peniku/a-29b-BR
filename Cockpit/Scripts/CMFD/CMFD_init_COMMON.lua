@@ -28,6 +28,7 @@ used_render_mask = "interleave" --default mask for TV
 
 mat_tbl = {
     "cmfd_tex_eicas",
+    "cmfd_tex_lcd",
 
     "cmfd_tex_ind1",
     "cmfd_tex_ind1_g",

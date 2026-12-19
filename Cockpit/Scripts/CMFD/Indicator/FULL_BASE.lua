@@ -54,6 +54,21 @@ CMFD_base.vertices          = { {1, aspect}, { 1,-aspect}, { -1,-aspect}, {-1,as
 CMFD_base.indices           = {0,1,2,0,2,3 }
 Add(CMFD_base)
 
+-- LCD backlight. Child of page_root, so it goes dark with the display off,
+-- and follows the brightness knob.
+local CMFD_lcd              = CreateElement "ceTexPoly"
+CMFD_lcd.name               = create_guid_string()
+CMFD_lcd.parent_element     = page_root.name
+CMFD_lcd.primitivetype      = "triangles"
+CMFD_lcd.material           = "cmfd_tex_lcd"
+CMFD_lcd.vertices           = { {-1, aspect}, {1, aspect}, {1, -aspect}, {-1, -aspect} }
+CMFD_lcd.indices            = {0,1,2,0,2,3 }
+CMFD_lcd.tex_coords         = { {0, 0}, {1, 0}, {1, 1}, {0, 1} }
+CMFD_lcd.element_params     = {"CMFD"..tostring(CMFDNu).."_BRIGHT"}
+CMFD_lcd.controllers        = {{"opacity_using_parameter", 0}}
+AddElementObject(CMFD_lcd)
+CMFD_lcd = nil
+
 -- -- OSB
 
 local osb_txt = {
