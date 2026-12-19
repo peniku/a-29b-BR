@@ -95,13 +95,17 @@ function SetCommand(command,value)
 end
 
 local ExtLight_Nav_arg = 49
-local ExtLight_Strobe_arg = 83
+local ExtLight_NavL_arg = 190
+local ExtLight_NavR_arg = 191
+local ExtLight_Strobe_arg = 192
 local ExtLight_Beacom_arg = 198
 local ExtLight_BeaconBrightness_arg = 200
 local ExtLight_BeaconRotation_arg = 201
 local ExtLight_Taxi_arg = 208
 local ExtLight_Landing_arg = 51
-local ExtLight_Formation_arg = 88
+local ExtLight_Landing2_arg = 193
+local ExtLight_Formation_arg = 83
+local ExtLight_Formation2_arg = 88
 local ExtLight_Search_arg = 209
 
 
@@ -160,54 +164,47 @@ function update()
     local gear = get_aircraft_draw_argument_value(3)    -- right main gear extension
 
     if get_elec_main_bar_ok() then
-        if extlight_flashsteady == 1 then
-            -- in "FLASH" mode, modulate output with flashon value
-            set_aircraft_draw_argument_value(ExtLight_Nav_arg, navlight*flashon_ext)
-            set_aircraft_draw_argument_value(ExtLight_Strobe_arg, strobelight*flashon_ext)
-        else
-            -- in "STEADY" mode, just draw them
-            set_aircraft_draw_argument_value(ExtLight_Nav_arg, navlight)
-            set_aircraft_draw_argument_value(ExtLight_Strobe_arg, strobelight*flashon_ext)
-        end
+        local nav_val = (extlight_flashsteady == 1) and (navlight * flashon_ext) or navlight
+        set_aircraft_draw_argument_value(ExtLight_Nav_arg,  nav_val)
+        set_aircraft_draw_argument_value(ExtLight_NavL_arg, nav_val)
+        set_aircraft_draw_argument_value(ExtLight_NavR_arg, nav_val)
+        set_aircraft_draw_argument_value(ExtLight_Strobe_arg, strobelight * flashon_ext)
 
-        if (gear > 0) and (taxilight == 1 or (taxilight == 0 and sensor_data:getWOW_LeftMainLandingGear() == 0)) then 
-            set_aircraft_draw_argument_value(ExtLight_Taxi_arg,  1 )
-        else 
-            set_aircraft_draw_argument_value(ExtLight_Taxi_arg,  0 )
+        -- Taxi light: ON (1) whenever gear down; AUTO (0) when gear down & on ground (WOW > 0)
+        if (gear > 0.5) and (taxilight == 1 or (taxilight == 0 and sensor_data.getWOW_LeftMainLandingGear() > 0)) then
+            set_aircraft_draw_argument_value(ExtLight_Taxi_arg, 1)
+        else
+            set_aircraft_draw_argument_value(ExtLight_Taxi_arg, 0)
         end
 
         if beaconlight == 1 then
             set_aircraft_draw_argument_value(ExtLight_Beacom_arg, beaconlight)
-            
             set_aircraft_draw_argument_value(ExtLight_BeaconBrightness_arg, beaconlight)
-
             set_aircraft_draw_argument_value(ExtLight_BeaconRotation_arg, anticoll)
         else
             set_aircraft_draw_argument_value(ExtLight_Beacom_arg, 0)
-
             set_aircraft_draw_argument_value(ExtLight_BeaconBrightness_arg, 0)
         end
         set_aircraft_draw_argument_value(ExtLight_Search_arg, searchlight)
-        set_aircraft_draw_argument_value(ExtLight_Landing_arg, landlight) 
+        set_aircraft_draw_argument_value(ExtLight_Landing_arg, landlight)
+        set_aircraft_draw_argument_value(ExtLight_Landing2_arg, landlight)
 
-        set_aircraft_draw_argument_value(ExtLight_Formation_arg, formationlight) 
+        set_aircraft_draw_argument_value(ExtLight_Formation_arg, formationlight)
+        set_aircraft_draw_argument_value(ExtLight_Formation2_arg, formationlight)
 
     else
         set_aircraft_draw_argument_value(ExtLight_Nav_arg, 0)
-        
+        set_aircraft_draw_argument_value(ExtLight_NavL_arg, 0)
+        set_aircraft_draw_argument_value(ExtLight_NavR_arg, 0)
         set_aircraft_draw_argument_value(ExtLight_Strobe_arg, 0)
-
         set_aircraft_draw_argument_value(ExtLight_Taxi_arg, 0)
-
-        set_aircraft_draw_argument_value(ExtLight_Beacom_arg, 0)
-
-        set_aircraft_draw_argument_value(ExtLight_BeaconBrightness_arg, 0)
-
-        set_aircraft_draw_argument_value(ExtLight_Search_arg, 0)
         set_aircraft_draw_argument_value(ExtLight_Landing_arg, 0)
-
+        set_aircraft_draw_argument_value(ExtLight_Landing2_arg, 0)
         set_aircraft_draw_argument_value(ExtLight_Formation_arg, 0)
-
+        set_aircraft_draw_argument_value(ExtLight_Formation2_arg, 0)
+        set_aircraft_draw_argument_value(ExtLight_Search_arg, 0)
+        set_aircraft_draw_argument_value(ExtLight_Beacom_arg, 0)
+        set_aircraft_draw_argument_value(ExtLight_BeaconBrightness_arg, 0)
     end
 
 end

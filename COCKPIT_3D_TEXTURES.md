@@ -162,6 +162,14 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
     - Comando HOTAS/teclado (`PlaneFlaps`, `PlaneFlapsOn`, `PlaneFlapsOff`, `Hotas`) → movimenta a alavanca 3D no cockpit (`device_commands.flaps`).
 - **Resultado no DCS:** *(A preencher após teste do usuário)*
 
+### Execução #5 — Correção das Luzes Externas (`Cockpit/Scripts/Systems/extlights.lua`)
+- **Data:** 2026-12-18
+- **Status:** `APLICADO E ENVIADO AO GITHUB — AGUARDANDO TESTE NO DCS`
+- **Problema reportado:** Apenas o BEACON externo funcionava; demais luzes externas (NAV, STROBE, LANDING, TAXI, FORMATION) não acendiam.
+- **Causa raiz:** `extlights.lua` escrevia apenas os argumentos legados (`49`, `83`, `51`, `88`), enquanto `A-29B.lua` / `a-29b.EDM` usa `190/191` (Nav), `192` (Strobe), `193` (Landing) e `83` (Formation) — apenas o Beacon (`200/201`) coincidia! Além disso, o modo `TAXI AUTO` estava invertido (`WOW == 0` no ar em vez de `WOW > 0` no solo).
+- **Correção aplicada:** `extlights.lua` agora aciona todos os argumentos externos (`49/190/191` Nav, `192` Strobe, `51/193` Landing, `83/88` Formation, `198/200/201` Beacon, `208` Taxi com `AUTO` no solo, `209` Search).
+- **Resultado no DCS:** *(A preencher após teste do usuário)*
+
 ### Execução #4 — Correção Definitiva do Travamento/Crash em `Spawn Objects` no DCS 2.9 MT (`ceStringSLine` vs `ceTexPolyFont`)
 - **Data:** 2026-12-18
 - **Status:** `APLICADO E ENVIADO AO GITHUB — AGUARDANDO TESTE NO DCS`
@@ -170,4 +178,12 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - Isso gerava **1.123 erros consecutivos `ERROR COCKPITBASE: ceStringSLine element ... unexpected font type`** em 4 threads paralelas do DCS 2.9 MT, disparando deadlock/crash (`ACCESS_VIOLATION` em `CockpitBase.dll -> ccIndicatorPage::load -> ceStringPoly::setValue`) de forma intermitente em `Spawn Objects`!
 - **Correção aplicada:**
   - `Indicator_defs.lua` e `HUD/symbology_defs.lua` agora usam `"ceStringSLine"` somente quando a fonte contém `"stroke"` (`font_stroke_HUD*`) e `"ceStringPoly"` para todas as fontes `ceTexPolyFont`, eliminando os 1.123 erros no log e o deadlock em MT.
+- **Resultado no DCS:** *(A preencher após teste do usuário)*
+
+### Execução #5 — Correção das Luzes Externas (`Cockpit/Scripts/Systems/extlights.lua`)
+- **Data:** 2026-12-18
+- **Status:** `APLICADO E ENVIADO AO GITHUB — AGUARDANDO TESTE NO DCS`
+- **Problema reportado:** Apenas o BEACON externo funcionava; demais luzes externas (NAV, STROBE, LANDING, TAXI, FORMATION) não acendiam.
+- **Causa raiz:** `extlights.lua` escrevia apenas os argumentos legados (`49`, `83`, `51`, `88`), enquanto `A-29B.lua` / `a-29b.EDM` usa `190/191` (Nav), `192` (Strobe), `193` (Landing) e `83` (Formation) — apenas o Beacon (`200/201`) coincidia! Além disso, o modo `TAXI AUTO` estava invertido (`WOW == 0` no ar em vez de `WOW > 0` no solo).
+- **Correção aplicada:** `extlights.lua` agora aciona todos os argumentos externos (`49/190/191` Nav, `192` Strobe, `51/193` Landing, `83/88` Formation, `198/200/201` Beacon, `208` Taxi com `AUTO` no solo, `209` Search).
 - **Resultado no DCS:** *(A preencher após teste do usuário)*
