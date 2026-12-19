@@ -69,7 +69,7 @@
   - Sincronizar a animação da alavanca (`arg 821`) tanto por clique no cockpit quanto por atalho de teclado/HOTAS (`G` / `Gear Up` / `Gear Down`), refletindo o estado real do trem na `A29B_EFM.dll`.
   - Ativar as 4 luzes do trem de pouso (3 verdes travado embaixo + luz vermelha na alavanca em trânsito).
   - *Visual/Textura:* aproveitar o pacote de texturas para melhorar também o acabamento da roda branca da alavanca e do painel `LANDING GEAR` / `EXT LT` ao lado.
-- **Status:** `IMPLEMENTADO — AGUARDANDO TESTE NO DCS (Issue #4)`
+- **Status:** `CONCLUÍDO E VALIDADO NO DCS (Issues #4, #13 e #14 fechadas)`
 
 ### Item #4 — Alavanca do Flap no Quadrante da Manete dessincronizada nos dois sentidos (Lua)
 - **Problema confirmado pelo usuário no DCS:**
@@ -82,7 +82,7 @@
   - Implementar `SetCommand` e sincronização em `Cockpit/Scripts/Systems/flaps.lua` nos dois sentidos:
     - HOTAS/teclado (`PlaneFlaps`, `PlaneFlapsOn`, `PlaneFlapsOff`) → move a alavanca do cockpit (`dev:performClickableAction(device_commands.flaps, ...)`).
     - Clique no cockpit (`device_commands.flaps`) → despacha `PlaneFlapsOn` (`145`) / `PlaneFlapsOff` (`146`) para o EFM (com guarda contra loop recursivo).
-- **Status:** `IMPLEMENTADO — AGUARDANDO TESTE NO DCS (Issue #5)`
+- **Status:** `CONCLUÍDO E VALIDADO NO DCS (Issues #5 e #14 fechadas)`
 
 ### Item #5 — Painel Frontal (1ª Versão A-29B FAB: 2 CMFDs + BFI + ASI/VSI Standby + UFCP)
 - **Especificação confirmada pelo usuário:** Manter fiel à **primeira versão do cockpit do A-29B da FAB** (2 CMFDs + BFI central + ASI/VSI analógicos abaixo do BFI + UFCP + HUD + placa `FAB-5935`; **não** alterar para layout modernizado de 3 telas/WAD).
@@ -117,7 +117,7 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 
 ### Execução #1 — Suavização Cirúrgica do Arco do Canopy, Para-Brisa e Vidro (Issue #2)
 - **Data:** 2026-12-18
-- **Status:** `APLICADO — AGUARDANDO TESTE NO DCS`
+- **Status:** `TESTADO, FALHOU E REVERTIDO`
 - **Backup criado:** `Cockpit/Shape/Cockpit_A-29B.EDM.bak` (original intocado de `6.649.790 bytes`).
 - **Malhas suavizadas via Blender 4.5 headless (Catmull-Clark nível 2 + *smart edge crease* em quinas estruturais > 48° + *Edge Split* em 42° + recálculo de normais suaves e tangentes/binormais MikkTSpace):**
   - `[38] Front glass` (`9f`, vidro do para-brisa): `44 V / 42 T` → **`514 V / 848 T`** (`itype 0 → 1`)
@@ -134,7 +134,7 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - **Teste de isolamento aplicado:** Salva a versão suavizada em `Cockpit_A-29B.EDM.smoothed` e restaurado temporariamente `Cockpit_A-29B.EDM.bak` → `Cockpit_A-29B.EDM` (mantendo `bin/A29B_EFM.dll` da `649e826` ativa).
 - **Resultado do isolamento (2026-12-18 21:06):**
   - **CONFIRMADO:** Com `Cockpit_A-29B.EDM` original restaurado + `bin/A29B_EFM.dll` (`649e826`), o DCS **abriu o cockpit em ~0,4 segundos sem travar nem crashar!**
-  - **Causa raiz isolada:** O patch binário direto em `Cockpit_A-29B.EDM` (troca de `Front glass` `itype 0 -> 1` e/ou expansão agressiva de vértices/índices para `19.040` tris) provocou incompatibilidade/corrupção de memória no carregador de `.EDM` do DCS (refletindo em crash/hang no `CockpitBase.dll` logo após carregar o cockpit).
+  - **Suspeita não confirmada (não isolada):** O patch binário mudou duas variáveis juntas (troca de `Front glass` `itype 0 -> 1` e expansão para `19.040` tris), e os mesmos sintomas de travamento/crash em `Spawn Objects` voltaram a ocorrer de forma intermitente depois (ver Execução #4 e Issue #15). A restrição de não alterar `itype` é mantida apenas por precaução.
   - **Regra permanente registrada em `AGENTS.md`:** Nunca publicar `.EDM` editado binariamente sem validar antes no `ModelViewer2.exe` e testar em voo no DCS.
   - **Decisão:** Mantido `Cockpit_A-29B.EDM` original estável; atualizada a Release `v0.8.2-efm` no GitHub sem o `.EDM` bugado.
 
@@ -149,11 +149,11 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
     - `[42] BY_LOD_100` (vidro do canopy): `596` → **`2.580` triângulos** (`1.642 V`)
   - Tamanho final: `7.116.218 bytes` (`59/59` RenderNodes até EOF exato, prefixo `0..node38` e cauda `43..58` 100% idênticos bit-a-bit).
 - **Pré-validação no `ModelViewer2.exe`:** Carregou limpo (15s ativo, zero crash, zero erros de `NGModel`/`EDM` em `model_viewer2.log`).
-- **Resultado no DCS (2026-12-18 21:23):** **FUNCIONOU!** Carregou liso no DCS 2.9 sem travar em `Spawn Objects`, confirmando que a causa raiz do crash anterior era alterar `itype` (`0 -> 1`) no `[38] Front glass` e/ou a expansão excessiva de Nível 2 (`19.040` tris).
+- **Resultado no DCS (2026-12-18 21:23):** **FUNCIONOU!** Carregou liso no DCS 2.9 sem travar em `Spawn Objects` (mantendo `Front glass` intocado e Nível 1 por precaução; a hipótese de `itype` como causa isolada segue não confirmada — ver Issue #17 e #15).
 
 ### Execução #3 — Correção das Animações e Sincronização de Gear (Issue #4) e Flap (Issue #5)
 - **Data:** 2026-12-18
-- **Status:** `APLICADO LOCALMENTE E ENVIADO AO GITHUB — AGUARDANDO TESTE NO DCS`
+- **Status:** `VALIDADO NO DCS (Issues #4 e #5 fechadas; sincronia EFM concluída na #14)`
 - **Issue #4 (Trem de Pouso — `Cockpit/Scripts/device_init.lua` + `Cockpit/Scripts/Systems/gear.lua`):**
   - Reativado `creators[devices.GEAR]` em `device_init.lua` (linha 29) apontando para `Systems/gear.lua`.
   - Implementada sincronização bidirecional (com guarda `syncing` anti-loop) entre clique na alavanca 3D (`PNT_821`, arg `821`), atalhos de teclado/HOTAS (`G`, `PlaneGearUp`, `PlaneGearDown`), alavanca de emergência (`LndGearEmer`) e o EFM (`A29B_EFM.dll`).
@@ -164,19 +164,19 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
     - Comando HOTAS/teclado (`PlaneFlaps`, `PlaneFlapsOn`, `PlaneFlapsOff`, `Hotas`) → movimenta a alavanca 3D no cockpit (`device_commands.flaps`).
 - **Resultado no DCS:** Aprovado pelo usuário (alavancas de Gear e Flaps + 4 luzes do Gear funcionando perfeitamente; Issues #4 e #5 fechadas).
 
-### Execução #4 — Correção Definitiva do Travamento/Crash em `Spawn Objects` no DCS 2.9 MT (`ceStringSLine` vs `ceTexPolyFont`)
+### Execução #4 — Eliminação dos 1.123 Erros `COCKPITBASE` (`ceStringSLine` vs `ceTexPolyFont`) — Issue #9
 - **Data:** 2026-12-18
-- **Status:** `APLICADO E ENVIADO AO GITHUB — AGUARDANDO TESTE NO DCS`
-- **Causa raiz real descoberta via `dcs.log` (explica os travamentos de 19:43, 19:47 e 21:28!):**
+- **Status:** `VALIDADO NO DCS (Issue #9 fechada; travamento intermitente em Spawn Objects segue em investigação na #15)`
+- **Problema encontrado via `dcs.log`:**
   - Em `Cockpit/Scripts/Indicator/Indicator_defs.lua:142` e `Cockpit/Scripts/HUD/symbology_defs.lua:240`, a função `addStrokeText` criava elementos `CreateElement "ceStringSLine"` mesmo quando a fonte era `ceTexPolyFont` (`font_CMFD`, `a29b_font_hud`, `font_Arial`), e não `ceSLineFont` (apenas `font_stroke_HUD` / `font_stroke_HUD_R` são `ceSLineFont`).
-  - Isso gerava **1.123 erros consecutivos `ERROR COCKPITBASE: ceStringSLine element ... unexpected font type`** em 4 threads paralelas do DCS 2.9 MT, disparando deadlock/crash (`ACCESS_VIOLATION` em `CockpitBase.dll -> ccIndicatorPage::load -> ceStringPoly::setValue`) de forma intermitente em `Spawn Objects`!
+  - Isso gerava **1.123 erros consecutivos `ERROR COCKPITBASE: ceStringSLine element ... unexpected font type`** em 4 threads paralelas do DCS 2.9 MT.
 - **Correção aplicada:**
-  - `Indicator_defs.lua` e `HUD/symbology_defs.lua` agora usam `"ceStringSLine"` somente quando a fonte contém `"stroke"` (`font_stroke_HUD*`) e `"ceStringPoly"` para todas as fontes `ceTexPolyFont`, eliminando os 1.123 erros no log e o deadlock em MT.
-- **Resultado no DCS:** *(A preencher após teste do usuário)*
+  - `Indicator_defs.lua` e `HUD/symbology_defs.lua` agora usam `"ceStringSLine"` somente quando a fonte contém `"stroke"` (`font_stroke_HUD*`) e `"ceStringPoly"` para todas as fontes `ceTexPolyFont`, eliminando todos os 1.123 erros no log.
+- **Resultado no DCS:** Validado no DCS 2.9 — `dcs.log` caiu de 1.123 para **0 erros `ceStringSLine`**. O travamento intermitente em `Spawn Objects` voltou a ocorrer mesmo com 0 erros de fonte, portanto segue em investigação separada na **Issue #15**.
 
 ### Execução #5 — Correção das Luzes Externas (`Cockpit/Scripts/Systems/extlights.lua` + `Shapes/a-29b.EDM` — Issue #10)
 - **Data:** 2026-12-18
-- **Status:** `APLICADO E VALIDADO NO MODELVIEWER2 — AGUARDANDO TESTE NO DCS`
+- **Status:** `PARCIALMENTE VALIDADO NO DCS (Issue #10 aberta — Beacon/Strobe/Formation OK; Landing/Taxi/Nav ainda escuros de dia)`
 - **Problemas reportados:**
   1. Inicialmente apenas o `BEACON` funcionava; após a 1ª correção em `extlights.lua` (commit `41f7350`), os fachos de luz passaram a aparecer no chão, porém **as lâmpadas no modelo 3D da aeronave continuavam apagadas** (apenas o Beacon acendia).
 - **Causa raiz real descoberta via inspeção binária de `Shapes/a-29b.EDM`:**
@@ -192,11 +192,11 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Correções aplicadas:**
   1. `Cockpit/Scripts/Systems/extlights.lua`: alinhado 100% aos 7 argumentos reais do `Shapes/a-29b.EDM` (`49` Nav, `51` Landing, **`83` Strobe**, **`88` Formation**, `200` Beacon, `208` Taxi com `AUTO` no solo `WOW > 0`, `209` Search).
   2. `Shapes/a-29b.EDM` (backup preservado em `Shapes/a-29b.EDM.bak`, tamanho idêntico `5.549.673` bytes — patch in-place apenas nos 8 floats `selfIlluminationValue` de pico): elevado o pico emissivo HDR para visibilidade diurna no DCS 2.9 (`Nav 49 -> 12.0`, `Strobe 83 -> 25.0`, `Beacon 200 -> 6.0`, `Search 209 -> 25.0`, `Landing 51 -> 25.0`, `Taxi 208 -> 20.0`, `Formation 88 -> 8.0`). Validado no `ModelViewer2.exe` com 0 erros de EDM.
-- **Resultado no DCS:** *(A preencher após teste do usuário — requer reiniciar o DCS por ser alteração em `.EDM`)*
+- **Resultado no DCS:** **Beacon, Strobe e Formation** agora acendem visivelmente no modelo 3D. **Landing, Taxi e Nav** iluminam o chão, mas as lâmpadas 3D ainda aparecem escuras de dia (Issue #10 mantida aberta para correção).
 
 ### Pendência Registrada — Pedais do Cockpit sem Animação 3D (Issue #18)
 - **Data:** 2026-12-18
-- **Status:** `REGISTRADO (ISSUE #18)`
+- **Status:** `CONCLUÍDO E VALIDADO NO DCS (Issues #18 e #19 fechadas no commit bd22eb5 / v0.8.4)`
 - **Problema:** Os pedais de leme (rudder) e freios no cockpit 3D (`Cockpit_A-29B.EDM`, nó `Pedals`) não se movimentam quando acionados.
 - **Pistas iniciais:** `mainpanel_init.lua` usa `arg 4` (`base_gauge_RudderPosition`, `input = {-100, 100}`), `arg 5` (`LEFT_BRAKE_PEDAL`) e `arg 6` (`RIGHT_BRAKE_PEDAL`). Pendente investigar os argumentos exatos de animação do nó `Pedals` em `Cockpit_A-29B.EDM` e a alimentação pela `A29B_EFM.dll`/Lua.
 
@@ -291,3 +291,19 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
      - `WOLALIGHT_NAVLIGHTS` (`arg 49`): `RED_NAV_L` (`ANO_3_Kr`), `GREEN_NAV_R` (`ANO_3_Zl`), `luznavegacao brancaL` / `luznavegacaobrancaR` (`ANO_3_Bl`)
      - `WOLALIGHT_AUX_LIGHTS` (`arg 209`): `searchlight` (`LFS_P_27_450`)
 - **Status:** Ready for in-sim verification in DCS 2.9.
+
+---
+
+### Execution — Missing Clickable Connectors, HUD Heading Box Clipping, and Daylight Headlamp HDR Boost (Issues #16, #21, #11, #10, #17)
+- **Date:** 2026-12-19
+- **Files modified:**
+  - `AGENTS.md`, `COCKPIT_3D_TEXTURES.md` (#17)
+  - `Cockpit/Scripts/clickabledata.lua`, `Input/A-29B/keyboard/default.lua`, `Input/A-29B/joystick/default.lua` (#16)
+  - `Cockpit/Scripts/HUD/Indicator/HUD_GRID.lua` (#21, #11)
+  - `Shapes/a-29b.EDM` (#10)
+- **Changes:**
+  1. **Docs & `itype` Rule Cleanup (#17):** Updated outdated statuses in `COCKPIT_3D_TEXTURES.md` (Executions #1–#5 and backlog items #3/#4) and marked the `itype` `uint8 -> uint16` rule in `AGENTS.md` as an unconfirmed precaution.
+  2. **Missing Connectors `PNT_851` & `PNT_861` (#16):** Confirmed neither connector exists in `Cockpit_A-29B.EDM`. Commented out both broken clickable elements in `clickabledata.lua` (eliminating both `ERROR COCKPITBASE` lines in `dcs.log`) and added a working **Landing Gear Emergency Down** binding (`LCtrl + LShift + G` on keyboard + bindable on HOTAS/joystick) wired to `devices.GEAR` / `device_commands.LndGearEmer`.
+  3. **HUD Heading Box & Scale Clipping (#21, #11):** Lowered `HUD_Hdg_origin` from `{0, 95}` to `{0, 78}` (heading box center moves from `+66 mrad` right on the top glass cut line down to `+52.4 mrad`, ~9 mrad clean margin below the top edge), lowered `HUD_HdgScale_origin` from `{0, 97}` to `{0, 72}`, and shortened `HUD_HeadingScaleIndex` from `10` to `7`. All conformal symbols (FPM, pitch ladder, CCIP/CCRP, target designators) remain 1:1 untouched.
+  4. **Daylight 3D Headlamp & Nav Bulb Visibility (#10):** Diagnosed why Landing (`arg 51`) and Taxi (`arg 208`) bulbs stayed dark while Strobe (`arg 83`) glowed: their UV region on `a29b_01.dds` is mid-grey (`RGB ~142`, linear `0.27`), and Landing sits behind `a29b_glass`, so `selfIlluminationValue = 20–25` stayed below DCS 2.9 daylight HDR luminance. Patched 5 `selfIlluminationValue` peak floats in-place in `Shapes/a-29b.EDM` (exact same file size `5,549,673` bytes): Landing `25 -> 180`, Taxi `20 -> 160`, Search `25 -> 160`, Nav Green `12 -> 45`, Nav Red `12 -> 40`. Validated in `ModelViewer2.exe` (10s clean, 0 errors).
+- **Status:** Ready for in-sim verification in DCS 2.9 (#17 closed; #10, #11, #16, #21 awaiting user verification).

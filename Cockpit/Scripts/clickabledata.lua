@@ -88,8 +88,8 @@ elements["PNT_891"] = springloaded_3_pos_tumb("Seat (Up/Stop/Down)",            
 elements["PNT_881"] = default_3_position_tumb("Emergency Spead Break (Close/Off/Normal)",       devices.EXTANIM, device_commands.EmerSpdBrk, 881,nil,true,TOGGLECLICK_MID_FWD)
 
 
--- ANTI-G TEST
-elements["PNT_861"] = default_button("Anti-G Suit Test",                                        devices.EXTANIM, device_commands.AntiG, 861)
+-- ANTI-G TEST (connector PNT_861 does not exist in Cockpit_A-29B.EDM; removed to prevent COCKPITBASE log error — Issue #16)
+-- elements["PNT_861"] = default_button("Anti-G Suit Test", devices.EXTANIM, device_commands.AntiG, 861)
 
 
 -- AVIONICS
@@ -110,7 +110,8 @@ elements["PNT_821"] = default_2_position_tumb("Landing Gear (Up/Down)",         
 elements["PNT_821"].arg_value = {1, -1}
 elements["PNT_822"] = default_button("Beep Supress",                                            devices.GEAR,    device_commands.LndGearBeep,    822)
 elements["PNT_823"] = default_button("Down Lock Override",                                      devices.GEAR,    device_commands.LndGearOvr,     823)
-elements["PNT_851"] = default_2_position_tumb("Gear Emergency Down (Emergency Down/Normal)",    devices.GEAR,    device_commands.LndGearEmer, 	 851,TOGGLECLICK_LEFT_AFT)
+-- Connector PNT_851 does not exist in Cockpit_A-29B.EDM; bound via keyboard/HOTAS instead (Issue #16)
+-- elements["PNT_851"] = default_2_position_tumb("Gear Emergency Down (Emergency Down/Normal)", devices.GEAR, device_commands.LndGearEmer, 851, TOGGLECLICK_LEFT_AFT)
 
 
 -- FUEL

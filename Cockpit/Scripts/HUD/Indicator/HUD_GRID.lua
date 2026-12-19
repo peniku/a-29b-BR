@@ -791,8 +791,8 @@ HUD_VS_Cue_origin.controllers = {{"move_up_down_using_parameter",0, VSScale1000F
 object = addStrokeSymbol(nil, {"a29b_stroke_symbols_HUD", "AA-DLZ-range"}, "RightCenter", {0, 0}, HUD_VS_Cue_origin.name)
 
 
--- Heading numerics
-local HUD_Hdg_origin	= addPlaceholder("HUD_Hdg_origin", {0, 95}, nil, {{"HUD_AA_Gun_HideIfActive"}, {"HUD_Heading_Bias"}})
+-- Heading numerics (lowered from y=95 to y=78 so box sits at +52.4 mrad, well below the +66 mrad top glass edge — Issue #21)
+local HUD_Hdg_origin	= addPlaceholder("HUD_Hdg_origin", {0, 78}, nil, {{"HUD_AA_Gun_HideIfActive"}, {"HUD_Heading_Bias"}})
 HUD_Hdg_origin.element_params = {"UFCP_VAH", "HUD_BRIGHT"}
 HUD_Hdg_origin.controllers = {{"parameter_compare_with_number",0,0}, {"opacity_using_parameter", 1}}
 object = addStrokeText("HUD_Heading_num", "360", STROKE_FNT_DFLT_100_NARROW, "CenterCenter", {0, -12.5}, HUD_Hdg_origin.name, {{"HUD_Heading_Num"}}, {"%03.0f"})
@@ -806,7 +806,7 @@ local hdgScaleLongTickLen		= 4
 local hdgScaleTextShiftY		= 2
 local Mil_PerOneDegree			= hdgScaleTenDegreesStep / 10
 
-local HUD_HdgScale_origin = addPlaceholder("HUD_HdgScale_origin", {0, 97}, nil, {{"HUD_HdgScaleOrigin"}})		--  -53
+local HUD_HdgScale_origin = addPlaceholder("HUD_HdgScale_origin", {0, 72}, nil, {{"HUD_HdgScaleOrigin"}})		-- lowered from 97 to stay inside combiner glass (#21)
 HUD_HdgScale_origin.element_params = {"UFCP_VAH", "HUD_BRIGHT"}
 HUD_HdgScale_origin.controllers = {{"parameter_compare_with_number",0,1}, {"opacity_using_parameter", 1}}
 
@@ -852,8 +852,8 @@ HUD_Hdg_Cue_origin.controllers = {{"move_left_right_using_parameter",0, hdgScale
 object = addStrokeSymbol("HUD_Hdg_Cue", {"a29b_stroke_symbols_HUD", "AA-DLZ-range"}, "RightCenter", {0, 0}, HUD_Hdg_Cue_origin.name)
 object.init_rot = {-90}
 
--- heading index
-addStrokeLine("HUD_HeadingScaleIndex", 10, {0, 0}, 0, HUD_HdgScale_origin.name)
+-- heading index (shortened from 10 to 7 so tip stays below top combiner edge — Issue #21)
+addStrokeLine("HUD_HeadingScaleIndex", 7, {0, 0}, 0, HUD_HdgScale_origin.name)
 
 -- Normal Acceleration
 object = addStrokeText("HUD_NormalAccel", "1.0", STROKE_FNT_DFLT_120, "CenterCenter", {-72.5, 65}, nil, nil, {"%1.1f"})
