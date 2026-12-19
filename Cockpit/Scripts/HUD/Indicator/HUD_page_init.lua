@@ -13,11 +13,9 @@ HUD_PAGE_OFF        = 1
 HUD_PAGE_NORMAL     = 2
 HUD_PAGE_GRID       = 3
 
+-- Single serialized page_subset to prevent DCS 2.9 MT race condition in ccIndicator::initPages (Issue #15)
 page_subsets  = {
-    [HUD_PAGE_BASE]    = script_path .. "HUD/Indicator/HUD_BASE.lua",   
-    [HUD_PAGE_OFF]     = script_path .. "HUD/Indicator/HUD_OFF.lua",    
-    [HUD_PAGE_NORMAL]  = script_path .. "HUD/Indicator/HUD_NORMAL.lua", 
-    [HUD_PAGE_GRID]    = script_path .. "HUD/Indicator/HUD_GRID.lua",   
+    [HUD_PAGE_BASE]    = script_path .. "HUD/Indicator/HUD_ALL.lua",
 }
 
 -- PAGE_ID
@@ -27,10 +25,7 @@ HUD_PAGESET_GRID   = 2
 HUD_PAGESET_TEST   = 3 -- to be removed
 
 pages = {
-    [HUD_PAGESET_OFF]    = { HUD_PAGE_BASE, HUD_PAGE_OFF },        
-    [HUD_PAGESET_NORMAL] = { HUD_PAGE_BASE, HUD_PAGE_NORMAL, },    
-    [HUD_PAGESET_GRID]   = { HUD_PAGE_BASE, HUD_PAGE_GRID },       
-    -- [HUD_PAGESET_TEST]   = { HUD_PAGE_GENERAL },                   
+    [HUD_PAGESET_GRID]   = { HUD_PAGE_BASE },
 }
 
 init_pageID = HUD_PAGESET_GRID

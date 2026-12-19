@@ -10,14 +10,13 @@ purposes       = {render_purpose.GENERAL}
 
 local cmfd_page_path = LockOn_Options.script_path .. "UFCP/Indicator/"
 
+-- Single serialized page_subset to prevent DCS 2.9 MT race condition in ccIndicator::initPages (Issue #15)
 page_subsets = {
-    [SUB_PAGE_ID.BASE        ] = cmfd_page_path .. "UFCP_BASE.lua",
-    [SUB_PAGE_ID.MAIN        ] = cmfd_page_path .. "UFCP_MAIN.lua",
-    [SUB_PAGE_ID.OFF         ] = cmfd_page_path .. "UFCP_OFF.lua",
+    [SUB_PAGE_ID.BASE] = cmfd_page_path .. "UFCP_ALL.lua",
 }
 
 pages = {
-    [PAGE_ID] = {SUB_PAGE_ID.BASE,  SUB_PAGE_ID.MAIN, SUB_PAGE_ID.OFF},
+    [PAGE_ID] = { SUB_PAGE_ID.BASE },
 }
 
 -- debugGUI = true

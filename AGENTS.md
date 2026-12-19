@@ -1,6 +1,6 @@
-# Instruções para IAs Trabalhando neste Repositório (A-29B Super Tucano — Versão do Pipo)
+# Instruções para IAs Trabalhando neste Repositório (A-29B Super Tucano by Pipo)
 
-> **Identidade do Projeto:** Este repositório (`peniku/a-29b-BR`) é a **Versão do Pipo** do módulo A-29B Super Tucano para DCS World, baseada no projeto original iniciado por **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)). Sempre reconheça e referencie estas modificações como **Versão do Pipo**, mantendo os créditos ao projeto original.
+> **Identidade do Projeto:** Este repositório (`peniku/a-29b-BR`) é o módulo A-29B Super Tucano para DCS World **by Pipo**, baseado no projeto original iniciado por **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)). Sempre reconheça e referencie estas modificações como **by Pipo**, mantendo os créditos ao projeto original.
 
 > **REGRA OBRIGATÓRIA:** Antes de fazer qualquer análise, sugestão ou alteração neste projeto, **LEIA PRIMEIRO**:
 > - [`FM_INVESTIGATION.md`](./FM_INVESTIGATION.md) — tudo sobre o Flight Model (`A29B_EFM.dll`, `FM/config.lua`, `A-29B.lua`, testes no DCS).

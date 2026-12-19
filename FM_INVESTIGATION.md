@@ -1,6 +1,6 @@
-# A-29B Super Tucano — Versão do Pipo (DCS) — Investigação e Base de Conhecimento do Flight Model
+# A-29B Super Tucano by Pipo (DCS) — Investigação e Base de Conhecimento do Flight Model
 
-> **Projeto:** **A-29B Super Tucano — Versão do Pipo** (`peniku/a-29b-BR`), fork evolutivo baseado no projeto original iniciado por **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).
+> **Projeto:** **A-29B Super Tucano by Pipo** (`peniku/a-29b-BR`), fork evolutivo baseado no projeto original iniciado por **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).
 
 > [!IMPORTANT]
 > **LEITURA OBRIGATÓRIA PARA QUALQUER IA QUE MEXER NESTE PROJETO:**

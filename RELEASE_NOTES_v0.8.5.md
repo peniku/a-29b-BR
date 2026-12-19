@@ -1,6 +1,6 @@
-# A-29B Super Tucano — Versão do Pipo (v0.8.5)
+# A-29B Super Tucano by Pipo (v0.8.5)
 
-> **Project Identity:** This release is part of **A-29B Super Tucano — Versão do Pipo** (`peniku/a-29b-BR`), built upon the original community module created by **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).
+> **Project Identity:** This release is part of **A-29B Super Tucano by Pipo** (`peniku/a-29b-BR`), built upon the original community module created by **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).
 
 ## What's New in `v0.8.5`
 
@@ -21,4 +21,4 @@
 
 ## Credits
 - **Original Author:** Luiz Renault (`luizrenault/a-29b-community`)
-- **Versão do Pipo Maintainer:** Pipo (`peniku/a-29b-BR`)
+- **Maintainer:** Pipo (`peniku/a-29b-BR`)

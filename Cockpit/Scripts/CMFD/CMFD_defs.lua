@@ -417,8 +417,9 @@ function create_page_root()
     local CMFDNumber=get_param_handle("CMFDNumber")
     local CMFDNu = CMFDNumber:get()
 
+    local screen_name = create_guid_string()
     local page_root = CreateElement "ceSimple"
-    page_root.name            = "screen"
+    page_root.name            = screen_name
     page_root.material        = CMFD_MATERIAL_DEF
     page_root.init_pos        = {0, 0, 0}
     page_root.init_rot        = {0, 0, 0}
@@ -434,7 +435,7 @@ function create_page_root()
 
     page_root = CreateElement "ceSimple"
     page_root.name            = create_guid_string()
-    page_root.parent_element  = "screen"
+    page_root.parent_element  = screen_name
     page_root.material        = CMFD_MATERIAL_DEF
     page_root.init_pos        = {0, 0, 0}
     page_root.init_rot        = {0, 0, 0}

@@ -1,6 +1,6 @@
-# A-29B Super Tucano — Versão do Pipo (DCS World) — Release `v0.8.3`
+# A-29B Super Tucano by Pipo (DCS World) — Release `v0.8.3`
 
-> **Versão do Pipo — Renewed cockpit (3D and textures), compact HUD, external lights, gear and flap levers**
+> **by Pipo — Renewed cockpit (3D and textures), compact HUD, external lights, gear and flap levers**
 > *Based on the original community project started by **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).*
 
 > **Known issue:** DCS may occasionally freeze on the loading screen at `Spawn Objects`. The freeze is intermittent and its cause has not been found yet ([Issue #15](https://github.com/peniku/a-29b-BR/issues/15)). If it happens, close DCS and load the mission again.

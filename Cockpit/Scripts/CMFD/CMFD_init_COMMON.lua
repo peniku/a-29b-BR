@@ -9,49 +9,14 @@ dofile(cmfd_page_path .. "../utils.lua")
 dofile(cmfd_page_path .. "../CMFD_pageID_defs.lua")
 
 
+-- Single serialized page_subset to prevent DCS 2.9 MT race condition in ccIndicator::initPages (Issue #15)
 page_subsets = {
-    [SUB_PAGE_ID.BASE        ] = cmfd_page_path .. "FULL_BASE.lua",
-    [SUB_PAGE_ID.OFF         ] = cmfd_page_path .. "CMFD_OFF.lua",
-    [SUB_PAGE_ID.NOAUX       ] = cmfd_page_path .. "CMFD_NOAUX.lua",
-    [SUB_PAGE_ID.MENU1       ] = cmfd_page_path .. "CMFD_Menu1.lua",
-    [SUB_PAGE_ID.MENU2       ] = cmfd_page_path .. "CMFD_Menu2.lua",
-    [SUB_PAGE_ID.DTE         ] = cmfd_page_path .. "CMFD_DTE.lua",
-    [SUB_PAGE_ID.FLIR        ] = cmfd_page_path .. "CMFD_FLIR.lua",
-    [SUB_PAGE_ID.DVR         ] = cmfd_page_path .. "CMFD_DVR.lua",
-    [SUB_PAGE_ID.CHECKLIST   ] = cmfd_page_path .. "CMFD_CHECKLIST.lua",
-    [SUB_PAGE_ID.PFL         ] = cmfd_page_path .. "CMFD_PFL.lua",
-    [SUB_PAGE_ID.BIT         ] = cmfd_page_path .. "CMFD_BIT.lua",
-    [SUB_PAGE_ID.NAV         ] = cmfd_page_path .. "CMFD_NAV.lua",
-    [SUB_PAGE_ID.HSD         ] = cmfd_page_path .. "CMFD_HSD.lua",
-    [SUB_PAGE_ID.HUD         ] = cmfd_page_path .. "CMFD_HUD.lua",
-    [SUB_PAGE_ID.SMS         ] = cmfd_page_path .. "CMFD_SMS.lua",
-    [SUB_PAGE_ID.EW          ] = cmfd_page_path .. "CMFD_EW.lua",
-    [SUB_PAGE_ID.ADHSI       ] = cmfd_page_path .. "CMFD_ADHSI.lua",
-    [SUB_PAGE_ID.UFCP        ] = cmfd_page_path .. "CMFD_UFCP.lua",
-    [SUB_PAGE_ID.EICAS       ] = cmfd_page_path .. "CMFD_EICAS.lua",  
+    [SUB_PAGE_ID.BASE] = cmfd_page_path .. "CMFD_ALL.lua",
 }
 
 pages = {
     [PAGE_ID] = {
-        SUB_PAGE_ID.BASE, 
-        SUB_PAGE_ID.OFF,
-        SUB_PAGE_ID.NOAUX,
-        SUB_PAGE_ID.MENU1, 
-        SUB_PAGE_ID.MENU2,
-        SUB_PAGE_ID.DTE,
-        SUB_PAGE_ID.FLIR,
-        SUB_PAGE_ID.DVR,
-        SUB_PAGE_ID.CHECKLIST,
-        SUB_PAGE_ID.PFL,
-        SUB_PAGE_ID.BIT,
-        SUB_PAGE_ID.NAV,
-        SUB_PAGE_ID.HSD,
-        SUB_PAGE_ID.HUD,
-        SUB_PAGE_ID.SMS,
-        SUB_PAGE_ID.EW,
-        SUB_PAGE_ID.ADHSI,
-        SUB_PAGE_ID.UFCP,
-        SUB_PAGE_ID.EICAS
+        SUB_PAGE_ID.BASE,
     },
 }
 
