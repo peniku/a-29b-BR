@@ -52,6 +52,23 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 
 # Changelog
 
+## Version 0.8.3 (Versão do Pipo) - 19 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v0.8.3.md`](./RELEASE_NOTES_v0.8.3.md).
+
+### Added
+- 3D circuit breaker panel, canopy frame rivets, metal toggles, fluted knobs, panel screws and left glareshield tab.
+
+### Changes
+- Repainted cockpit interior and worn black panel plates.
+- More compact peripheral HUD symbology.
+
+### Fixes
+- Landing gear lever and lights, flap lever sync and external lights.
+
+### Known issues
+- Intermittent freeze at `Spawn Objects` while loading (issue #15). Restart DCS and load again.
+
 ## Version 0.8.0 - 05 Jun 2026
 
 ### Added

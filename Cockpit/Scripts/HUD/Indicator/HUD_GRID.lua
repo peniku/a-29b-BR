@@ -530,7 +530,7 @@ PL_origin.element_params            = {"HUD_PITCH", "HUD_ROLL", "HUD_PL_SLIDE"}
 PL_origin.controllers 		        = {{"move_left_right_using_parameter", 2, xScale}, {"rotate_using_parameter",1, 1 }, {"move_up_down_using_parameter",0,-yScale}, }
 
 local PL_horizon_line_half_gap		= 16
-local PL_long_horizon_line_width	= 70
+local PL_long_horizon_line_width	= 56	-- was 70, shortened to match the compact tapes
 
 local PL_pitch_line_half_gap		= 16
 local PL_pitch_line_width			= 25
@@ -566,6 +566,40 @@ addStrokeSymbol(nil, {"a29b_stroke_symbols_HUD", "7-pup"}, "CenterCenter", {0, D
 addStrokeSymbol(nil, {"a29b_stroke_symbols_HUD", "7-pup"}, "CenterCenter", {0, DegToMil(-90)}, PL_origin.name)
 addStrokeSymbol(nil, {"a29b_stroke_symbols_HUD", "fpm-cross"}, "CenterCenter", {0, DegToMil(-90)}, PL_origin.name,nil, 0.5)
 
+
+---------------------------------------------------------------------------------------------------
+-- Compact peripheral symbology (issue #11)
+-- The combiner glass shows about +-95 mil between its arms from the default eye point, while the
+-- tapes/texts went up to +-120 mil and were hidden behind the frame. Everything from here to the end
+-- of the file is NOT conformal (tapes, numerics, texts, roll scale), so it is drawn at HUD_K scale.
+-- Conformal symbols (FPM, pitch ladder, CCIP/CCRP, pipers, targets) are above and stay at 1:1.
+local HUD_K = 0.8
+
+local function kpos(pos) return pos and {pos[1] * HUD_K, pos[2] * HUD_K} or nil end
+
+local base_addPlaceholder, base_addStrokeText, base_addStrokeSymbol = addPlaceholder, addStrokeText, addStrokeSymbol
+local base_addStrokeLine, base_addStrokeBox, base_addRollIndicator  = addStrokeLine, addStrokeBox, addRollIndicator
+
+local function addPlaceholder(name, pos, parent, controllers)
+	return base_addPlaceholder(name, kpos(pos), parent, controllers)
+end
+local function addStrokeText(name, value, stringdef, align, pos, parent, controllers, formats, font)
+	local def = {}
+	for k, v in ipairs(stringdefs[stringdef]) do def[k] = v * HUD_K end
+	return base_addStrokeText(name, value, def, align, kpos(pos), parent, controllers, formats, font)
+end
+local function addStrokeSymbol(name, set, align, pos, parent, controllers, scale, material)
+	return base_addStrokeSymbol(name, set, align, kpos(pos), parent, controllers, (scale or 1) * HUD_K, material)
+end
+local function addStrokeLine(name, length, pos, rot, parent, controllers)
+	return base_addStrokeLine(name, length * HUD_K, kpos(pos), rot, parent, controllers)
+end
+local function addStrokeBox(name, sideX, sideY, align, pos, parent, controllers, material)
+	return base_addStrokeBox(name, sideX * HUD_K, sideY * HUD_K, align, kpos(pos), parent, controllers, material)
+end
+local function addRollIndicator(radius, longLine, delta, parent)
+	return base_addRollIndicator(radius * HUD_K, longLine * HUD_K, delta * HUD_K, parent)
+end
 
 -- Roll Indicator
 local HUD_RI_origin	= addPlaceholder("HUD_RI_origin", {0, -60}, nil, {{"HUD_RI_Pos"}})
@@ -606,7 +640,7 @@ HUD_VelScale_origin.controllers = {{"parameter_compare_with_number",0,1}, {"opac
 
 local HUD_VelScale_originLong  = addPlaceholder("HUD_VelScale_originLong", {-velScaleShortTickLen, 0}, HUD_VelScale_origin.name, {{"HUD_VelScaleVerPos", 0, Mil_PerOneKnots}})
 HUD_VelScale_originLong.element_params = {"HUD_VEL_SCALE_MOVE"}
-HUD_VelScale_originLong.controllers = { {"move_up_down_using_parameter",0, -velScale20KnotsStep/20/1000*yScale}}
+HUD_VelScale_originLong.controllers = { {"move_up_down_using_parameter",0, -velScale20KnotsStep/20/1000*yScale*HUD_K}}
 
 local HUD_VelScale_originShort = {}
 for j = 1,4 do
@@ -646,7 +680,7 @@ end
 
 local HUD_Velocity_CueOrigin = addPlaceholder("HUD_Velocity_CueOrigin", {0,0}, HUD_VelScale_origin.name)
 HUD_Velocity_CueOrigin.element_params = {"HUD_VEL_CUE_MOVE", "HUD_VEL_CUE_VALUE"}
-HUD_Velocity_CueOrigin.controllers = {{"move_up_down_using_parameter",0, velScale20KnotsStep/20/1000*yScale}, {"parameter_in_range", 1, 0, 999}}
+HUD_Velocity_CueOrigin.controllers = {{"move_up_down_using_parameter",0, velScale20KnotsStep/20/1000*yScale*HUD_K}, {"parameter_in_range", 1, 0, 999}}
 object = addStrokeSymbol("HUD_Velocity_Cue", {"a29b_stroke_symbols_HUD", "AA-DLZ-range"}, "RightCenter", {0, 0}, HUD_Velocity_CueOrigin.name)
 object.init_rot = {180}
 object = addStrokeText("HUD_VelCueNumerics", 0, STROKE_FNT_DFLT_100_NARROW, "LeftCenter", {7,0}, HUD_Velocity_CueOrigin.name, nil, {"%02.0f"})
@@ -686,7 +720,7 @@ HUD_AltScale_origin.controllers = {{"parameter_compare_with_number",0,1}}
 
 local HUD_AltScale_originLong  = addPlaceholder("HUD_AltScale_originLong", {altScaleShortTickLen, 0}, HUD_AltScale_origin.name, {{"HUD_AltScaleVerPos", 0, Mil_Per100Feet}})
 HUD_AltScale_originLong.element_params = {"HUD_ALT_SCALE_MOVE"}
-HUD_AltScale_originLong.controllers = { {"move_up_down_using_parameter",0, -altScale500FeetStep/500/1000*yScale}}
+HUD_AltScale_originLong.controllers = { {"move_up_down_using_parameter",0, -altScale500FeetStep/500/1000*yScale*HUD_K}}
 
 local HUD_AltScale_originShort = {}
 for j = 1,4 do
@@ -721,7 +755,7 @@ addStrokeLine("HUD_AltScaleLine", 10, {-10, 0}, -90, HUD_AltScale_origin.name)
 
 local HUD_Alt_Cue_origin = addPlaceholder(nil, {0,0}, HUD_AltScale_origin.name)
 HUD_Alt_Cue_origin.element_params = {"HUD_ALT_CUE_MOVE", "HUD_ALT_CUE_VALUE"}
-HUD_Alt_Cue_origin.controllers = {{"move_up_down_using_parameter",0, altScale500FeetStep/500/1000*yScale}, {"parameter_in_range", 1, -0.05, 50000}}
+HUD_Alt_Cue_origin.controllers = {{"move_up_down_using_parameter",0, altScale500FeetStep/500/1000*yScale*HUD_K}, {"parameter_in_range", 1, -0.05, 50000}}
 object = addStrokeSymbol("HUD_Alt_Cue", {"a29b_stroke_symbols_HUD", "AA-DLZ-range"}, "RightCenter", {0, 0}, HUD_Alt_Cue_origin.name)
 object = addStrokeText("HUD_AltCueNumerics", 0, STROKE_FNT_DFLT_100_NARROW, "RightCenter", {-7,0}, HUD_Alt_Cue_origin.name, nil, {"%04.1f"})
 object.element_params = {"HUD_BRIGHT", "HUD_ALT_CUE_MOVE", "HUD_ALT_CUE_VALUE"}
@@ -753,7 +787,7 @@ for i = 1, 5 do
 end
 local HUD_VS_Cue_origin = addPlaceholder(nil, {0,0}, HUD_VSScale_origin.name)
 HUD_VS_Cue_origin.element_params = {"HUD_VS_CUE_MOVE", "HUD_VS_CUE_VALUE"}
-HUD_VS_Cue_origin.controllers = {{"move_up_down_using_parameter",0, VSScale1000FeetStep/1000/1000*yScale}, {"parameter_in_range", 1, -0.05, 50000}}
+HUD_VS_Cue_origin.controllers = {{"move_up_down_using_parameter",0, VSScale1000FeetStep/1000/1000*yScale*HUD_K}, {"parameter_in_range", 1, -0.05, 50000}}
 object = addStrokeSymbol(nil, {"a29b_stroke_symbols_HUD", "AA-DLZ-range"}, "RightCenter", {0, 0}, HUD_VS_Cue_origin.name)
 
 
@@ -778,7 +812,7 @@ HUD_HdgScale_origin.controllers = {{"parameter_compare_with_number",0,1}, {"opac
 
 local HUD_HdgScale_originLong  = addPlaceholder("HUD_HdgScale_originLong", {0, -hdgScaleTextShiftY}, HUD_HdgScale_origin.name, {{"HUD_HdgScaleHorPos", 0, Mil_PerOneDegree}})
 HUD_HdgScale_originLong.element_params = {"HUD_HDG_SCALE_MOVE"}
-HUD_HdgScale_originLong.controllers = { {"move_left_right_using_parameter",0, -hdgScaleTenDegreesStep/10/1000*xScale}}
+HUD_HdgScale_originLong.controllers = { {"move_left_right_using_parameter",0, -hdgScaleTenDegreesStep/10/1000*xScale*HUD_K}}
 
 local HUD_HdgScale_originShort = addPlaceholder("HUD_HdgScale_originShort", {0, 0}, HUD_HdgScale_originLong.name, {{"HUD_HdgScaleHorPos", -5, Mil_PerOneDegree}})
 
@@ -814,7 +848,7 @@ end
 
 local HUD_Hdg_Cue_origin = addPlaceholder(nil, {0,0}, HUD_HdgScale_origin.name)
 HUD_Hdg_Cue_origin.element_params = {"HUD_HDG_CUE_MOVE", "HUD_HDG_CUE_VALUE"}
-HUD_Hdg_Cue_origin.controllers = {{"move_left_right_using_parameter",0, hdgScaleTenDegreesStep/10/1000*xScale}, {"parameter_in_range", 1, -0.05, 360}}
+HUD_Hdg_Cue_origin.controllers = {{"move_left_right_using_parameter",0, hdgScaleTenDegreesStep/10/1000*xScale*HUD_K}, {"parameter_in_range", 1, -0.05, 360}}
 object = addStrokeSymbol("HUD_Hdg_Cue", {"a29b_stroke_symbols_HUD", "AA-DLZ-range"}, "RightCenter", {0, 0}, HUD_Hdg_Cue_origin.name)
 object.init_rot = {-90}
 
@@ -909,7 +943,7 @@ object.element_params = {"AVIONICS_MASTER_MODE_TXT", "HUD_BRIGHT"}
 object.controllers = {{"text_using_parameter",0,0}, {"opacity_using_parameter", 1}}
 
 -- AoA
-object = addStrokeText("HUD_AoA", "", STROKE_FNT_DFLT_120, "RightCenter", {-100, -71}, nil, nil, {"%.1f"})
+object = addStrokeText("HUD_AoA", "", STROKE_FNT_DFLT_120, "RightCenter", {-87, -71}, nil, nil, {"%.1f"})
 object.element_params = {"HUD_AOA", "HUD_BRIGHT"}
 object.controllers = {{"text_using_parameter",0,0}, {"parameter_in_range", 0, -9.1, 40.1}, {"opacity_using_parameter", 1}}
 

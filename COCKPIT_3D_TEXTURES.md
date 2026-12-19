@@ -227,7 +227,7 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 
 ### Execução — Cockpit v3: disjuntores 3D, aba do glareshield, peças arredondadas (Issue #3)
 - **Data:** 2026-12-19
-- **Status:** `APROVADO PELO USUÁRIO (2026-12-19): "ficou ótimo os circuit breakers"` (para desfazer: `Dev/cockpit_texturas_v3/voltar_para_v2.ps1`, com o DCS fechado; a v2 aprovada é o commit `9b07dd8`)
+- **Status:** `APROVADO SÓ NO VISUAL, PELA PRÉVIA DO BLENDER (2026-12-19): "ficou ótimo os circuit breakers"`. **Correção:** a v3 nunca foi carregada sozinha no DCS; o último carregamento anterior foi com a v2 (23:44 a 23:53) (para desfazer: `Dev/cockpit_texturas_v3/voltar_para_v2.ps1`, com o DCS fechado; a v2 aprovada é o commit `9b07dd8`)
 - **Pedido do usuário:** painel de disjuntores em 3D, rebites com mais relevo, aba preta até o pino como no avião real e peças menos quadradas.
 - **O que muda:**
   - **Painel de disjuntores (malha 56):** 4 réguas, 42 disjuntores (11+11+12+8) com porca, bucha e botão numerado, e 6 tampas cegas, sobre chapa inclinada com a parede. O "rasgo preto" era um triângulo que faltava na malha original. Legendas e amperagens são ilustrativas.
@@ -243,3 +243,35 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - `CHART _LIGHT_L` (malha 56, pai 0) é espelhado (determinante -1): as normais precisam ser opostas ao sentido dos triângulos.
 - **Validação:** 0 normais invertidas novas, 0 triângulos degenerados; `ModelViewer2.exe` carregou e ficou 24 s ativo sem erro de modelo; instalar e voltar testados em cópia. **Não testado no DCS** (observar `Spawn Objects` e FPS).
 - **Pendente:** paredes e consoles grandes ainda têm quinas retas; laterais do banco só foram chanfradas, com a textura antiga.
+
+### Execution — Cockpit v4: metal switches, worn plates, glareshield tabs and compact HUD (Issues #3 and #11)
+- **Date:** 2026-12-19
+- **Status:** `v4.1 APPROVED BY THE USER IN DCS, RELEASED IN v0.8.3 — INTERMITTENT FREEZE STILL OPEN (Issue #15)` (local rollback: `Dev/cockpit_texturas_v4/voltar_para_v3.ps1`, with DCS closed)
+- **User request:** metal switches and bases keeping their sizes, worn black plates, screws like the reference photo, better red guards, left tab held by a screw, one-piece right tab and a more compact HUD.
+- **What changed:**
+  - **Switches (mesh 44):** 39 chrome levers in two sizes, with washer, hex nut and threaded collar. Pivot, tilt and animated node of each one were kept.
+  - **White knobs (meshes 48, 49 and 56):** fluted, with skirt and black mark.
+  - **Guards (mesh 45) and black parts (mesh 47):** guards bevelled in Blender. Meshes 44, 45 and 47 now use the `a29b_02` material (vertex stride from 7 to 9 floats, with UV).
+  - **Screws (mostly mesh 59):** 31 Phillips screws replace the originals, plus illustrative recessed black screws on free plate areas.
+  - **Tabs (mesh 55, parent 3):** the cover rim was cut and the tab grows from the cut, with no joint. The left one is new and ends on top of the `SALVO` box without covering the button. This corrects the v3 note saying it did not exist.
+  - **Plates:** new 4096 px textures, loose in `Textures/`: `a29b_console_instrum_v4` and `a29b_front_instrum_v4`, plus `_RoughMet`. The names have the same length as the old ones and were replaced in the EDM string table; `_nml` and `_lm` still come from the zip.
+  - **HUD (`HUD_GRID.lua`):** tapes, side texts and roll scale at 80% (`HUD_K = 0.8`); long horizon line from 70 to 56. FPM, pitch ladder spacing, CCIP/CCRP and pipers stay 1:1.
+- **Triangles (v4.1):** total 170,393 → 205,652; largest mesh (56) 31,806. `itype` unchanged, the other 51 meshes are byte-identical. EDM: 9,094,958 → 10,338,872 bytes.
+- **Finding:** the white and red gear pins looked like spikes only in the Blender preview, because `world.py` was missing `R(q2)^T` after the scale. The in-game model was always right.
+- **Validation:** normals, degenerate triangles and parents checked; loads in `ModelViewer2.exe`; HUD simulated offline with no Lua errors, from -122/+114 to -90/+91 mrad. FPS was not measured.
+- **Pending:** throttle (waiting for a reference photo).
+
+### Execution — `Spawn Objects` freeze during the v4 tests (Issue #15)
+- **Date:** 2026-12-19
+- **Status:** `INTERMITTENT FREEZE — CAUSE STILL UNKNOWN`
+- **Timeline:** v4.0 froze at 00:44:28. v4.1 froze at 00:51:14 and **loaded at 00:54:36 with the very same files** (compared byte by byte). The user then loaded it again at 00:56.
+- **Where it stops:** between the `Base ILS localizer receiver` log line and the clickable points (`Wrong connector name PNT_861`), a window of about 0.2 s. No crash dump.
+- **Compared with the previous cases:**
+  - No `ceStringSLine ... unexpected font type` errors in `dcs.log`. The fix from Execution #4 still holds, but it did **not** eliminate the freeze.
+  - Windows recorded the same signature (`AppHangB1`, P4 = `e05f`) as the freezes of 2026-12-18 at 19:45, 19:48 and 21:28. This suggests a similar stop point; it does not prove the same cause.
+- **Hypotheses that do not explain it on their own:**
+  1. Six animated nodes listed in two meshes at once (v4.0 only). Removed in v4.1, which still froze. Keep avoiding it: the original has none.
+  2. Heavy meshes (v4.0: 55,026 triangles in mesh 44). Reduced in v4.1, which still froze.
+  3. Compact HUD: it only changes numbers in the same 418 elements, and it has loaded fine.
+- **Not known:** whether v3/v4 made the freeze more frequent. v3 was never loaded on its own in DCS; there are too few samples.
+- **Next step:** a local watcher (`Dev/cockpit_texturas_v4/fontes/vigia2.py`, read-only) saves the stack of every thread if DCS stops at that point. When it freezes, keep DCS open for about 40 s.
