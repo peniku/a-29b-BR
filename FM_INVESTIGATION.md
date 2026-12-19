@@ -312,3 +312,26 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
      - `A29B_EFM.cpp` reads `AP_ON`, `AP_HDG`, and `AP_HDG_ERR` via `cockpit_param_api`, commanding bank angles up to `±25°` (`1.2°` bank per degree of error) with subtle turn pitch compensation.
      - **Smooth AP engagement (`ALT`, `HDG`, `RP`):** Added rate-limited servo filters (`ap_pitch_cmd_filt` @ `0.45/s`, `ap_roll_cmd_filt` @ `0.65/s`) and softened `ALT` gains (`±10°` pitch cap, `±0.28` elevator cap, stronger pitch-rate damping) to eliminate abrupt pitch jerks when engaging `ALT`.
 - **Status:** Compiled (`bin/A29B_EFM.dll`, `243,712` bytes), 8/8 unit tests PASS (`test_physics.cpp`), `WinDLL OK`; pushed and ready for DCS 2.9 testing.
+
+### 2026-12-19 — Roadmap to v1.0.0 Batch (Issue #22: AP NAV/APR/GS, Ground Reverse/Beta, Engine Thermal/Torque Limits, Combat Damage, Gear/Engine Warnings & Built-in Kneeboard)
+- **Objective:** Implement the core systems, flight model, and usability items from Roadmap Issue #22 in a single verified batch:
+  1. **Autopilot `NAV`, `APR` & `GS` (`Cockpit/Scripts/clickabledata.lua`, `Cockpit/Scripts/Systems/autopilot.lua`, `FM/src/A29B_EFM.cpp`):**
+     - Enabled clickable cockpit buttons `PNT_435` (`AP Nav`), `PNT_436` (`AP Approach`), and `PNT_437` (`AP GS`).
+     - Unified lateral steering (`AP_LAT_ACTIVE`, `AP_LAT_BANK_DEG`) in `autopilot.lua`: `HDG` tracks `ADHSI_HDG_SEL`, `NAV` tracks active UFCP/CMFD waypoint bearing (`CMFD_NAV_FYT_DTK_BRG` / `CMFD_NAV_FYT_VALID`), and `APR` tracks tuned ILS Localizer deviation (`NAV_ILS_LOC_VALID` / `NAV_ILS_LOC_DEV`).
+     - Added vertical ILS Glideslope tracking (`AP_GS_ACTIVE`, `AP_GS_PITCH_DEG`) from `NAV_ILS_GS_VALID` / `NAV_ILS_GS_DEV` consumed smoothly by `A29B_EFM.cpp`.
+  2. **Ground Propeller Reverse / Beta Pitch (`FM/src/A29B_EFM.cpp`, `Input/A-29B/keyboard/default.lua`, `Input/A-29B/joystick/default.lua`):**
+     - Added `CMD_PROP_REVERSE = 10026` (`Propeller Reverse / Beta Toggle (Ground)`, default `LAlt + R`, also bindable on HOTAS/joystick).
+     - Generates progressive reverse braking thrust (`-3.5` to `-7.3 kN`) with negative prop blade pitch (`-15° * DEG2RAD`) only when Weight-on-Wheels (`WOW > 0`), and automatically disengages if the aircraft becomes airborne.
+  3. **PT6A-68C Engine Thermal (`T5`/ITT) & Torque Limits (`FM/src/A29B_EFM.cpp`, `Cockpit/Scripts/Systems/engine.lua`):**
+     - Tracks continuous operation above `> 98.5%` TQ or `> 845°C` ITT (`eng_overheat_tmr`), publishing `EFM_ENG_LIMIT_WARN` to trigger `WARNING_ID.ENG_LMTS` on the cockpit warning system and progressively degrading `eng_health` if held continuously beyond `180 s`.
+  4. **Combat Damage Integration (`FM/src/A29B_EFM.cpp`):**
+     - Implemented `ed_fm_on_damage(int Element, double element_integrity_factor)` mapping DCS `A-29B.lua` damage cells (`11/12` engine, `23/29/35` left wing, `24/30/36` right wing, `25/26` ailerons, `31/32/37/38` flaps, `39/40/53/54/55` fin/rudder, `45/46/51/52` stabilizer/elevator) to asymmetric lift/roll, extra drag, control authority loss, and engine power loss, with full restoration in `ed_fm_repair()`.
+  5. **Landing Gear Warning & `BEEP SUPPRESS` (`Cockpit/Scripts/Systems/gear.lua`):**
+     - Wired `WARNING_ID.LDG_GEAR` when airborne with gear not locked down, throttle `< 25%`, IAS `< 125 kt`, and radar altitude `< 500 m`.
+     - Wired `device_commands.LndGearBeep` (`PNT_822` `BEEP SUPPRESS`) to silence the active warning until gear is lowered or throttle is advanced (`>= 30%`).
+  6. **Built-in Kneeboard (`KNEEBOARD/IMAGES/*.png`):**
+     - Generated 3 high-contrast aviation kneeboard reference cards (`01_A29B_Checklists.png`, `02_A29B_Limits_Performance.png`, `03_A29B_Autopilot_Weapons_Guide.png`) accessible in-cockpit via `RShift + K`.
+- **Verification:**
+  - `bin/A29B_EFM.dll` compiled cleanly (`245,760` bytes), loaded via `ctypes.WinDLL`.
+  - `FM/src/test_physics.cpp` expanded with **Test 9** (ground reverse thrust `-6,094 N`, airborne auto-disengage `+1,262 N`, left wing combat damage roll `-22,125 Nm`, engine damage + repair): **9/9 PASS**.
+  - All modified Lua scripts checked for balanced syntax. Ready for in-sim DCS 2.9 testing.

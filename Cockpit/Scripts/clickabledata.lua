@@ -286,8 +286,8 @@ elements["PNT_431"] = default_button("AP Roll/Pitch",										devices.AUTOPILOT
 elements["PNT_432"] = default_button("AP Heading",												devices.AUTOPILOT, device_commands.AP_HDG,  	 		432)
 elements["PNT_433"] = default_button("AP Altitude",											devices.AUTOPILOT, device_commands.AP_ALT,  	 		433)
 -- elements["PNT_434"] = default_button("AP Test",												devices.AUTOPILOT, device_commands.AP_TEST,  	 		434)
--- elements["PNT_435"] = default_button("AP Nav",												devices.AUTOPILOT, device_commands.AP_NAV,  	 		435)
--- elements["PNT_436"] = default_button("AP Approach",											devices.AUTOPILOT, device_commands.AP_APR,  	 		436)
--- elements["PNT_437"] = default_button("AP GS",												devices.AUTOPILOT, device_commands.AP_GS,  	 			437)
+elements["PNT_435"] = default_button("AP Nav",													devices.AUTOPILOT, device_commands.AP_NAV,  	 		435)
+elements["PNT_436"] = default_button("AP Approach",												devices.AUTOPILOT, device_commands.AP_APR,  	 		436)
+elements["PNT_437"] = default_button("AP GS",													devices.AUTOPILOT, device_commands.AP_GS,  	 			437)
 elements["PNT_438"] = default_button("AP",													devices.AUTOPILOT, device_commands.AP_ON,  		 		438)
 

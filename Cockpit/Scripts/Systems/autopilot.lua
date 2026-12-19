@@ -41,8 +41,21 @@ local AP_APR = get_param_handle("AP_APR")
 local AP_GS = get_param_handle("AP_GS")
 local AP_ON = get_param_handle("AP_ON")
 local AP_HDG_ERR = get_param_handle("AP_HDG_ERR")
+local AP_LAT_ACTIVE = get_param_handle("AP_LAT_ACTIVE")
+local AP_LAT_BANK_DEG = get_param_handle("AP_LAT_BANK_DEG")
+local AP_GS_ACTIVE = get_param_handle("AP_GS_ACTIVE")
+local AP_GS_PITCH_DEG = get_param_handle("AP_GS_PITCH_DEG")
 local ADHSI_HDG_SEL = get_param_handle("ADHSI_HDG_SEL")
+local CMFD_NAV_FYT_DTK_BRG = get_param_handle("CMFD_NAV_FYT_DTK_BRG")
+local CMFD_NAV_FYT_VALID = get_param_handle("CMFD_NAV_FYT_VALID")
+local NAV_ILS_LOC_VALID = get_param_handle("NAV_ILS_LOC_VALID")
+local NAV_ILS_LOC_DEV = get_param_handle("NAV_ILS_LOC_DEV")
+local NAV_ILS_GS_VALID = get_param_handle("NAV_ILS_GS_VALID")
+local NAV_ILS_GS_DEV = get_param_handle("NAV_ILS_GS_DEV")
 
+local function clamp_num(v, lo, hi)
+    if v < lo then return lo elseif v > hi then return hi else return v end
+end
 
 function update()
     AP_RP:set(ap_rp and 1 or 0)
@@ -53,11 +66,40 @@ function update()
     AP_GS:set(ap_gs and 1 or 0)
     AP_ON:set(ap_on and 1 or 0)
 
-    -- Publish shortest-turn signed heading error (-180..+180 deg, + = turn right) for EFM HDG Hold
+    -- Shortest-turn signed heading error for ADHSI Heading Bug
     local cur_hdg = get_avionics_hdg()
     local sel_hdg = ADHSI_HDG_SEL:get()
-    local err = (sel_hdg - cur_hdg + 540.0) % 360.0 - 180.0
-    AP_HDG_ERR:set(err)
+    local hdg_err = (sel_hdg - cur_hdg + 540.0) % 360.0 - 180.0
+    AP_HDG_ERR:set(hdg_err)
+
+    -- Unified lateral steering command (HDG / NAV Waypoint / APR ILS Localizer)
+    local lat_active = 0
+    local bank_deg   = 0.0
+    if ap_on then
+        if ap_hdg then
+            lat_active = 1
+            bank_deg   = clamp_num(hdg_err * 1.2, -25.0, 25.0)
+        elseif ap_nav and CMFD_NAV_FYT_VALID:get() > 0.5 then
+            local fyt_brg = CMFD_NAV_FYT_DTK_BRG:get()
+            local nav_err = (fyt_brg - cur_hdg + 540.0) % 360.0 - 180.0
+            lat_active = 1
+            bank_deg   = clamp_num(nav_err * 1.2, -25.0, 25.0)
+        elseif ap_apr and NAV_ILS_LOC_VALID:get() > 0.5 then
+            lat_active = 1
+            bank_deg   = clamp_num(NAV_ILS_LOC_DEV:get() * 22.0, -20.0, 20.0)
+        end
+    end
+    AP_LAT_ACTIVE:set(lat_active)
+    AP_LAT_BANK_DEG:set(bank_deg)
+
+    -- ILS Glideslope pitch coupling when AP ON + GS + valid glideslope
+    if ap_on and ap_gs and NAV_ILS_GS_VALID:get() > 0.5 then
+        AP_GS_ACTIVE:set(1)
+        AP_GS_PITCH_DEG:set(-3.0 + clamp_num(NAV_ILS_GS_DEV:get() * 8.0, -6.0, 6.0))
+    else
+        AP_GS_ACTIVE:set(0)
+        AP_GS_PITCH_DEG:set(0.0)
+    end
 end
 
 local iCommandPlaneStabTangBank = 386
@@ -153,7 +195,7 @@ function SetCommand(command,value)
 
     if ap_on then
         if ap_alt then dispatch_action(nil, iCommandPlaneStabHbar)
-        elseif ap_rp or ap_hdg then dispatch_action(nil, iCommandPlaneStabTangBank)
+        elseif ap_rp or ap_hdg or ap_nav or ap_apr or ap_gs then dispatch_action(nil, iCommandPlaneStabTangBank)
         else dispatch_action(nil, iCommandPlaneStabCancel)
         end
     else

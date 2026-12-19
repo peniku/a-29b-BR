@@ -1,10 +1,12 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
+dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
 
 startup_print("gear: load")
 
 local dev = GetSelf()
+local sensor_data = get_base_data()
 local update_time_step = 0.02 -- 50 Hz
 make_default_activity(update_time_step)
 
@@ -16,7 +18,9 @@ local GEAR_HANDLE_LIGHT = get_param_handle("GEAR_HANDLE_LIGHT")
 local EFM_READY         = get_param_handle("EFM_READY")
 local EFM_GEAR_TARGET   = get_param_handle("EFM_GEAR_TARGET")
 
-local syncing  = false
+local syncing              = false
+local gear_beep_suppressed = false
+local gear_warning_active  = false
 
 function post_initialize()
     startup_print("gear: postinit start")
@@ -50,6 +54,13 @@ function SetCommand(command, value)
     elseif command == device_commands.LndGearEmer and value >= 0.5 then
         -- Emergency Gear Down (always allowed by EFM)
         dispatch_action(nil, Keys.PlaneGearDown)
+    elseif command == device_commands.LndGearBeep and value >= 0.5 then
+        -- Silence active landing gear warning until condition resets
+        gear_beep_suppressed = true
+        if gear_warning_active then
+            set_warning(WARNING_ID.LDG_GEAR, 0)
+            gear_warning_active = false
+        end
     end
 end
 
@@ -70,6 +81,10 @@ function update()
         GEAR_LEFT_LIGHT:set(0)
         GEAR_RIGHT_LIGHT:set(0)
         GEAR_HANDLE_LIGHT:set(0)
+        if gear_warning_active then
+            set_warning(WARNING_ID.LDG_GEAR, 0)
+            gear_warning_active = false
+        end
         return
     end
 
@@ -86,6 +101,29 @@ function update()
     GEAR_LEFT_LIGHT:set((left > 0.95 or alarm_test) and 1 or 0)
     GEAR_RIGHT_LIGHT:set((right > 0.95 or alarm_test) and 1 or 0)
     GEAR_HANDLE_LIGHT:set((in_transit or alarm_test) and 1 or 0)
+
+    -- Landing gear unsafe warning: airborne, gear not locked down, low throttle, low IAS, low radar alt
+    local gear_down = (nose > 0.90 and left > 0.90 and right > 0.90)
+    local wow = (sensor_data.getWOW_LeftMainLandingGear() > 0.01)
+             or (sensor_data.getWOW_RightMainLandingGear() > 0.01)
+             or (sensor_data.getWOW_NoseLandingGear() > 0.01)
+    local throttle = sensor_data.getThrottleLeftPosition()
+    local ias_kt   = sensor_data.getIndicatedAirSpeed() * 1.943844
+    local ralt_m   = sensor_data.getRadarAltitude()
+
+    if gear_down or throttle >= 0.30 or wow then
+        gear_beep_suppressed = false
+    end
+
+    local warn_cond = (not wow) and (not gear_down) and (throttle < 0.25) and (ias_kt < 125.0) and (ralt_m < 500.0)
+    local want_warn = warn_cond and (not gear_beep_suppressed)
+    if want_warn and not gear_warning_active then
+        set_warning(WARNING_ID.LDG_GEAR, 1)
+        gear_warning_active = true
+    elseif (not want_warn) and gear_warning_active then
+        set_warning(WARNING_ID.LDG_GEAR, 0)
+        gear_warning_active = false
+    end
 end
 
 startup_print("gear: load end")

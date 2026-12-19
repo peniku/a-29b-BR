@@ -271,5 +271,51 @@ int main() {
     ok &= check(rw_phase > 0.2f && rw_phase < 0.8f && dmg_triggered && dmg_repaired,
                 "Right wheel arg 103 spins on ground and structural overspeed triggers repairable damage");
 
+    // -------------------------------------------------------------------------
+    // Test 9: Ground Propeller Reverse/Beta & Combat Damage Integration
+    // -------------------------------------------------------------------------
+    ed_fm_hot_start();
+    ed_fm_set_atmosphere(0.0, 288.15, 340.29, 1.225, 101325.0, 0, 0, 0);
+    ed_fm_suspension_feedback(1, &susp_gnd);
+    ed_fm_suspension_feedback(2, &susp_gnd);
+    ed_fm_set_current_state(0,0,0, 15.0,0,0, 0,10,0, 0,0,0, 0,0,0, 0,0,0,1);
+    ed_fm_set_current_state_body_axis(0,0,0, 15.0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
+    ed_fm_set_command(10026, 1.0f); // CMD_PROP_REVERSE toggle ON
+    ed_fm_set_command(2004, -0.5f); // ~75% throttle in reverse
+    for (int i = 0; i < 60; ++i) ed_fm_simulate(dt);
+    double rev_fx = 0, rev_fy = 0, rev_fz = 0, rev_px = 0, rev_py = 0, rev_pz = 0;
+    ed_fm_add_local_force(rev_fx, rev_fy, rev_fz, rev_px, rev_py, rev_pz);
+
+    // Lift off -> reverse must auto-disengage and restore positive forward thrust
+    susp_air.struct_compression = 0.0;
+    ed_fm_suspension_feedback(0, &susp_air);
+    ed_fm_suspension_feedback(1, &susp_air);
+    ed_fm_suspension_feedback(2, &susp_air);
+    for (int i = 0; i < 120; ++i) ed_fm_simulate(dt);
+    double air_fx = 0, air_fy = 0, air_fz = 0, air_px = 0, air_py = 0, air_pz = 0;
+    ed_fm_add_local_force(air_fx, air_fy, air_fz, air_px, air_py, air_pz);
+
+    // Combat damage: left wing hit -> asymmetric left roll (mx < -1000 Nm), engine hit -> repair needed
+    ed_fm_hot_start_in_air();
+    ed_fm_set_command(2001, 0.0f);
+    ed_fm_set_command(2002, 0.0f);
+    ed_fm_set_command(2003, 0.0f);
+    ed_fm_set_atmosphere(0.0, 288.15, 340.29, 1.225, 101325.0, 0, 0, 0);
+    ed_fm_set_current_state(0,0,0, 100.0,0,0, 0,500,0, 0,0,0, 0,0,0, 0,0,0,1);
+    ed_fm_set_current_state_body_axis(0,0,0, 100.0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0.05,0);
+    ed_fm_on_damage(23, 0.2); // left wing outer damaged
+    ed_fm_on_damage(11, 0.1); // engine damaged
+    for (int i = 0; i < 40; ++i) ed_fm_simulate(dt);
+    double dm_mx = 0, dm_my = 0, dm_mz = 0;
+    ed_fm_add_local_moment(dm_mx, dm_my, dm_mz);
+    bool combat_needs_repair = ed_fm_need_to_be_repaired();
+    ed_fm_repair();
+    bool combat_repaired = !ed_fm_need_to_be_repaired();
+
+    std::printf("Test 9 (reverse & combat dmg): rev_fx=%.0fN air_fx=%.0fN | Lwing_mx=%.0fNm dmg=%d rep=%d\n",
+                rev_fx, air_fx, dm_mx, (int)combat_needs_repair, (int)combat_repaired);
+    ok &= check(rev_fx < -2000.0 && air_fx > 1000.0 && dm_mx < -1000.0 && combat_needs_repair && combat_repaired,
+                "Ground reverse generates braking thrust, auto-disengages airborne, and combat damage works");
+
     return ok ? 0 : 1;
 }

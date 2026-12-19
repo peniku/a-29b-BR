@@ -46,6 +46,7 @@ join(res.keyCommands,{
 {down = iCommandPlaneGearDown,				                                                                    name = _('Landing Gear Down'),			                        category = _('Systems')},
 {down = iCommandPlaneGearUp,					            up = iCommandPlaneGearDown,                         name = _('Landing Gear Down else Up'),		                    category = _('Systems')},
 {down = device_commands.LndGearEmer,                        cockpit_device_id = devices.GEAR, value_down = 1.0, name = _('Landing Gear Emergency Down'),                        category = _('Systems')},
+{down = 10026,                                                                                                    name = _('Propeller Reverse / Beta Toggle (Ground)'),           category = _('Flight Control')},
 {down = iCommandPlaneWheelBrakeOn,                          up = iCommandPlaneWheelBrakeOff,			        name = _('Wheel Brake On'),		                                category = _('Systems')},
 -- {down = iCommandPlaneWheelBrakeLeftOn,	                    up = iCommandPlaneWheelBrakeLeftOff,		        name = _('Wheel Brake Left - ON/OFF'),		                    category = {_('Systems')}},
 -- {down = iCommandPlaneWheelBrakeRightOn,	                    up = iCommandPlaneWheelBrakeRightOff,		        name = _('Wheel Brake Right - ON/OFF'),		                    category = {_('Systems')}},

@@ -123,7 +123,8 @@ enum DCSCommand {
     CMD_AXIS_BRAKE_BOTH    = 2101,
     CMD_AXIS_BRAKE_LEFT    = 2112,
     CMD_AXIS_BRAKE_RIGHT   = 2113,
-    CMD_AXIS_AIRBRAKE_A29  = 10025
+    CMD_AXIS_AIRBRAKE_A29  = 10025,
+    CMD_PROP_REVERSE       = 10026
 };
 
 inline double clamp(double v, double lo, double hi) {
@@ -248,17 +249,32 @@ struct A29BState {
     double itt_c            = 460.0; // T5 before turbine (C)
     double slipstream_mps   = 0.0;
 
-    // Autopilot (attitude, altitude, and ADHSI heading hold)
-    bool   ap_att_hold      = false;
-    bool   ap_alt_hold      = false;
-    bool   ap_hdg_hold      = false;
-    bool   ap_override      = false;
-    double ap_target_pitch  = 0.0;
-    double ap_target_roll   = 0.0;
+    // Autopilot (attitude, altitude, HDG, NAV waypoint, and ILS APR/GS)
+    bool   ap_att_hold       = false;
+    bool   ap_alt_hold       = false;
+    bool   ap_hdg_hold       = false;
+    bool   ap_lat_active     = false;
+    bool   ap_gs_active      = false;
+    bool   ap_override       = false;
+    double ap_target_pitch   = 0.0;
+    double ap_target_roll    = 0.0;
     double ap_target_alt     = 0.0;
     double ap_hdg_err_deg    = 0.0; // signed shortest-turn error (+ = right, - = left)
+    double ap_lat_bank_deg   = 0.0; // unified target bank for HDG / NAV / APR
+    double ap_gs_pitch_deg   = 0.0; // target pitch for ILS GS
     double ap_pitch_cmd_filt = 0.0; // rate-limited smooth AP pitch command
     double ap_roll_cmd_filt  = 0.0; // rate-limited smooth AP roll command
+
+    // Ground reverse/beta, engine thermal limits, combat damage & structural limits
+    bool   prop_reverse      = false;
+    double eng_overheat_tmr  = 0.0;
+    double eng_health        = 1.0; // 1.0 healthy -> 0.0 destroyed
+    bool   eng_limit_warn    = false;
+    double dmg_wing_l        = 1.0; // integrity 1.0 -> 0.0
+    double dmg_wing_r        = 1.0;
+    double dmg_aileron       = 1.0;
+    double dmg_elevator      = 1.0;
+    double dmg_rudder        = 1.0;
 
     // Right wheel rotation animation (arg 103) & structural limits
     double right_wheel_phase = 0.0;
@@ -289,9 +305,15 @@ struct A29BState {
     void*  h_rudder_pedal   = nullptr;
     void*  h_gear_target    = nullptr;
     void*  h_flaps_target   = nullptr;
+    void*  h_eng_limit_warn = nullptr;
+    void*  h_prop_reverse   = nullptr;
     void*  h_ap_on          = nullptr;
     void*  h_ap_hdg         = nullptr;
     void*  h_ap_hdg_err     = nullptr;
+    void*  h_ap_lat_active  = nullptr;
+    void*  h_ap_lat_bank    = nullptr;
+    void*  h_ap_gs_active   = nullptr;
+    void*  h_ap_gs_pitch    = nullptr;
 };
 
 A29BState S;
@@ -303,17 +325,23 @@ void init_cockpit_params_if_needed() {
     S.param_api = ed_get_cockpit_param_api();
     if (S.param_api.pfn_ed_cockpit_get_parameter_handle) {
         auto get_h = S.param_api.pfn_ed_cockpit_get_parameter_handle;
-        S.h_efm_ready    = get_h("EFM_READY");
-        S.h_left_brake   = get_h("LEFT_BRAKE_PEDAL");
-        S.h_right_brake  = get_h("RIGHT_BRAKE_PEDAL");
-        S.h_stick_pitch  = get_h("EFM_STICK_PITCH");
-        S.h_stick_roll   = get_h("EFM_STICK_ROLL");
-        S.h_rudder_pedal = get_h("EFM_RUDDER_PEDAL");
-        S.h_gear_target  = get_h("EFM_GEAR_TARGET");
-        S.h_flaps_target = get_h("EFM_FLAPS_TARGET");
-        S.h_ap_on        = get_h("AP_ON");
-        S.h_ap_hdg       = get_h("AP_HDG");
-        S.h_ap_hdg_err   = get_h("AP_HDG_ERR");
+        S.h_efm_ready      = get_h("EFM_READY");
+        S.h_left_brake     = get_h("LEFT_BRAKE_PEDAL");
+        S.h_right_brake    = get_h("RIGHT_BRAKE_PEDAL");
+        S.h_stick_pitch    = get_h("EFM_STICK_PITCH");
+        S.h_stick_roll     = get_h("EFM_STICK_ROLL");
+        S.h_rudder_pedal   = get_h("EFM_RUDDER_PEDAL");
+        S.h_gear_target    = get_h("EFM_GEAR_TARGET");
+        S.h_flaps_target   = get_h("EFM_FLAPS_TARGET");
+        S.h_eng_limit_warn = get_h("EFM_ENG_LIMIT_WARN");
+        S.h_prop_reverse   = get_h("EFM_PROP_REVERSE");
+        S.h_ap_on          = get_h("AP_ON");
+        S.h_ap_hdg         = get_h("AP_HDG");
+        S.h_ap_hdg_err     = get_h("AP_HDG_ERR");
+        S.h_ap_lat_active  = get_h("AP_LAT_ACTIVE");
+        S.h_ap_lat_bank    = get_h("AP_LAT_BANK_DEG");
+        S.h_ap_gs_active   = get_h("AP_GS_ACTIVE");
+        S.h_ap_gs_pitch    = get_h("AP_GS_PITCH_DEG");
         S.param_api_init = true;
     }
 }
@@ -323,23 +351,34 @@ void sync_cockpit_params() {
     if (!S.param_api_init) return;
     if (S.param_api.pfn_ed_cockpit_update_parameter_with_number) {
         auto set_n = S.param_api.pfn_ed_cockpit_update_parameter_with_number;
-        if (S.h_efm_ready)    set_n(S.h_efm_ready,    1.0);
-        if (S.h_left_brake)   set_n(S.h_left_brake,   S.brake_left_eff * 2.0 - 1.0);
-        if (S.h_right_brake)  set_n(S.h_right_brake,  S.brake_right_eff * 2.0 - 1.0);
-        if (S.h_stick_pitch)  set_n(S.h_stick_pitch,  S.pitch_input);
-        if (S.h_stick_roll)   set_n(S.h_stick_roll,   S.roll_input);
-        if (S.h_rudder_pedal) set_n(S.h_rudder_pedal, S.rudder_input);
-        if (S.h_gear_target)  set_n(S.h_gear_target,  S.gear_target);
-        if (S.h_flaps_target) set_n(S.h_flaps_target, S.flaps_target);
+        if (S.h_efm_ready)      set_n(S.h_efm_ready,      1.0);
+        if (S.h_left_brake)     set_n(S.h_left_brake,     S.brake_left_eff * 2.0 - 1.0);
+        if (S.h_right_brake)    set_n(S.h_right_brake,    S.brake_right_eff * 2.0 - 1.0);
+        if (S.h_stick_pitch)    set_n(S.h_stick_pitch,    S.pitch_input);
+        if (S.h_stick_roll)     set_n(S.h_stick_roll,     S.roll_input);
+        if (S.h_rudder_pedal)   set_n(S.h_rudder_pedal,   S.rudder_input);
+        if (S.h_gear_target)    set_n(S.h_gear_target,    S.gear_target);
+        if (S.h_flaps_target)   set_n(S.h_flaps_target,   S.flaps_target);
+        if (S.h_eng_limit_warn) set_n(S.h_eng_limit_warn, S.eng_limit_warn ? 1.0 : 0.0);
+        if (S.h_prop_reverse)   set_n(S.h_prop_reverse,   S.prop_reverse   ? 1.0 : 0.0);
     }
     if (S.param_api.pfn_ed_cockpit_parameter_value_to_number) {
         auto get_n = S.param_api.pfn_ed_cockpit_parameter_value_to_number;
         double ap_on_v = 0.0, ap_hdg_v = 0.0, hdg_err_v = 0.0;
-        if (S.h_ap_on)      get_n(S.h_ap_on,      ap_on_v,   false);
-        if (S.h_ap_hdg)     get_n(S.h_ap_hdg,     ap_hdg_v,  false);
-        if (S.h_ap_hdg_err) get_n(S.h_ap_hdg_err, hdg_err_v, false);
-        S.ap_hdg_hold    = (ap_on_v > 0.5 && ap_hdg_v > 0.5);
-        S.ap_hdg_err_deg = clamp(hdg_err_v, -180.0, 180.0);
+        double lat_act_v = 0.0, lat_bank_v = 0.0, gs_act_v = 0.0, gs_pitch_v = 0.0;
+        if (S.h_ap_on)         get_n(S.h_ap_on,         ap_on_v,    false);
+        if (S.h_ap_hdg)        get_n(S.h_ap_hdg,        ap_hdg_v,   false);
+        if (S.h_ap_hdg_err)    get_n(S.h_ap_hdg_err,    hdg_err_v,  false);
+        if (S.h_ap_lat_active) get_n(S.h_ap_lat_active, lat_act_v,  false);
+        if (S.h_ap_lat_bank)   get_n(S.h_ap_lat_bank,   lat_bank_v, false);
+        if (S.h_ap_gs_active)  get_n(S.h_ap_gs_active,  gs_act_v,   false);
+        if (S.h_ap_gs_pitch)   get_n(S.h_ap_gs_pitch,   gs_pitch_v, false);
+        S.ap_hdg_hold     = (ap_on_v > 0.5 && ap_hdg_v > 0.5);
+        S.ap_hdg_err_deg  = clamp(hdg_err_v, -180.0, 180.0);
+        S.ap_lat_active   = (lat_act_v > 0.5);
+        S.ap_lat_bank_deg = clamp(lat_bank_v, -25.0, 25.0);
+        S.ap_gs_active    = (gs_act_v > 0.5);
+        S.ap_gs_pitch_deg = clamp(gs_pitch_v, -10.0, 10.0);
     }
 }
 
@@ -358,10 +397,23 @@ void reset_common_state() {
     S.ap_att_hold       = false;
     S.ap_alt_hold       = false;
     S.ap_hdg_hold       = false;
+    S.ap_lat_active     = false;
+    S.ap_gs_active      = false;
     S.ap_override       = false;
     S.ap_hdg_err_deg    = 0.0;
+    S.ap_lat_bank_deg   = 0.0;
+    S.ap_gs_pitch_deg   = 0.0;
     S.ap_pitch_cmd_filt = 0.0;
     S.ap_roll_cmd_filt  = 0.0;
+    S.prop_reverse      = false;
+    S.eng_overheat_tmr  = 0.0;
+    S.eng_health        = 1.0;
+    S.eng_limit_warn    = false;
+    S.dmg_wing_l        = 1.0;
+    S.dmg_wing_r        = 1.0;
+    S.dmg_aileron       = 1.0;
+    S.dmg_elevator      = 1.0;
+    S.dmg_rudder        = 1.0;
     S.right_wheel_phase = 0.0;
     S.right_wheel_omega = 0.0;
     S.g_load            = 1.0;
@@ -447,28 +499,53 @@ void update_engine(double dt, double u_air) {
     S.prop_phase = std::fmod(S.prop_phase + (S.np_rpm / 60.0) * dt, 1.0);
     if (S.prop_phase < 0.0) S.prop_phase += 1.0;
 
+    // Engine thermal / torque limit monitoring (continuous >98.5% TQ / >845 C ITT)
+    if (S.engine_running && (S.torque_rel > 0.985 || S.itt_c > 845.0)) {
+        S.eng_overheat_tmr += dt;
+        S.eng_limit_warn = (S.eng_overheat_tmr > 30.0);
+        if (!S.immortal && S.eng_overheat_tmr > 180.0) {
+            S.eng_health = std::max(0.35, S.eng_health - 0.008 * dt);
+        }
+    } else {
+        S.eng_overheat_tmr = std::max(0.0, S.eng_overheat_tmr - 2.0 * dt);
+        S.eng_limit_warn   = (S.eng_health < 0.85);
+    }
+    if (S.eng_health < 0.15) {
+        S.engine_running  = false;
+        S.engine_starting = false;
+    }
+
     // Altitude density derating (PT6A-68C flat-rated to ~8,000 ft, service ceiling 35,000 ft ~ 100 fpm)
     double sigma = clamp(S.rho / RHO_SL, 0.10, 1.15);
     double pwr_alt_factor = (sigma > 0.78) ? 1.0 : std::pow(sigma / 0.78, 1.08);
-    double shaft_power = MAX_SHAFT_PWR * S.torque_rel * pwr_alt_factor;
+    double shaft_power = MAX_SHAFT_PWR * S.torque_rel * pwr_alt_factor * S.eng_health;
+
+    // Ground Beta / Reverse Pitch (auto-disengages if airborne)
+    const bool any_wow = (S.wow_nose || S.wow_left || S.wow_right);
+    if (!any_wow || !S.engine_running) S.prop_reverse = false;
 
     // Realistic turboprop thrust from shaft power + smooth momentum-theory low-speed induced velocity:
     // At V = 0: T_static_max ~ 16.2 kN (T/W ~ 0.42 at 3,900 kg — realistic Hartzell 5-blade
     // 1,600 shp takeoff acceleration, still far below 1.0 so never hovers like a drone!)
     // Above ~120 kt: converges smoothly to P * eta / V (319 KTAS clean @ 10,000 ft).
     double v_fwd = std::max(u_air, 0.0);
-    double eta_prop = 0.84 * (1.0 - 0.20 * smoothstep(155.0, 205.0, v_fwd));
-    double v_ind_low = 62.0 / (1.0 + (v_fwd / 35.0) * (v_fwd / 35.0));
-    double v_eff_for_power = v_fwd + v_ind_low;
-    double thrust_raw = (shaft_power * eta_prop) / v_eff_for_power;
+    if (S.prop_reverse) {
+        double rev_pwr = MAX_SHAFT_PWR * clamp(0.25 + 0.75 * S.throttle_cmd, 0.25, 1.0) * pwr_alt_factor * S.eng_health;
+        S.thrust_n = -0.45 * (rev_pwr * 0.84) / 62.0; // ~-3.5 kN idle beta to ~-7.3 kN full reverse
+    } else {
+        double eta_prop = 0.84 * (1.0 - 0.20 * smoothstep(155.0, 205.0, v_fwd));
+        double v_ind_low = 62.0 / (1.0 + (v_fwd / 35.0) * (v_fwd / 35.0));
+        double v_eff_for_power = v_fwd + v_ind_low;
+        double thrust_raw = (shaft_power * eta_prop) / v_eff_for_power;
 
-    // Slight ram/idle thrust + windmilling prop drag at high speed & idle
-    double prop_idle_drag = 0.0;
-    if (v_fwd > 25.0 && S.torque_rel < 0.08 && S.np_rpm > 500.0) {
-        double idle_factor = (0.08 - S.torque_rel) / 0.08;
-        prop_idle_drag = 0.5 * S.rho * v_fwd * v_fwd * 0.28 * idle_factor;
+        // Slight ram/idle thrust + windmilling prop drag at high speed & idle
+        double prop_idle_drag = 0.0;
+        if (v_fwd > 25.0 && S.torque_rel < 0.08 && S.np_rpm > 500.0) {
+            double idle_factor = (0.08 - S.torque_rel) / 0.08;
+            prop_idle_drag = 0.5 * S.rho * v_fwd * v_fwd * 0.28 * idle_factor;
+        }
+        S.thrust_n = thrust_raw - prop_idle_drag;
     }
-    S.thrust_n = thrust_raw - prop_idle_drag;
 
     // Momentum theory slipstream velocity increment (bounded & physically accurate)
     double t_pos = std::max(S.thrust_n, 0.0);
@@ -529,12 +606,14 @@ void update_controls(double dt) {
     S.trim_roll   = clamp(S.trim_roll   + S.key_trim_roll   * 0.18 * dt, -0.30, 0.30);
     S.trim_rudder = clamp(S.trim_rudder + S.key_trim_rudder * 0.18 * dt, -0.35, 0.35);
 
-    // Autopilot (smooth attitude, altitude, and ADHSI heading hold when engaged and not overridden)
+    // Autopilot (smooth attitude, altitude, HDG, NAV waypoint, and ILS APR/GS when engaged)
     double ap_pitch_target_cmd = 0.0;
     double ap_roll_target_cmd  = 0.0;
-    if ((S.ap_att_hold || S.ap_alt_hold || S.ap_hdg_hold) && !S.ap_override) {
+    if ((S.ap_att_hold || S.ap_alt_hold || S.ap_hdg_hold || S.ap_lat_active || S.ap_gs_active) && !S.ap_override) {
         double desired_pitch = S.ap_target_pitch;
-        if (S.ap_alt_hold) {
+        if (S.ap_gs_active) {
+            desired_pitch = S.ap_gs_pitch_deg * DEG2RAD;
+        } else if (S.ap_alt_hold) {
             double alt_err = S.ap_target_alt - S.altitude_asl;
             double desired_vy = clamp(alt_err * 0.14, -7.0, 7.0);
             double vy_err = desired_vy - S.vel_world.y;
@@ -546,8 +625,9 @@ void update_controls(double dt) {
         ap_pitch_target_cmd = clamp(pitch_err * 1.35 - S.omega_body.z * 1.15, -0.28, 0.28);
 
         double desired_roll = S.ap_target_roll;
-        if (S.ap_hdg_hold) {
-            // Track ADHSI selected heading bug: +/-1.2 deg bank per deg error, capped at +/-25 deg bank
+        if (S.ap_lat_active) {
+            desired_roll = S.ap_lat_bank_deg * DEG2RAD;
+        } else if (S.ap_hdg_hold) {
             desired_roll = clamp(S.ap_hdg_err_deg * 1.2, -25.0, 25.0) * DEG2RAD;
         }
         double roll_err = desired_roll - S.roll_rad;
@@ -742,10 +822,10 @@ void compute_aerodynamics(double dt) {
     const double q_limit_rud  = 1.0 - 0.45 * smoothstep(4500.0, 14500.0, q);
     const double q_limit_ail  = 1.0 - 0.25 * smoothstep(6000.0, 15000.0, q);
 
-    // Physical control surface deflections in RADIANS
-    const double delta_e = elev_tot   * MAX_ELEV_RAD * q_limit_elev;
-    const double delta_a = ail_tot    * MAX_AIL_RAD  * q_limit_ail;
-    const double delta_r = rudder_tot * MAX_RUD_RAD  * q_limit_rud;
+    // Physical control surface deflections in RADIANS (scaled by combat damage integrity)
+    const double delta_e = elev_tot   * MAX_ELEV_RAD * q_limit_elev * S.dmg_elevator;
+    const double delta_a = ail_tot    * MAX_AIL_RAD  * q_limit_ail  * S.dmg_aileron;
+    const double delta_r = rudder_tot * MAX_RUD_RAD  * q_limit_rud  * S.dmg_rudder;
 
     // --- PITCH MOMENT (Mz: positive = nose UP) ---
     // Static stability Cm_alpha < 0 (nose down when alpha > 0).
@@ -840,12 +920,19 @@ void compute_aerodynamics(double dt) {
     const double vne_warn  = smoothstep(340.0, 385.0, ias_kt);
     const double cfg_warn  = ((S.flaps_pos > 0.25 || S.gear_pos > 0.25) ? smoothstep(150.0, 175.0, ias_kt) : 0.0);
 
-    // Apply structural failure aerodynamic consequences
+    // Apply structural failure & combat wing damage aerodynamic consequences
     double fx_dmg = 0.0, fy_dmg = 0.0, mx_dmg = 0.0;
+    const double avg_wing_int = 0.5 * (S.dmg_wing_l + S.dmg_wing_r);
+    if (avg_wing_int < 0.99) {
+        fy_dmg -= (1.0 - avg_wing_int) * 0.45 * Fy_aero;
+        fx_dmg -= (1.0 - avg_wing_int) * q * WING_AREA * 0.05;
+        // Asymmetric wing damage rolls toward the more damaged wing (+Mx = right wing down)
+        mx_dmg += (S.dmg_wing_l - S.dmg_wing_r) * 18000.0 * clamp(q / 4000.0, 0.2, 2.0);
+    }
     if (S.wing_damaged) {
-        fy_dmg = -0.35 * Fy_aero;
-        fx_dmg = -q * WING_AREA * 0.08;
-        mx_dmg =  22000.0 * clamp(q / 4000.0, 0.2, 2.0); // severe asymmetric wing roll
+        fy_dmg -= 0.35 * Fy_aero;
+        fx_dmg -= q * WING_AREA * 0.08;
+        mx_dmg += 22000.0 * clamp(q / 4000.0, 0.2, 2.0); // severe asymmetric wing roll
     }
     if (S.flaps_jammed) {
         mx_dmg += 4500.0 * clamp(q / 3000.0, 0.2, 1.5);  // asymmetric flap jam roll
@@ -1094,6 +1181,14 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_command(int command, float value) {
             S.engine_starting = false;
             break;
 
+        // Propeller Reverse / Beta Toggle (Ground only)
+        case CMD_PROP_REVERSE: {
+            const bool wow = S.wow_nose || S.wow_left || S.wow_right;
+            if (wow && S.engine_running) S.prop_reverse = !S.prop_reverse;
+            else S.prop_reverse = false;
+            break;
+        }
+
         // Autopilot
         case CMD_AP_ATT_HOLD:
             S.ap_att_hold     = true;
@@ -1234,11 +1329,17 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_release() {
     S.h_stick_pitch  = nullptr;
     S.h_stick_roll   = nullptr;
     S.h_rudder_pedal = nullptr;
-    S.h_gear_target  = nullptr;
-    S.h_flaps_target = nullptr;
-    S.h_ap_on        = nullptr;
-    S.h_ap_hdg       = nullptr;
-    S.h_ap_hdg_err   = nullptr;
+    S.h_gear_target    = nullptr;
+    S.h_flaps_target   = nullptr;
+    S.h_eng_limit_warn = nullptr;
+    S.h_prop_reverse   = nullptr;
+    S.h_ap_on          = nullptr;
+    S.h_ap_hdg         = nullptr;
+    S.h_ap_hdg_err     = nullptr;
+    S.h_ap_lat_active  = nullptr;
+    S.h_ap_lat_bank    = nullptr;
+    S.h_ap_gs_active   = nullptr;
+    S.h_ap_gs_pitch    = nullptr;
 }
 
 EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
@@ -1253,7 +1354,7 @@ EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
         case ED_FM_ENGINE_1_CORE_THRUST:          return S.thrust_n;
         case ED_FM_ENGINE_1_CORE_RELATED_THRUST:  return S.torque_rel;
         case ED_FM_PROPELLER_1_RPM:               return S.np_rpm;
-        case ED_FM_PROPELLER_1_PITCH:             return (23.0 + 35.0 * S.torque_rel) * DEG2RAD; // radians for DCS 3ARG_PROC_BLUR
+        case ED_FM_PROPELLER_1_PITCH:             return (S.prop_reverse ? -15.0 : (23.0 + 35.0 * S.torque_rel)) * DEG2RAD; // radians for DCS 3ARG_PROC_BLUR
         case ED_FM_PROPELLER_1_INTEGRITY_FACTOR:  return 1.0;
         case ED_FM_ENGINE_1_TEMPERATURE:          return S.itt_c;
         case ED_FM_ENGINE_1_OIL_PRESSURE:         return S.engine_running ? 450000.0 : 0.0;
@@ -1389,7 +1490,35 @@ EXPORT_ED_FM_PHYSICS_IMP size_t ed_fm_debug_watch(int, char* buffer, size_t maxl
 
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_plugin_data_install_path(const char*) {}
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_planned_failure(const char*) {}
-EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_damage(int, double) {}
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_damage(int Element, double element_integrity_factor) {
+    if (S.immortal) return;
+    const double intf = clamp(element_integrity_factor, 0.0, 1.0);
+    switch (Element) {
+        case 11: case 12: // Engine
+            S.eng_health = std::min(S.eng_health, intf);
+            break;
+        case 23: case 29: case 35: // Left wing
+            S.dmg_wing_l = std::min(S.dmg_wing_l, intf);
+            break;
+        case 24: case 30: case 36: // Right wing
+            S.dmg_wing_r = std::min(S.dmg_wing_r, intf);
+            break;
+        case 25: case 26: // Ailerons
+            S.dmg_aileron = std::min(S.dmg_aileron, 0.35 + 0.65 * intf);
+            break;
+        case 31: case 32: case 37: case 38: // Flaps
+            if (intf < 0.5) S.flaps_jammed = true;
+            break;
+        case 39: case 40: case 53: case 54: case 55: // Fin / Rudder
+            S.dmg_rudder = std::min(S.dmg_rudder, 0.25 + 0.75 * intf);
+            break;
+        case 45: case 46: case 51: case 52: // Stabilizer / Elevator
+            S.dmg_elevator = std::min(S.dmg_elevator, 0.25 + 0.75 * intf);
+            break;
+        default:
+            break;
+    }
+}
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_repair() {
     S.wing_damaged     = false;
     S.flaps_jammed     = false;
@@ -1398,9 +1527,18 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_repair() {
     S.overspeed_timer  = 0.0;
     S.flap_overspd_tmr = 0.0;
     S.gear_overspd_tmr = 0.0;
+    S.eng_overheat_tmr = 0.0;
+    S.eng_health       = 1.0;
+    S.eng_limit_warn   = false;
+    S.dmg_wing_l       = 1.0;
+    S.dmg_wing_r       = 1.0;
+    S.dmg_aileron      = 1.0;
+    S.dmg_elevator     = 1.0;
+    S.dmg_rudder       = 1.0;
 }
 EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_need_to_be_repaired() {
-    return S.wing_damaged || S.flaps_jammed || S.gear_damaged;
+    return S.wing_damaged || S.flaps_jammed || S.gear_damaged
+        || S.eng_health < 0.95 || S.dmg_wing_l < 0.95 || S.dmg_wing_r < 0.95;
 }
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_immortal(bool value) { S.immortal = value; }
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_unlimited_fuel(bool value) { S.unlimited_fuel = value; }

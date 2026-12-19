@@ -26,6 +26,7 @@ local iCommandPlaneThrustCommon = 2004
 local ENGINE = {
     THROTTLE = get_param_handle("ENGINE_THROTTLE")
 }
+local EFM_ENG_LIMIT_WARN = get_param_handle("EFM_ENG_LIMIT_WARN")
 
 local ENGINE_STATE_IDS = {
     CUTOFF = 0,
@@ -39,6 +40,7 @@ local prev_throttle_pos = 0
 local throttle_clickable_ref
 
 local fire_warning = 0
+local eng_limit_warning = false
 
 function update()
     local throttle = sensor_data.getThrottleLeftPosition()
@@ -70,6 +72,15 @@ function update()
     elseif not is_engine_on_fire() then
         set_warning(WARNING_ID.FIRE, 0)
         fire_warning = 0
+    end
+
+    local efm_lim = (EFM_ENG_LIMIT_WARN:get() >= 0.5)
+    if efm_lim and not eng_limit_warning then
+        set_warning(WARNING_ID.ENG_LMTS, 1)
+        eng_limit_warning = true
+    elseif (not efm_lim) and eng_limit_warning then
+        set_warning(WARNING_ID.ENG_LMTS, 0)
+        eng_limit_warning = false
     end
 end
 
