@@ -91,7 +91,7 @@
   2. **Botão `SALVO` (canto inferior esquerdo):** melhorar nitidez e contraste das faixas amarelo/preto e da legenda `SALVO`.
   3. **Mostrador VSI (ao lado do ASI, abaixo do BFI):** melhorar contraste/legibilidade diurna das marcações brancas.
   4. **Barras/molduras laterais do glare shield e arco do canopy:** harmonizar o PBR fosco antirreflexo (`FS 37038` / `FS 36231`) com o painel frontal.
-- **Status:** `PENDENTE (Issue #6)`
+- **Status:** `IMPLEMENTADO — AGUARDANDO TESTE NO DCS (Issue #6)`
 
 ---
 
@@ -307,3 +307,16 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   3. **HUD Heading Box & Scale Clipping (#21, #11):** Lowered `HUD_Hdg_origin` from `{0, 95}` to `{0, 78}` (heading box center moves from `+66 mrad` right on the top glass cut line down to `+52.4 mrad`, ~9 mrad clean margin below the top edge), lowered `HUD_HdgScale_origin` from `{0, 97}` to `{0, 72}`, and shortened `HUD_HeadingScaleIndex` from `10` to `7`. All conformal symbols (FPM, pitch ladder, CCIP/CCRP, target designators) remain 1:1 untouched.
   4. **Daylight 3D Headlamp & Nav Bulb Visibility (#10):** Diagnosed why Landing (`arg 51`) and Taxi (`arg 208`) bulbs stayed dark while Strobe (`arg 83`) glowed: their UV region on `a29b_01.dds` is mid-grey (`RGB ~142`, linear `0.27`), and Landing sits behind `a29b_glass`, so `selfIlluminationValue = 20–25` stayed below DCS 2.9 daylight HDR luminance. Patched 5 `selfIlluminationValue` peak floats in-place in `Shapes/a-29b.EDM` (exact same file size `5,549,673` bytes): Landing `25 -> 180`, Taxi `20 -> 160`, Search `25 -> 160`, Nav Green `12 -> 45`, Nav Red `12 -> 40`. Validated in `ModelViewer2.exe` (10s clean, 0 errors).
 - **Status:** Verified in DCS 2.9: **#11, #16, #17, #21 closed**. For **#10**, close-up screenshots confirmed the Landing bulb turns on at `180.0` but still lacked daytime HDR bloom (Nav and Strobe were also dim). Applied a second in-place HDR boost to `Shapes/a-29b.EDM` (exact same size `5,549,673` bytes): Landing/Taxi/Search `-> 1200.0`, Strobe `25 -> 600.0`, Nav Green/Red `-> 250.0`. Validated in `ModelViewer2.exe` (8s, 0 errors); awaiting DCS verification.
+
+---
+
+### Execution — Front Panel FS 36231 Paint, Glareshield PBR & High-Contrast VSI Dial (Issue #6)
+- **Date:** 2026-12-19
+- **Files modified:**
+  - `Cockpit/Textures/A29_frontal_panel.png` & `Cockpit/Textures/A29_frontal_panel_RoughMet.png`
+  - `Cockpit/Textures/A29_instruments.png` & `Cockpit/Textures/A29_instruments_RoughMet.png`
+- **Changes (1st-version FAB A-29B `FAB-5906` / `FAB-5935` faithful):**
+  1. Replaced the washed-out pale grey front panel paint with authentic **FAB `FS 36231` Dark Gull Gray (`#6F7A86`)**, preserving baked AO gradients and the `FAB-5935` plaque, adding subtle multi-scale aeronautical stipple grain and semi-matte PBR `RoughMet` (`Roughness ~0.66`, `Metallic ~0.12`).
+  2. Harmonized the dark glareshield to satin anti-glare graphite (`#2B2E32`, `Roughness ~0.64`, `Metallic ~0.08`).
+  3. Upgraded the **VSI dial** (`A29_instruments.png`, center `2243, 1600`) to deep anti-glare matte black (`#141618`, `RoughMet` `Roughness ~0.83`, `Metallic 0.0`) with sharpened, high-contrast crisp white tick marks and digits (`#F4F7FA`) for clear daytime legibility.
+- **Status:** Committed and pushed; awaiting in-sim DCS 2.9 verification.
