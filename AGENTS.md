@@ -7,10 +7,11 @@
 > - [`COCKPIT_3D_TEXTURES.md`](./COCKPIT_3D_TEXTURES.md) — tudo sobre o 3D (`Cockpit_A-29B.EDM`) e melhorias de texturas/PBR do cockpit.
 
 ## Regras de Documentação Contínua (Local + GitHub)
-1. **Tudo o que for descoberto, testado, alterado ou revertido DEVE ser registrado** em `FM_INVESTIGATION.md` (para Flight Model) ou `COCKPIT_3D_TEXTURES.md` (para 3D e texturas).
-2. **SEMPRE documentar tudo no GitHub:** toda correção, descoberta ou ajuste relevante deve ser commitada/enviada para `origin` (`peniku/a-29b-BR`) e registrada como comentário (ou fechamento) na respectiva GitHub Issue (`gh issue comment` / `gh issue close`).
-3. Nunca assuma que a `bin/avSimplest.dll` tem código-fonte disponível aqui — o projeto original foi abandonado pelo autor e só existem os binários compilados e os arquivos Lua.
-4. Registre sempre:
+1. **Idioma no GitHub (OBRIGATÓRIO — English Only):** A partir de agora, **TODAS as GitHub Issues, comentários em issues, Pull Requests, Release Notes e mensagens de commit enviados ao GitHub DEVEM ser escritos em inglês (English)**! (A conversa no chat com o usuário continua em português, salvo pedido em contrário.)
+2. **Tudo o que for descoberto, testado, alterado ou revertido DEVE ser registrado** em `FM_INVESTIGATION.md` (para Flight Model) ou `COCKPIT_3D_TEXTURES.md` (para 3D e texturas).
+3. **SEMPRE documentar tudo no GitHub:** toda correção, descoberta ou ajuste relevante deve ser commitada/enviada para `origin` (`peniku/a-29b-BR`) e registrada como comentário (ou fechamento) na respectiva GitHub Issue (`gh issue comment` / `gh issue close`), **sempre em inglês**.
+4. Nunca assuma que a `bin/avSimplest.dll` tem código-fonte disponível aqui — o projeto original foi abandonado pelo autor e só existem os binários compilados e os arquivos Lua.
+5. Registre sempre:
    - O objetivo do teste/mudança.
    - Quais arquivos e linhas foram alterados.
    - O resultado observado pelo usuário no DCS World.
