@@ -260,7 +260,7 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Finding:** the white and red gear pins looked like spikes only in the Blender preview, because `world.py` was missing `R(q2)^T` after the scale. The in-game model was always right.
 - **Validation:** normals, degenerate triangles and parents checked; loads in `ModelViewer2.exe`; HUD simulated offline with no Lua errors, from -122/+114 to -90/+91 mrad. FPS was not measured.
 - **Pending:** throttle (waiting for a reference photo).
-- **Pending (reported by the user in DCS, 2026-12-19):** the `PROP` switch (ICE PROT panel) still looks like the old flat grey plastic. It has the new shape, but it stayed in mesh 46 (`chrome_material`, no texture, stride 7; nodes `Base032` and `Chave 2 Posições019`), while the other 38 switches use the textured `a29b_02` material in mesh 44. Do not list its nodes in both meshes.
+- **Resolved in `v0.8.6` (commit `880095c`, confirmed by the user in DCS, Issue #20). Original report, 2026-12-19:** the `PROP` switch (ICE PROT panel) still looks like the old flat grey plastic. It has the new shape, but it stayed in mesh 46 (`chrome_material`, no texture, stride 7; nodes `Base032` and `Chave 2 Posições019`), while the other 38 switches use the textured `a29b_02` material in mesh 44. Do not list its nodes in both meshes.
 - **Pending (reported by the user in DCS, 2026-12-19, Issue #21):** the HUD symbology is not centered in the glass (about 4 mrad to the right and too high) and the heading box is cut in half at the top. Its center is at +66 mrad in `HUD_GRID.lua`; it needs to go down at least 6 mrad. Check the default view first, and keep conformal symbols untouched.
 
 ### Execution — `Spawn Objects` freeze during the v4 tests (Issue #15)
