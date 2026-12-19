@@ -1,6 +1,7 @@
-# A-29B Super Tucano (DCS World) — Release `v0.8.1-efm`
+# A-29B Super Tucano — Versão do Pipo (DCS World) — Release `v0.8.1-efm`
 
-> **Versão de testes comunitária — Novo Flight Model 6-DOF Independente (`A29B_EFM.dll`)**
+> **Versão do Pipo — Novo Flight Model 6-DOF Independente (`A29B_EFM.dll`)**
+> *Baseado no projeto comunitário original iniciado por **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).*
 
 ---
 

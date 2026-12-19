@@ -1,4 +1,10 @@
-# DCS World A-29B Super Tucano
+# DCS World A-29B Super Tucano — Versão do Pipo
+
+> **Esta é a _Versão do Pipo_ do A-29B Super Tucano para DCS World** — um fork comunitário focado em evoluir e corrigir o módulo com um novo **External Flight Model (EFM) 6-DOF open-source (`A29B_EFM.dll`)**, correções de sistemas de cockpit, iluminação, estabilidade no DCS 2.9 MT e melhorias de 3D/texturas.
+>
+> **Créditos ao projeto original:** este projeto é baseado no trabalho pioneiro de **Luiz Renault** e colaboradores no repositório original [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community), que iniciou e disponibilizou este módulo gratuito e open-source para toda a comunidade DCS World.
+>
+> **Identificação:** ao compartilhar, testar ou referenciar este pacote de modificações, identifique-o como **A-29B Super Tucano — Versão do Pipo**.
 
 This is a free open source EFM A-29B independent module for DCS World. By independent it is meant that it does not require any other modules to work.
 

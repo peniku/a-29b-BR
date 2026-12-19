@@ -1,4 +1,6 @@
-# A-29B Super Tucano (DCS) — Plano de Melhorias 3D e Texturas do Cockpit
+# A-29B Super Tucano — Versão do Pipo (DCS) — Plano de Melhorias 3D e Texturas do Cockpit
+
+> **Projeto:** **A-29B Super Tucano — Versão do Pipo** (`peniku/a-29b-BR`), fork evolutivo baseado no projeto original iniciado por **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).
 
 > [!IMPORTANT]
 > **LEITURA OBRIGATÓRIA PARA QUALQUER IA QUE MEXER EM 3D OU TEXTURAS NESTE PROJETO:**
