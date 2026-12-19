@@ -52,6 +52,14 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 
 # Changelog
 
+## Version 0.8.7 (by Pipo) - 19 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v0.8.7.md`](./RELEASE_NOTES_v0.8.7.md).
+
+### Added
+- New 3D stick grip with button colours matched to the real cockpit. Grip model by an anonymous contributor, used with permission.
+- Pedal linkage behind the pedals, visible through real openings.
+
 ## Version 0.8.6 (by Pipo) - 19 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v0.8.6.md`](./RELEASE_NOTES_v0.8.6.md).
@@ -636,6 +644,7 @@ Full notes in [`RELEASE_NOTES_v0.8.3.md`](./RELEASE_NOTES_v0.8.3.md).
 - Throttle and Stick are inconsistent with the real ones;
 
 ### Contributors
+- Stick grip 3D model (v0.8.7): anonymous contributor, used with permission.
 - Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel_chw, EDAV, Urbi, Nosajthedevil, and many others.
 
 
