@@ -1,5 +1,6 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
+dofile(LockOn_Options.script_path.."Systems/avionics_api.lua")
 
 startup_print("autopilot: load")
 
@@ -39,6 +40,8 @@ local AP_NAV = get_param_handle("AP_NAV")
 local AP_APR = get_param_handle("AP_APR")
 local AP_GS = get_param_handle("AP_GS")
 local AP_ON = get_param_handle("AP_ON")
+local AP_HDG_ERR = get_param_handle("AP_HDG_ERR")
+local ADHSI_HDG_SEL = get_param_handle("ADHSI_HDG_SEL")
 
 
 function update()
@@ -49,6 +52,12 @@ function update()
     AP_APR:set(ap_apr and 1 or 0)
     AP_GS:set(ap_gs and 1 or 0)
     AP_ON:set(ap_on and 1 or 0)
+
+    -- Publish shortest-turn signed heading error (-180..+180 deg, + = turn right) for EFM HDG Hold
+    local cur_hdg = get_avionics_hdg()
+    local sel_hdg = ADHSI_HDG_SEL:get()
+    local err = (sel_hdg - cur_hdg + 540.0) % 360.0 - 180.0
+    AP_HDG_ERR:set(err)
 end
 
 local iCommandPlaneStabTangBank = 386
@@ -143,8 +152,8 @@ function SetCommand(command,value)
     end
 
     if ap_on then
-        if ap_rp then dispatch_action(nil, iCommandPlaneStabTangBank)
-        elseif ap_alt then dispatch_action(nil, iCommandPlaneStabHbar)
+        if ap_alt then dispatch_action(nil, iCommandPlaneStabHbar)
+        elseif ap_rp or ap_hdg then dispatch_action(nil, iCommandPlaneStabTangBank)
         else dispatch_action(nil, iCommandPlaneStabCancel)
         end
     else

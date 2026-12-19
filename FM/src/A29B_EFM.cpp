@@ -248,13 +248,29 @@ struct A29BState {
     double itt_c            = 460.0; // T5 before turbine (C)
     double slipstream_mps   = 0.0;
 
-    // Autopilot (simple attitude/altitude hold)
+    // Autopilot (attitude, altitude, and ADHSI heading hold)
     bool   ap_att_hold      = false;
     bool   ap_alt_hold      = false;
+    bool   ap_hdg_hold      = false;
     bool   ap_override      = false;
     double ap_target_pitch  = 0.0;
     double ap_target_roll   = 0.0;
-    double ap_target_alt    = 0.0;
+    double ap_target_alt     = 0.0;
+    double ap_hdg_err_deg    = 0.0; // signed shortest-turn error (+ = right, - = left)
+    double ap_pitch_cmd_filt = 0.0; // rate-limited smooth AP pitch command
+    double ap_roll_cmd_filt  = 0.0; // rate-limited smooth AP roll command
+
+    // Right wheel rotation animation (arg 103) & structural limits
+    double right_wheel_phase = 0.0;
+    double right_wheel_omega = 0.0;
+    double g_load            = 1.0;
+    double over_g_timer      = 0.0;
+    double overspeed_timer   = 0.0;
+    double flap_overspd_tmr  = 0.0;
+    double gear_overspd_tmr  = 0.0;
+    bool   wing_damaged      = false;
+    bool   flaps_jammed      = false;
+    bool   gear_damaged      = false;
 
     // Shake & diagnostics
     double shake_amp        = 0.0;
@@ -273,6 +289,9 @@ struct A29BState {
     void*  h_rudder_pedal   = nullptr;
     void*  h_gear_target    = nullptr;
     void*  h_flaps_target   = nullptr;
+    void*  h_ap_on          = nullptr;
+    void*  h_ap_hdg         = nullptr;
+    void*  h_ap_hdg_err     = nullptr;
 };
 
 A29BState S;
@@ -292,22 +311,36 @@ void init_cockpit_params_if_needed() {
         S.h_rudder_pedal = get_h("EFM_RUDDER_PEDAL");
         S.h_gear_target  = get_h("EFM_GEAR_TARGET");
         S.h_flaps_target = get_h("EFM_FLAPS_TARGET");
+        S.h_ap_on        = get_h("AP_ON");
+        S.h_ap_hdg       = get_h("AP_HDG");
+        S.h_ap_hdg_err   = get_h("AP_HDG_ERR");
         S.param_api_init = true;
     }
 }
 
-void publish_cockpit_params() {
+void sync_cockpit_params() {
     init_cockpit_params_if_needed();
-    if (!S.param_api_init || !S.param_api.pfn_ed_cockpit_update_parameter_with_number) return;
-    auto set_n = S.param_api.pfn_ed_cockpit_update_parameter_with_number;
-    if (S.h_efm_ready)    set_n(S.h_efm_ready,    1.0);
-    if (S.h_left_brake)   set_n(S.h_left_brake,   S.brake_left_eff * 2.0 - 1.0);
-    if (S.h_right_brake)  set_n(S.h_right_brake,  S.brake_right_eff * 2.0 - 1.0);
-    if (S.h_stick_pitch)  set_n(S.h_stick_pitch,  S.pitch_input);
-    if (S.h_stick_roll)   set_n(S.h_stick_roll,   S.roll_input);
-    if (S.h_rudder_pedal) set_n(S.h_rudder_pedal, S.rudder_input);
-    if (S.h_gear_target)  set_n(S.h_gear_target,  S.gear_target);
-    if (S.h_flaps_target) set_n(S.h_flaps_target, S.flaps_target);
+    if (!S.param_api_init) return;
+    if (S.param_api.pfn_ed_cockpit_update_parameter_with_number) {
+        auto set_n = S.param_api.pfn_ed_cockpit_update_parameter_with_number;
+        if (S.h_efm_ready)    set_n(S.h_efm_ready,    1.0);
+        if (S.h_left_brake)   set_n(S.h_left_brake,   S.brake_left_eff * 2.0 - 1.0);
+        if (S.h_right_brake)  set_n(S.h_right_brake,  S.brake_right_eff * 2.0 - 1.0);
+        if (S.h_stick_pitch)  set_n(S.h_stick_pitch,  S.pitch_input);
+        if (S.h_stick_roll)   set_n(S.h_stick_roll,   S.roll_input);
+        if (S.h_rudder_pedal) set_n(S.h_rudder_pedal, S.rudder_input);
+        if (S.h_gear_target)  set_n(S.h_gear_target,  S.gear_target);
+        if (S.h_flaps_target) set_n(S.h_flaps_target, S.flaps_target);
+    }
+    if (S.param_api.pfn_ed_cockpit_parameter_value_to_number) {
+        auto get_n = S.param_api.pfn_ed_cockpit_parameter_value_to_number;
+        double ap_on_v = 0.0, ap_hdg_v = 0.0, hdg_err_v = 0.0;
+        if (S.h_ap_on)      get_n(S.h_ap_on,      ap_on_v,   false);
+        if (S.h_ap_hdg)     get_n(S.h_ap_hdg,     ap_hdg_v,  false);
+        if (S.h_ap_hdg_err) get_n(S.h_ap_hdg_err, hdg_err_v, false);
+        S.ap_hdg_hold    = (ap_on_v > 0.5 && ap_hdg_v > 0.5);
+        S.ap_hdg_err_deg = clamp(hdg_err_v, -180.0, 180.0);
+    }
 }
 
 void reset_common_state() {
@@ -322,10 +355,24 @@ void reset_common_state() {
     S.key_trim_roll    = 0;
     S.key_trim_rudder  = 0;
     S.brake_key        = false;
-    S.ap_att_hold      = false;
-    S.ap_alt_hold      = false;
-    S.ap_override      = false;
-    S.shake_amp        = 0.0;
+    S.ap_att_hold       = false;
+    S.ap_alt_hold       = false;
+    S.ap_hdg_hold       = false;
+    S.ap_override       = false;
+    S.ap_hdg_err_deg    = 0.0;
+    S.ap_pitch_cmd_filt = 0.0;
+    S.ap_roll_cmd_filt  = 0.0;
+    S.right_wheel_phase = 0.0;
+    S.right_wheel_omega = 0.0;
+    S.g_load            = 1.0;
+    S.over_g_timer      = 0.0;
+    S.overspeed_timer   = 0.0;
+    S.flap_overspd_tmr  = 0.0;
+    S.gear_overspd_tmr  = 0.0;
+    S.wing_damaged      = false;
+    S.flaps_jammed      = false;
+    S.gear_damaged      = false;
+    S.shake_amp         = 0.0;
     S.prev_alpha_rad   = 0.0;
     S.prev_beta_rad    = 0.0;
     S.alpha_dot        = 0.0;
@@ -482,23 +529,35 @@ void update_controls(double dt) {
     S.trim_roll   = clamp(S.trim_roll   + S.key_trim_roll   * 0.18 * dt, -0.30, 0.30);
     S.trim_rudder = clamp(S.trim_rudder + S.key_trim_rudder * 0.18 * dt, -0.35, 0.35);
 
-    // Simple Autopilot (when engaged and not overridden)
-    double ap_pitch_cmd = 0.0;
-    double ap_roll_cmd  = 0.0;
-    if ((S.ap_att_hold || S.ap_alt_hold) && !S.ap_override) {
+    // Autopilot (smooth attitude, altitude, and ADHSI heading hold when engaged and not overridden)
+    double ap_pitch_target_cmd = 0.0;
+    double ap_roll_target_cmd  = 0.0;
+    if ((S.ap_att_hold || S.ap_alt_hold || S.ap_hdg_hold) && !S.ap_override) {
         double desired_pitch = S.ap_target_pitch;
         if (S.ap_alt_hold) {
             double alt_err = S.ap_target_alt - S.altitude_asl;
-            double desired_vy = clamp(alt_err * 0.20, -10.0, 10.0);
+            double desired_vy = clamp(alt_err * 0.14, -7.0, 7.0);
             double vy_err = desired_vy - S.vel_world.y;
-            desired_pitch = clamp(vy_err * 0.04, -15.0 * DEG2RAD, 15.0 * DEG2RAD);
+            desired_pitch = clamp(vy_err * 0.028, -10.0 * DEG2RAD, 10.0 * DEG2RAD);
         }
-        double pitch_err = desired_pitch - S.pitch_rad;
-        ap_pitch_cmd = clamp(pitch_err * 2.2 - S.omega_body.z * 0.8, -0.45, 0.45);
+        // Subtle pitch compensation during banked turns so nose doesn't sag
+        double bank_comp = 0.045 * (1.0 - std::cos(clamp(S.roll_rad, -45.0 * DEG2RAD, 45.0 * DEG2RAD)));
+        double pitch_err = (desired_pitch + bank_comp) - S.pitch_rad;
+        ap_pitch_target_cmd = clamp(pitch_err * 1.35 - S.omega_body.z * 1.15, -0.28, 0.28);
 
-        double roll_err = S.ap_target_roll - S.roll_rad;
-        ap_roll_cmd = clamp(roll_err * 1.4 - S.omega_body.x * 0.4, -0.45, 0.45);
+        double desired_roll = S.ap_target_roll;
+        if (S.ap_hdg_hold) {
+            // Track ADHSI selected heading bug: +/-1.2 deg bank per deg error, capped at +/-25 deg bank
+            desired_roll = clamp(S.ap_hdg_err_deg * 1.2, -25.0, 25.0) * DEG2RAD;
+        }
+        double roll_err = desired_roll - S.roll_rad;
+        ap_roll_target_cmd = clamp(roll_err * 1.05 - S.omega_body.x * 0.55, -0.28, 0.28);
     }
+    // Rate-limit AP servo authority so engaging ALT / HDG / RP is always silky-smooth (no abrupt pitch jerk)
+    S.ap_pitch_cmd_filt = move_toward(S.ap_pitch_cmd_filt, ap_pitch_target_cmd, 0.45 * dt);
+    S.ap_roll_cmd_filt  = move_toward(S.ap_roll_cmd_filt,  ap_roll_target_cmd,  0.65 * dt);
+    const double ap_pitch_cmd = S.ap_pitch_cmd_filt;
+    const double ap_roll_cmd  = S.ap_roll_cmd_filt;
 
     // Rate-limited mechanical control actuators (A-4E-C style: prevents harsh instant spikes)
     // Full throw (-1 to +1 = 2.0 units): ~0.35s pitch, ~0.28s roll, ~0.35s yaw
@@ -510,9 +569,9 @@ void update_controls(double dt) {
     S.roll_input   = move_toward(S.roll_input,   cmd_roll,   7.0 * dt);
     S.rudder_input = move_toward(S.rudder_input, cmd_rudder, 5.5 * dt);
 
-    // Gear, Flaps, Airbrake smooth transit
-    S.gear_pos     = move_toward(S.gear_pos,     S.gear_target,     dt / 4.5);
-    S.flaps_pos    = move_toward(S.flaps_pos,    S.flaps_target,    dt / 3.5);
+    // Gear, Flaps, Airbrake smooth transit (respecting overspeed jam damage)
+    if (!S.gear_damaged)  S.gear_pos  = move_toward(S.gear_pos,  S.gear_target,  dt / 4.5);
+    if (!S.flaps_jammed)  S.flaps_pos = move_toward(S.flaps_pos, S.flaps_target, dt / 3.5);
     S.airbrake_pos = move_toward(S.airbrake_pos, S.airbrake_target, dt / 2.0);
 
     // Wheel brakes (differential + common + key + parking brake)
@@ -521,14 +580,24 @@ void update_controls(double dt) {
     S.brake_left_eff  = clamp(std::max(common_brk, S.brake_left_axis),  0.0, 1.0);
     S.brake_right_eff = clamp(std::max(common_brk, S.brake_right_axis), 0.0, 1.0);
 
+    // Right main wheel rotation animation (arg 103 in Shapes/a-29b.EDM, radius = 0.563 m)
+    constexpr double MAIN_WHEEL_CIRC = 2.0 * PI * 0.563;
+    if (S.wow_right && S.gear_pos > 0.85) {
+        S.right_wheel_omega = S.vel_body.x / MAIN_WHEEL_CIRC; // rev/s
+    } else {
+        S.right_wheel_omega = move_toward(S.right_wheel_omega, 0.0, 0.6 * dt);
+    }
+    S.right_wheel_phase = std::fmod(S.right_wheel_phase + S.right_wheel_omega * dt, 1.0);
+    if (S.right_wheel_phase < 0.0) S.right_wheel_phase += 1.0;
+
     // Nose wheel steering: +/-20 deg at taxi speeds, smoothly reduced above 35 kt
     double ground_speed = std::hypot(S.vel_body.x, S.vel_body.z);
     double nws_gain = 1.0 - 0.72 * smoothstep(15.0, 45.0, ground_speed);
     // In DCS suspension, positive wheel yaw turns wheel LEFT; right rudder (>0) turns RIGHT (<0)
     S.nws_angle_rad = -S.rudder_input * (20.0 * DEG2RAD) * nws_gain;
 
-    // Update cockpit animation and lever-sync parameters
-    publish_cockpit_params();
+    // Sync cockpit animation, lever-sync, and AP HDG parameters
+    sync_cockpit_params();
 }
 
 void compute_aerodynamics(double dt) {
@@ -736,16 +805,74 @@ void compute_aerodynamics(double dt) {
               + p_factor_my + slipstream_my
               - 1800.0 * S.omega_body.y;
 
-    // Stall buffet / cockpit head shake
+    // -------------------------------------------------------------------------
+    // 3. Structural Limits (Real A-29B: +7.0/-3.5 G clean, +5.5/-2.5 G loaded,
+    //    Vne ~350 KCAS, Vfe/Vlo ~150 KCAS) — progressive warning buffet then failure
+    // -------------------------------------------------------------------------
+    const double ias_kt = S.ias_mps * MPS2KT;
+    S.g_load = Fy_aero / std::max(S.mass * 9.81, 1000.0);
+    const double g_lim_pos   = (stores_mass > 300.0) ? 5.5 : 7.0;
+    const double g_lim_neg   = (stores_mass > 300.0) ? -2.5 : -3.5;
+    const double g_break_pos = g_lim_pos * 1.35; // +9.45 G clean / +7.43 G loaded
+    const double g_break_neg = g_lim_neg * 1.35; // -4.73 G clean / -3.38 G loaded
+
+    const bool over_g = (S.g_load > g_break_pos || S.g_load < g_break_neg);
+    S.over_g_timer = over_g ? (S.over_g_timer + dt) : std::max(0.0, S.over_g_timer - 2.0 * dt);
+
+    const bool over_vne = (ias_kt > 385.0);
+    S.overspeed_timer = over_vne ? (S.overspeed_timer + dt) : std::max(0.0, S.overspeed_timer - dt);
+
+    const bool over_vfe = (S.flaps_pos > 0.25 && ias_kt > 175.0);
+    S.flap_overspd_tmr = over_vfe ? (S.flap_overspd_tmr + dt) : std::max(0.0, S.flap_overspd_tmr - dt);
+
+    const bool over_vlo = (S.gear_pos > 0.25 && ias_kt > 175.0);
+    S.gear_overspd_tmr = over_vlo ? (S.gear_overspd_tmr + dt) : std::max(0.0, S.gear_overspd_tmr - dt);
+
+    if (!S.immortal) {
+        if (S.over_g_timer > 0.35 || S.overspeed_timer > 1.5) S.wing_damaged = true;
+        if (S.flap_overspd_tmr > 1.5)                         S.flaps_jammed = true;
+        if (S.gear_overspd_tmr > 2.0)                         S.gear_damaged = true;
+    }
+
+    // Progressive warning buffet before structural failure
+    const double g_warn    = smoothstep(g_lim_pos, g_break_pos, S.g_load)
+                           + smoothstep(-g_lim_neg, -g_break_neg, -S.g_load);
+    const double vne_warn  = smoothstep(340.0, 385.0, ias_kt);
+    const double cfg_warn  = ((S.flaps_pos > 0.25 || S.gear_pos > 0.25) ? smoothstep(150.0, 175.0, ias_kt) : 0.0);
+
+    // Apply structural failure aerodynamic consequences
+    double fx_dmg = 0.0, fy_dmg = 0.0, mx_dmg = 0.0;
+    if (S.wing_damaged) {
+        fy_dmg = -0.35 * Fy_aero;
+        fx_dmg = -q * WING_AREA * 0.08;
+        mx_dmg =  22000.0 * clamp(q / 4000.0, 0.2, 2.0); // severe asymmetric wing roll
+    }
+    if (S.flaps_jammed) {
+        mx_dmg += 4500.0 * clamp(q / 3000.0, 0.2, 1.5);  // asymmetric flap jam roll
+    }
+    if (S.gear_damaged) {
+        fx_dmg -= q * WING_AREA * 0.03;                  // damaged gear doors extra drag
+    }
+
+    // Stall, over-G, overspeed, and damage buffet / cockpit head shake
     const double buffet = stall_blend * clamp(q / 3500.0, 0.0, 1.0);
-    S.shake_amp = clamp(0.012 * S.torque_rel + 0.14 * buffet + 0.03 * S.airbrake_pos * clamp(q / 8000.0, 0.0, 1.0), 0.0, 0.35);
+    S.shake_amp = clamp(
+        0.012 * S.torque_rel
+        + 0.14 * buffet
+        + 0.03 * S.airbrake_pos * clamp(q / 8000.0, 0.0, 1.0)
+        + 0.16 * g_warn
+        + 0.20 * vne_warn
+        + 0.10 * cfg_warn
+        + (S.wing_damaged ? 0.22 : 0.0),
+        0.0, 0.45
+    );
 
     // Total body forces & moments (Thrust along +X)
-    S.force_body.x  = Fx_aero + S.thrust_n;
-    S.force_body.y  = Fy_aero;
+    S.force_body.x  = Fx_aero + S.thrust_n + fx_dmg;
+    S.force_body.y  = Fy_aero + fy_dmg;
     S.force_body.z  = Fz_aero;
 
-    S.moment_body.x = Mx;
+    S.moment_body.x = Mx + mx_dmg;
     S.moment_body.y = My;
     S.moment_body.z = Mz;
 }
@@ -1053,6 +1180,10 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args_v2(float* array, size_t size) 
         array[16] =  elev; // left elevator
         array[17] = -rud;  // rudder
     }
+    // Right main wheel rotation (arg 103 in Shapes/a-29b.EDM)
+    if (size > 103) {
+        array[103] = static_cast<float>(S.right_wheel_phase);
+    }
     // Propeller rotation
     if (size > 407) {
         array[407] = static_cast<float>(S.prop_phase);
@@ -1076,6 +1207,9 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args(EdDrawArgument* array, size_t 
         array[15].f = static_cast<float>(S.pitch_input);
         array[16].f = static_cast<float>(S.pitch_input);
         array[17].f = static_cast<float>(-S.rudder_input);
+    }
+    if (size > 103) {
+        array[103].f = static_cast<float>(S.right_wheel_phase);
     }
     if (size > 407) {
         array[407].f = static_cast<float>(S.prop_phase);
@@ -1102,6 +1236,9 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_release() {
     S.h_rudder_pedal = nullptr;
     S.h_gear_target  = nullptr;
     S.h_flaps_target = nullptr;
+    S.h_ap_on        = nullptr;
+    S.h_ap_hdg       = nullptr;
+    S.h_ap_hdg_err   = nullptr;
 }
 
 EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
@@ -1253,8 +1390,18 @@ EXPORT_ED_FM_PHYSICS_IMP size_t ed_fm_debug_watch(int, char* buffer, size_t maxl
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_plugin_data_install_path(const char*) {}
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_planned_failure(const char*) {}
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_damage(int, double) {}
-EXPORT_ED_FM_PHYSICS_IMP void ed_fm_repair() {}
-EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_need_to_be_repaired() { return false; }
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_repair() {
+    S.wing_damaged     = false;
+    S.flaps_jammed     = false;
+    S.gear_damaged     = false;
+    S.over_g_timer     = 0.0;
+    S.overspeed_timer  = 0.0;
+    S.flap_overspd_tmr = 0.0;
+    S.gear_overspd_tmr = 0.0;
+}
+EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_need_to_be_repaired() {
+    return S.wing_damaged || S.flaps_jammed || S.gear_damaged;
+}
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_immortal(bool value) { S.immortal = value; }
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_unlimited_fuel(bool value) { S.unlimited_fuel = value; }
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_easy_flight(bool value) { S.easy_flight = value; }

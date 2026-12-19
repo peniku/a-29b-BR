@@ -242,5 +242,34 @@ int main() {
     ok &= check((fx_clean - fx_loaded) > 2000.0 && my_to > 300.0,
                 "External stores add realistic drag (>2 kN @ 150 m/s) and takeoff power creates left-yaw slipstream (+My)");
 
+    // -------------------------------------------------------------------------
+    // TEST 8: Right Main Wheel Spin (arg 103) & Structural Limits / Repair
+    // -------------------------------------------------------------------------
+    ed_fm_hot_start();
+    ed_fm_suspension_info susp_gnd = {};
+    susp_gnd.struct_compression = 0.08;
+    ed_fm_suspension_feedback(2, &susp_gnd); // right main WOW
+    ed_fm_set_current_state(0,0,0, 10.0,0,0, 0,10,0, 0,0,0, 0,0,0, 0,0,0,1);
+    ed_fm_set_current_state_body_axis(0,0,0, 10.0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
+    for (int i = 0; i < 30; ++i) ed_fm_simulate(dt); // 0.18s at 10 m/s -> ~0.51 rev
+    float draw_args[410] = {0};
+    ed_fm_set_draw_args_v2(draw_args, 410);
+    float rw_phase = draw_args[103];
+
+    // Structural overspeed test (V = 210 m/s = 408 KCAS at SL for 2.0s -> wing damage!)
+    ed_fm_hot_start_in_air();
+    ed_fm_set_atmosphere(0.0, 288.15, 340.29, 1.225, 101325.0, 0, 0, 0);
+    ed_fm_set_current_state(0,0,0, 210.0,0,0, 0,500,0, 0,0,0, 0,0,0, 0,0,0,1);
+    ed_fm_set_current_state_body_axis(0,0,0, 210.0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
+    for (int i = 0; i < 350; ++i) ed_fm_simulate(dt); // ~2.1s > 1.5s Vne threshold
+    bool dmg_triggered = ed_fm_need_to_be_repaired();
+    ed_fm_repair();
+    bool dmg_repaired = !ed_fm_need_to_be_repaired();
+
+    std::printf("Test 8 (right wheel arg103 & structural limits): rw_phase=%.3f | overspeed_dmg=%d repaired=%d\n",
+                rw_phase, (int)dmg_triggered, (int)dmg_repaired);
+    ok &= check(rw_phase > 0.2f && rw_phase < 0.8f && dmg_triggered && dmg_repaired,
+                "Right wheel arg 103 spins on ground and structural overspeed triggers repairable damage");
+
     return ok ? 0 : 1;
 }

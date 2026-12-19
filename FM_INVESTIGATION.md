@@ -292,3 +292,23 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
   4. **Takeoff spiraling slipstream left-yaw (`compute_aerodynamics`):** Added `slipstream_my = 0.22 * (torque_rel * 4200) * (1 - 0.75 * smoothstep(25, 110, V))` so high power on the takeoff roll (`alpha ≈ 0`) produces authentic left-yaw tendency requiring gentle right rudder.
   5. **G-limits (`A-29B.lua`):** Updated `Ny_max` / `Ny_max_e` from `8.0` to **`7.0`** and `Ny_min` from `-4.0` to **`-3.5`** (matching real A-29B clean certification). Kept internal fuel at `495 kg` to preserve exact calibration with `Cockpit/Scripts/Systems/CMFD/eicas.lua` (`fuel_init = 495`).
 - **Status:** Compiled (`bin/A29B_EFM.dll`) and unit-tested (`test_physics.cpp` — 7/7 tests PASS); ready for in-flight verification in DCS 2.9.
+
+---
+
+### Right Wheel Rotation (`arg 103`), Structural Limits & Autopilot HDG Hold
+- **Date:** 2026-12-19
+- **Files modified:**
+  - `FM/src/A29B_EFM.cpp` & `bin/A29B_EFM.dll`
+  - `FM/src/test_physics.cpp`
+  - `Cockpit/Scripts/Systems/autopilot.lua`
+- **Changes:**
+  1. **Right Main Wheel Rotation (`arg 103`):** `A29B_EFM.cpp` now integrates `right_wheel_phase` from `vel_body.x / (2*pi*0.563)` when `wow_right` is true (with smooth airborne spin-down) and writes directly to `array[103]` in `ed_fm_set_draw_args_v2` / `ed_fm_set_draw_args`.
+  2. **Realistic Structural Limits (`compute_aerodynamics` + `ed_fm_repair`):**
+     - Clean G-limit `+7.0 / -3.5 G` (loaded `>300 kg` stores: `+5.5 / -2.5 G`) with progressive warning buffet above limit and wing structural failure at `1.35x` sustained `> 0.35s` (asymmetric lift loss & roll; respects `S.immortal` and resets on `ed_fm_repair`).
+     - `Vne` flutter buffet above `340 KCAS` and wing structural failure above `385 KCAS` sustained `> 1.5s`.
+     - `Vfe` / `Vlo` warning buffet above `150 KCAS` and flap/gear overspeed jam/damage above `175 KCAS` sustained `> 1.5–2.0s`.
+  3. **Autopilot HDG Hold (`autopilot.lua` ↔ `A29B_EFM.cpp`):**
+     - `autopilot.lua` computes the exact shortest-turn signed heading error `AP_HDG_ERR` (`-180..+180 deg`) between `ADHSI_HDG_SEL` (the ADHSI heading bug) and `get_avionics_hdg()` at 50 Hz, and engages attitude/altitude hold when `AP ON` + `HDG` is active (with or without `ALT`).
+     - `A29B_EFM.cpp` reads `AP_ON`, `AP_HDG`, and `AP_HDG_ERR` via `cockpit_param_api`, commanding bank angles up to `±25°` (`1.2°` bank per degree of error) with subtle turn pitch compensation.
+     - **Smooth AP engagement (`ALT`, `HDG`, `RP`):** Added rate-limited servo filters (`ap_pitch_cmd_filt` @ `0.45/s`, `ap_roll_cmd_filt` @ `0.65/s`) and softened `ALT` gains (`±10°` pitch cap, `±0.28` elevator cap, stronger pitch-rate damping) to eliminate abrupt pitch jerks when engaging `ALT`.
+- **Status:** Compiled (`bin/A29B_EFM.dll`, `243,712` bytes), 8/8 unit tests PASS (`test_physics.cpp`), `WinDLL OK`; pushed and ready for DCS 2.9 testing.
