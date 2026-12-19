@@ -39,7 +39,7 @@
     2. Proteger/checar o encaixe dos dois espelhos (`mirror_material.fx`) e da caixa/sensor no topo do arco para não flutuarem nem enterrarem.
     3. Preservar UVs e recalcular normais suaves + tangentes.
   - **Textura/PBR complementar:** Ajustar cor e `RoughMet` do arco para acabamento fosco antirreflexo (fiel ao A-29B real) em vez do cinza claro brilhante atual.
-- **Status:** `EXECUTADO — AGUARDANDO TESTE VISUAL NO DCS (Issue #2)`
+- **Status:** `CONCLUÍDO E VALIDADO NO DCS (Issue #2 fechada)`
 
 ### Item #2 — Console Direito, Parede Lateral, Piso e Assento Ejetável (Texturas + PBR)
 - **Problema observado (print do console direito):**
@@ -67,7 +67,7 @@
   - Sincronizar a animação da alavanca (`arg 821`) tanto por clique no cockpit quanto por atalho de teclado/HOTAS (`G` / `Gear Up` / `Gear Down`), refletindo o estado real do trem na `A29B_EFM.dll`.
   - Ativar as 4 luzes do trem de pouso (3 verdes travado embaixo + luz vermelha na alavanca em trânsito).
   - *Visual/Textura:* aproveitar o pacote de texturas para melhorar também o acabamento da roda branca da alavanca e do painel `LANDING GEAR` / `EXT LT` ao lado.
-- **Status:** `PENDENTE (Issue #4)`
+- **Status:** `IMPLEMENTADO — AGUARDANDO TESTE NO DCS (Issue #4)`
 
 ### Item #4 — Alavanca do Flap no Quadrante da Manete dessincronizada nos dois sentidos (Lua)
 - **Problema confirmado pelo usuário no DCS:**
@@ -80,7 +80,7 @@
   - Implementar `SetCommand` e sincronização em `Cockpit/Scripts/Systems/flaps.lua` nos dois sentidos:
     - HOTAS/teclado (`PlaneFlaps`, `PlaneFlapsOn`, `PlaneFlapsOff`) → move a alavanca do cockpit (`dev:performClickableAction(device_commands.flaps, ...)`).
     - Clique no cockpit (`device_commands.flaps`) → despacha `PlaneFlapsOn` (`145`) / `PlaneFlapsOff` (`146`) para o EFM (com guarda contra loop recursivo).
-- **Status:** `PENDENTE (Issue #5)`
+- **Status:** `IMPLEMENTADO — AGUARDANDO TESTE NO DCS (Issue #5)`
 
 ### Item #5 — Painel Frontal (1ª Versão A-29B FAB: 2 CMFDs + BFI + ASI/VSI Standby + UFCP)
 - **Especificação confirmada pelo usuário:** Manter fiel à **primeira versão do cockpit do A-29B da FAB** (2 CMFDs + BFI central + ASI/VSI analógicos abaixo do BFI + UFCP + HUD + placa `FAB-5935`; **não** alterar para layout modernizado de 3 telas/WAD).
@@ -134,4 +134,30 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - **CONFIRMADO:** Com `Cockpit_A-29B.EDM` original restaurado + `bin/A29B_EFM.dll` (`649e826`), o DCS **abriu o cockpit em ~0,4 segundos sem travar nem crashar!**
   - **Causa raiz isolada:** O patch binário direto em `Cockpit_A-29B.EDM` (troca de `Front glass` `itype 0 -> 1` e/ou expansão agressiva de vértices/índices para `19.040` tris) provocou incompatibilidade/corrupção de memória no carregador de `.EDM` do DCS (refletindo em crash/hang no `CockpitBase.dll` logo após carregar o cockpit).
   - **Regra permanente registrada em `AGENTS.md`:** Nunca publicar `.EDM` editado binariamente sem validar antes no `ModelViewer2.exe` e testar em voo no DCS.
-  - **Decisão:** Mantido `Cockpit_A-29B.EDM` original estável; necessário atualizar a Release `v0.8.2-efm` no GitHub para remover o `.EDM` bugado do `.zip`.
+  - **Decisão:** Mantido `Cockpit_A-29B.EDM` original estável; atualizada a Release `v0.8.2-efm` no GitHub sem o `.EDM` bugado.
+
+### Execução #2 — Suavização Controlada Nível 1 (Sem Alterar `itype`, Validada no `ModelViewer2`) — Issue #2
+- **Data:** 2026-12-18
+- **Status:** `APROVADO EM VOO NO DCS (Issue #2 concluída)`
+- **O que mudou em relação à Execução #1:**
+  - `[38] Front glass` mantido **100% intocado** (`itype = 0` preservado — sem conversão `uint8 -> uint16`).
+  - Aplicado **Catmull-Clark Nível 1** (4x mais suave, mantendo `itype = 1` inalterado em todas as 3 malhas):
+    - `[39] External`: `646` → **`2.832` triângulos** (`3.163 V`)
+    - `[41] BX_LOD_100` (arco do canopy): `1.098` → **`4.760` triângulos** (`4.924 V`)
+    - `[42] BY_LOD_100` (vidro do canopy): `596` → **`2.580` triângulos** (`1.642 V`)
+  - Tamanho final: `7.116.218 bytes` (`59/59` RenderNodes até EOF exato, prefixo `0..node38` e cauda `43..58` 100% idênticos bit-a-bit).
+- **Pré-validação no `ModelViewer2.exe`:** Carregou limpo (15s ativo, zero crash, zero erros de `NGModel`/`EDM` em `model_viewer2.log`).
+- **Resultado no DCS (2026-12-18 21:23):** **FUNCIONOU!** Carregou liso no DCS 2.9 sem travar em `Spawn Objects`, confirmando que a causa raiz do crash anterior era alterar `itype` (`0 -> 1`) no `[38] Front glass` e/ou a expansão excessiva de Nível 2 (`19.040` tris).
+
+### Execução #3 — Correção das Animações e Sincronização de Gear (Issue #4) e Flap (Issue #5)
+- **Data:** 2026-12-18
+- **Status:** `APLICADO LOCALMENTE E ENVIADO AO GITHUB — AGUARDANDO TESTE NO DCS`
+- **Issue #4 (Trem de Pouso — `Cockpit/Scripts/device_init.lua` + `Cockpit/Scripts/Systems/gear.lua`):**
+  - Reativado `creators[devices.GEAR]` em `device_init.lua` (linha 29) apontando para `Systems/gear.lua`.
+  - Implementada sincronização bidirecional (com guarda `syncing` anti-loop) entre clique na alavanca 3D (`PNT_821`, arg `821`), atalhos de teclado/HOTAS (`G`, `PlaneGearUp`, `PlaneGearDown`), alavanca de emergência (`LndGearEmer`) e o EFM (`A29B_EFM.dll`).
+  - Ativadas as 4 luzes do painel do trem (`GEAR_NOSE_LIGHT`, `GEAR_LEFT_LIGHT`, `GEAR_RIGHT_LIGHT` verdes quando travado embaixo `> 0.95`; `GEAR_HANDLE_LIGHT` vermelha em trânsito `0.05..0.95`), respeitando barra elétrica (`get_elec_main_bar_ok()`) e `PANEL_ALARM_TEST`.
+- **Issue #5 (Flaps — `Cockpit/Scripts/Systems/flaps.lua`):**
+  - Implementado `SetCommand` com sincronização bidirecional (com guarda `syncing` anti-loop):
+    - Clique na alavanca 3D (`PNT_912`, arg `912`) → despacha `PlaneFlapsOn` (`145`) / `PlaneFlapsOff` (`146`) para o EFM (baixa/sobe os flaps nas asas).
+    - Comando HOTAS/teclado (`PlaneFlaps`, `PlaneFlapsOn`, `PlaneFlapsOff`, `Hotas`) → movimenta a alavanca 3D no cockpit (`device_commands.flaps`).
+- **Resultado no DCS:** *(A preencher após teste do usuário)*
