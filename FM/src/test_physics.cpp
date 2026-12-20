@@ -317,5 +317,76 @@ int main() {
     ok &= check(rev_fx < -2000.0 && air_fx > 1000.0 && dm_mx < -1000.0 && combat_needs_repair && combat_repaired,
                 "Ground reverse generates braking thrust, auto-disengages airborne, and combat damage works");
 
+    // -------------------------------------------------------------------------
+    // Test 10: Structural breakup — torn wing, missing tail, tank leak, repair
+    // -------------------------------------------------------------------------
+    auto fly = [&](double al, double be, int n) {
+        ed_fm_set_atmosphere(0.0, 288.15, 340.29, 1.225, 101325.0, 0, 0, 0);
+        ed_fm_set_current_state(0,0,0, 100.0,0,0, 0,500,0, 0,0,0, 0,0,0, 0,0,0,1);
+        ed_fm_set_current_state_body_axis(0,0,0, 100.0,-100.0*std::tan(al),100.0*std::sin(be), 0,0,0, 0,0,0, 0,0,0, 0,0,0, al,be);
+        for (int i = 0; i < n; ++i) ed_fm_simulate(dt);
+    };
+    struct Out { double fx, fy, fz, mx, my, mz; };
+    auto sample = [&](int a, int b, double pitch, double roll, double yaw, double al = 0.06, double be = 0.0) {
+        ed_fm_hot_start_in_air();
+        ed_fm_set_command(2001, (float)pitch); ed_fm_set_command(2002, (float)roll); ed_fm_set_command(2003, (float)yaw);
+        if (a >= 0) ed_fm_on_damage(a, 0.0);
+        if (b >= 0) ed_fm_on_damage(b, 0.0);
+        fly(al, be, 60);
+        Out o; double px, py, pz;
+        ed_fm_add_local_force(o.fx, o.fy, o.fz, px, py, pz);
+        ed_fm_add_local_moment(o.mx, o.my, o.mz);
+        return o;
+    };
+    const Out cl = sample(-1, -1, 0, 0, 0);
+    const Out wl = sample(35, -1, 0, 0, 0), wr = sample(36, -1, 0, 0, 0), wo = sample(23, -1, 0, 0, 0), wb = sample(35, 36, 0, 0, 0);
+    const double ail = std::fabs(sample(35, -1, 0, 1.0, 0).mx - sample(35, -1, 0, -1.0, 0).mx) * 0.5;
+    std::printf("Test 10 clean Fy=%.0f Mx=%.0f | L wing off Fy=%.0f%% Mx=%.0f | R off Mx=%.0f | L tip off Fy=%.0f%% Mx=%.0f | both off Fy=%.0f%% | aileron left=%.0f Nm\n",
+                cl.fy, cl.mx, 100*wl.fy/cl.fy, wl.mx, wr.mx, 100*wo.fy/cl.fy, wo.mx, 100*wb.fy/cl.fy, ail);
+    ok &= check(std::fabs(wl.fy/cl.fy - 0.5) < 0.02 && wl.mx < -20000.0 && wr.mx > 20000.0
+                && std::fabs((wl.mx - cl.mx) + (wr.mx - cl.mx)) < 1.0 && wo.mx < -1000.0 && wo.mx > 0.5 * wl.mx
+                && std::fabs(wb.fy/cl.fy) < 0.02 && std::fabs(wb.mx - cl.mx) < 1.0,
+                "Torn wing halves the lift and rolls towards the missing side, symmetric L/R");
+
+    const double yc = cl.my, yo = wo.my - yc, yl = wl.my - yc, yr = wr.my - yc;
+    std::printf("        yaw: L tip off %.0f (nose left) | L wing off %.0f, R wing off %.0f (towards the surviving wing)\n", yo, yl, yr);
+    ok &= check(yo > 0.0 && yl < 0.0 && yr > 0.0, "Damage yaw has the right direction");
+
+    // To keep 1 g on one wing the lift coefficient must double -> roll moment beats the aileron that is left
+    const double need = std::fabs(wl.mx - cl.mx) * (3900.0 * 9.81 / wl.fy);
+    auto ctl = [&](int a, int b, int ax) { // control power left about one axis
+        Out p = sample(a, b, ax == 0, ax == 1, ax == 2), n = sample(a, b, -(ax == 0), -(ax == 1), -(ax == 2));
+        return std::fabs(ax == 0 ? p.mz - n.mz : ax == 1 ? p.mx - n.mx : p.my - n.my);
+    };
+    const double e0 = ctl(51, 52, 0), e1 = ctl(51, -1, 0), e2 = ctl(-1, -1, 0), a0 = ctl(25, 26, 1), a1 = ctl(25, -1, 1), a2 = ctl(-1, -1, 1), r0 = ctl(53, -1, 2), r2 = ctl(-1, -1, 2);
+    std::printf("        level flight on one wing needs %.0f Nm, aileron gives %.0f | control left with both/one lost: elev %.2f/%.2f ail %.2f/%.2f rud %.2f\n",
+                need, ail, e0/e2, e1/e2, a0/a2, a1/a2, r0/r2);
+    ok &= check(need > ail && e0 < 1e-6*e2 && a0 < 1e-6*a2 && r0 < 1e-6*r2 && std::fabs(e1/e2 - 0.5) < 0.02 && std::fabs(a1/a2 - 0.5) < 0.02,
+                "One-wing level flight is not holdable; destroyed surfaces keep zero authority");
+
+    const double cma0 = sample(-1,-1,0,0,0,0.10).mz - sample(-1,-1,0,0,0,0.02).mz, cma1 = sample(55,-1,0,0,0,0.10).mz - sample(55,-1,0,0,0,0.02).mz;
+    const double cnb0 = sample(-1,-1,0,0,0,0.06,0.1).my - sample(-1,-1,0,0,0,0.06,-0.1).my, cnb1 = sample(43,-1,0,0,0,0.06,0.1).my - sample(43,-1,0,0,0,0.06,-0.1).my;
+    std::printf("        dMz(alpha): intact %.0f tail off %.0f | dMy(beta): intact %.0f fin off %.0f\n", cma0, cma1, cnb0, cnb1);
+    ok &= check(cma0 < 0 && cma1 > 0 && cnb0 * cnb1 < 0, "Losing tail / fin makes pitch / yaw statically unstable");
+
+    auto drained = [&](int cell, double v, bool unlimited, bool immortal, double secs) {
+        ed_fm_hot_start_in_air(); ed_fm_unlimited_fuel(unlimited); ed_fm_set_immortal(immortal);
+        ed_fm_set_internal_fuel(480.0);
+        if (cell >= 0) ed_fm_on_damage(cell, v);
+        fly(0.06, 0.0, (int)(secs / dt));
+        const double f = 480.0 - ed_fm_get_internal_fuel();
+        ed_fm_unlimited_fuel(false); ed_fm_set_immortal(false);
+        return f;
+    };
+    const double f0 = drained(-1, 1, false, false, 60), f1 = drained(61, 0.0, false, false, 60) - f0, f2 = drained(62, 0.5, false, false, 60) - f0,
+                 f3 = drained(61, 0.0, false, false, 300) - drained(-1, 1, false, false, 300), f4 = drained(61, 0.0, true, false, 60), f5 = drained(61, 0.0, false, true, 60) - f0;
+    ed_fm_hot_start_in_air(); for (int c : {23,24,25,26,29,30,35,36,37,38,43,47,48,51,52,53,55,61,62}) ed_fm_on_damage(c, 0.0);
+    const bool need_rep = ed_fm_need_to_be_repaired(); ed_fm_repair(); const bool rep = !ed_fm_need_to_be_repaired();
+    ed_fm_set_command(2001, 0.0f); ed_fm_set_command(2002, 0.0f); ed_fm_set_command(2003, 0.0f); fly(0.06, 0.0, 60);
+    double rfx, rfy, rfz, rpx, rpy, rpz; ed_fm_add_local_force(rfx, rfy, rfz, rpx, rpy, rpz);
+    std::printf("        leak kg/min: destroyed %.0f, half %.0f, after 5 min %.0f (cap 240), unlimited %.0f, immortal %.0f | repair dmg=%d ok=%d Fy=%.0f\n", f1, f2, f3, f4, f5, need_rep, rep, rfy);
+    ok &= check(std::fabs(f1 - 150) < 5 && std::fabs(f2 - 75) < 5 && f3 > 200 && f3 < 241 && f4 < 1e-6 && std::fabs(f5) < 1e-6
+                && need_rep && rep && std::fabs(rfy - cl.fy) < 0.02 * cl.fy, "Tank leak is bounded and respects unlimited fuel / immortal; repair restores everything");
+
     return ok ? 0 : 1;
 }

@@ -497,3 +497,8 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Validation:** `fontes/chk_open.py` evaluates the model at arg 26 = 0 and 1. Before, 42,370 of 42,370 vertices below z = 0.45 moved; after, 0. Closed-canopy position difference under 0.001 mm. Blender render with the canopy open in `Dev/cockpit_chapas_v11/canopy_aberto.png`.
 - **Lesson:** never bind fixed cockpit parts to nodes 4 to 9 or 12. Check with `chk_open.py` after adding parts to a multi-node mesh.
 - **Status:** `RELEASED IN v0.9.1-hotfix1 (2026-12-20)`.
+
+### 2026-12-20 — External model split for damage & EDA livery markings (`v1.0.0`)
+- **`Shapes/a-29b.EDM`:** split into breakable parts for the damage model. Cells, draw arguments and EDM v10 format notes are in `FM_INVESTIGATION.md` (*Full Damage Model v1*). Material assignments and UVs of the original surfaces are unchanged, so existing liveries keep working.
+- **`Liveries/A-29B/EDA/a29b_01.dds` (4096 px, same size and format):** updated codes (`FAB 5944`, `A-29B`, `A-07`), stars inside the national roundels and refreshed colors.
+- **Status:** `RELEASED IN v1.0.0 (2026-12-20)`.

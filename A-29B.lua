@@ -225,19 +225,20 @@ A_29B =  {
 				}, -- end of [2]
 		}, -- end of crew_members
 	
+		-- Order used by DCS: [1] fuselage, [2..7] wings R/L from root to tip, [8..11] engines.
 		fires_pos = 
 		{
-			[1] = 	{-2.117,	-0.9,	0},
-			[2] = 	{0.500,	0.213,	0},
-			[3] = 	{0.500,	0.213,	-2.182},
-			[4] = 	{-0.82,	0.265,	2.774},
-			[5] = 	{-0.82,	0.265,	-2.774},
-			[6] = 	{-0.82,	0.255,	2.7274},
-			[7] = 	{-0.82,	0.255,	-2.7274},
-			[8] = 	{0.5,	-0.5,	2.7578},
-			[9] = 	{0.5,	-0.5,	-2.578},
-			[10] = 	{0.50,	0.084,	2.754},
-			[11] = 	{0.50,	0.084,	-2.7534},
+			[1] = 	{-2.20,	-0.25,	 0.00}, -- Fuselage, behind the rear cockpit
+			[2] = 	{-0.30,	-0.72,	 1.60}, -- Wing R inner (fuel tank)
+			[3] = 	{-0.30,	-0.72,	-1.60}, -- Wing L inner (fuel tank)
+			[4] = 	{-0.30,	-0.62,	 3.10}, -- Wing R center (break line)
+			[5] = 	{-0.30,	-0.62,	-3.10}, -- Wing L center (break line)
+			[6] = 	{-0.30,	-0.50,	 4.50}, -- Wing R outer
+			[7] = 	{-0.30,	-0.50,	-4.50}, -- Wing L outer
+			[8] = 	{ 1.66,	-0.72,	 0.80}, -- PT6A exhaust R
+			[9] = 	{ 1.66,	-0.72,	-0.80}, -- PT6A exhaust L
+			[10] = 	{ 2.30,	-0.35,	 0.35}, -- Engine bay R
+			[11] = 	{ 2.30,	-0.35,	-0.35}, -- Engine bay L
 		}, -- end of fires_pos
 	
 		detection_range_max		 = 0, --is the max range in kilometers that the radar can see something large (e.g. a bomber, tanker, AWACS, etc.).
@@ -815,9 +816,21 @@ A_29B =  {
 		},
     },
 
+	-- Debris shapes (Shapes/A-29B-oblomok-*.edm, modelled in aircraft coordinates): 1000 + damage cell
 	DamageParts = 
 	{  
-		[1] = "A-29B-collision", -- wing R
+		[1] = "A-29B-oblomok-wing-R", -- wing R
+		[2] = "A-29B-oblomok-wing-L", -- wing L
+		[1000 + 35] = "A-29B-oblomok-wing-L",        -- WING_L_IN
+		[1000 + 29] = "A-29B-oblomok-wing-L-center", -- WING_L_CENTER
+		[1000 + 23] = "A-29B-oblomok-wing-L-out",    -- WING_L_OUT
+		[1000 + 47] = "A-29B-oblomok-stab-L",        -- STABILIZATOR_L
+		[1000 + 36] = "A-29B-oblomok-wing-R",        -- WING_R_IN
+		[1000 + 30] = "A-29B-oblomok-wing-R-center", -- WING_R_CENTER
+		[1000 + 24] = "A-29B-oblomok-wing-R-out",    -- WING_R_OUT
+		[1000 + 48] = "A-29B-oblomok-stab-R",        -- STABILIZATOR_R
+		[1000 + 43] = "A-29B-oblomok-fin",           -- FIN_L_BOTTOM (fin + rudder)
+		[1000 + 55] = "A-29B-oblomok-tail",          -- TAIL (tail cone, fin and stabilizers)
 	},
 
 	Failures = {
@@ -836,47 +849,52 @@ A_29B =  {
 		{ id = 'mfd',  		label = _('MFD'), 		enable = false, hh = 0, mm = 0, mmint = 1, prob = 100 },		
 	},
 
-		--damage , index meaning see in  Scripts\Aircrafts\_Common\Damage.lua
-		Damage = {
-			[0]		= {critical_damage = 5, args = {146}},
-			[3]		= {critical_damage = 20,args = {65}}  ,
-			[4]		= {critical_damage = 20, args = {150}},
-			[5]		= {critical_damage = 20, args = {147}},
-			[7]		= {critical_damage = 4, args = {249}} ,
-			[9]		= {critical_damage = 3, args = {154}},
-			[10]	= {critical_damage = 3, args = {153}},
-			[11]	= {critical_damage = 3, args = {167}},
-			[12]	= {critical_damage = 3, args = {161}},
-			[15]	= {critical_damage = 5, args = {267}},
-			[16]	= {critical_damage = 5, args = {266}},
-			[23]	= {critical_damage = 8, args = {223}, deps_cells = {25}},
-			[24]	= {critical_damage = 8, args = {213}, deps_cells = {26, 60}},
-			[25]	= {critical_damage = 3, args = {226}},
-			[26]	= {critical_damage = 3, args = {216}},
-			[29]	= {critical_damage = 9, args = {224}, deps_cells = {31, 25, 23}},
-			[30]	= {critical_damage = 9, args = {214}, deps_cells = {32, 26, 24, 60}},
-			[31]	= {critical_damage = 4, args = {229}},
-			[32]	= {critical_damage = 4, args = {219}},
-			[35]	= {critical_damage = 10, args = {225}, deps_cells = {29, 31, 25, 23}},
-			[36]	= {critical_damage = 10, args = {215}, deps_cells = {30, 32, 26, 24, 60}} ,
-			[37]	= {critical_damage = 4, args = {227}},
-			[38]	= {critical_damage = 4, args = {217}},
-			[39]	= {critical_damage = 7,	args = {244}, deps_cells = {53}},
-			[40]	= {critical_damage = 7, args = {241}, deps_cells = {54}},
-			[45]	= {critical_damage = 9, args = {235}, deps_cells = {39, 51, 53}},
-			[46]	= {critical_damage = 9, args = {233}, deps_cells = {40, 52, 54}},
-			[51]	= {critical_damage = 3, args = {239}},
-			[52]	= {critical_damage = 3, args = {237}},
-			[53]	= {critical_damage = 3, args = {248}},
-			[54]	= {critical_damage = 3, args = {247}},
-			[55]	= {critical_damage = 20, args = {81}, deps_cells = {39, 40, 45, 46, 51, 52, 53, 54}},
-			[59]	= {critical_damage = 5, args = {148}},
-			[60]	= {critical_damage = 1, args = {144}},
-	
-			[83]	= {critical_damage = 3, args = {134}} ,-- nose wheel
-			[84]	= {critical_damage = 3, args = {136}}, -- left wheel
-			[85]	= {critical_damage = 3, args = {135}} ,-- right wheel
-		},
+		-- Damage cells use the official names (Scripts/Aircrafts/_Common/Damage.lua) and match
+		-- every shell/segment of Shapes/A-29B-collision.EDM. Argument = 1.0 hides the torn part
+		-- in Shapes/a-29b.EDM and uncovers the broken structure behind it.
+		Damage = verbose_to_dmg_properties({
+			-- Nose / engine (PT6A-68C)
+			["NOSE_CENTER"]          = {critical_damage = 5, args = {146}},
+			["NOSE_LEFT_SIDE"]       = {critical_damage = 6, args = {150}},
+			["NOSE_RIGHT_SIDE"]      = {critical_damage = 6, args = {149}},
+			["ENGINE"]               = {critical_damage = 4},
+			-- Cockpit and center fuselage
+			["COCKPIT"]              = {critical_damage = 20, args = {65}},
+			["CREW_1"]               = {critical_damage = 2},
+			["CREW_2"]               = {critical_damage = 2},
+			["CABIN_LEFT_SIDE"]      = {critical_damage = 14, args = {299}},
+			["CABIN_RIGHT_SIDE"]     = {critical_damage = 14, args = {298}},
+			["FUSELAGE_LEFT_SIDE"]   = {critical_damage = 10, args = {154}},
+			["FUSELAGE_RIGHT_SIDE"]  = {critical_damage = 10, args = {153}},
+			-- Left wing
+			["WING_L_IN"]            = {critical_damage = 10, args = {225}, deps_cells = {"WING_L_CENTER", "WING_L_OUT", "AILERON_L", "FLAP_L", "WHEEL_L"}},
+			["WING_L_CENTER"]        = {critical_damage = 6, args = {224}, deps_cells = {"WING_L_OUT", "AILERON_L"}},
+			["WING_L_OUT"]           = {critical_damage = 4, args = {223}, deps_cells = {"AILERON_L"}},
+			["AILERON_L"]            = {critical_damage = 3, args = {226}, droppable = true, droppable_shape = "A-29B-oblomok-aileron-L"},
+			["FLAP_L"]               = {critical_damage = 4, args = {227}, droppable = true, droppable_shape = "A-29B-oblomok-flap-L"},
+			["FUEL_TANK_F"]          = {critical_damage = 5},
+			-- Right wing
+			["WING_R_IN"]            = {critical_damage = 10, args = {215}, deps_cells = {"WING_R_CENTER", "WING_R_OUT", "AILERON_R", "FLAP_R", "WHEEL_R"}},
+			["WING_R_CENTER"]        = {critical_damage = 6, args = {214}, deps_cells = {"WING_R_OUT", "AILERON_R"}},
+			["WING_R_OUT"]           = {critical_damage = 4, args = {213}, deps_cells = {"AILERON_R"}},
+			["AILERON_R"]            = {critical_damage = 3, args = {216}, droppable = true, droppable_shape = "A-29B-oblomok-aileron-R"},
+			["FLAP_R"]               = {critical_damage = 4, args = {217}, droppable = true, droppable_shape = "A-29B-oblomok-flap-R"},
+			["FUEL_TANK_B"]          = {critical_damage = 5},
+			-- Tail
+			["TAIL_LEFT_SIDE"]       = {critical_damage = 10, args = {158}, deps_cells = {"TAIL"}},
+			["TAIL_RIGHT_SIDE"]      = {critical_damage = 10, args = {157}, deps_cells = {"TAIL"}},
+			["TAIL"]                 = {critical_damage = 10, args = {81}, deps_cells = {"FIN_L_BOTTOM", "RUDDER", "STABILIZATOR_L", "STABILIZATOR_R", "ELEVATOR_L", "ELEVATOR_R"}},
+			["FIN_L_BOTTOM"]         = {critical_damage = 6, args = {244}, deps_cells = {"RUDDER"}},
+			["RUDDER"]               = {critical_damage = 3, args = {248}, droppable = true, droppable_shape = "A-29B-oblomok-rudder"},
+			["STABILIZATOR_L"]       = {critical_damage = 5, args = {235}, deps_cells = {"ELEVATOR_L"}},
+			["STABILIZATOR_R"]       = {critical_damage = 5, args = {233}, deps_cells = {"ELEVATOR_R"}},
+			["ELEVATOR_L"]           = {critical_damage = 3, args = {239}, droppable = true, droppable_shape = "A-29B-oblomok-elevator-L"},
+			["ELEVATOR_R"]           = {critical_damage = 3, args = {237}, droppable = true, droppable_shape = "A-29B-oblomok-elevator-R"},
+			-- Landing gear
+			["WHEEL_F"]              = {critical_damage = 3, args = {134}},
+			["WHEEL_L"]              = {critical_damage = 3, args = {136}},
+			["WHEEL_R"]              = {critical_damage = 3, args = {135}},
+		}),
 	
 	lights_data = {
         typename = "collection",

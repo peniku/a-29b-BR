@@ -10,7 +10,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v0.9.1-hotfix1`](https://github.com/peniku/a-29b-BR/releases/tag/v0.9.1-hotfix1) — Download `A-29B-v0.9.1-hotfix1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.0.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.0.0) — Download `A-29B-v1.0.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -27,6 +27,14 @@
 | **PT6A-68C thermal (`T5`/ITT) & torque limits** (`ENG LMTS` warning + progressive power degradation if held `> 180 s`) + **Combat Damage (`ed_fm_on_damage`)** for wings, control surfaces, and engine | `v0.9.1` |
 | **Realistic Cold-Start propeller spin-up** (`3ARG_PROC_BLUR` `rad/s` + progressive free-turbine ramp) and **clean PT6A-68C exhaust** (removed white smoke streaks beside canopy/prop) | `v0.9.1` |
 | **Progressive hydraulic wheel brake curve** (`0.15x + 0.85x^2.2`) & calibrated brake torque (`4,800 N·m` per wheel) for smooth taxi modulation | `v0.9.1-hotfix1` |
+
+### Damage Model
+| Improvement | Version |
+| :--- | :---: |
+| **Breakable airframe (`a-29b.EDM`):** wings (root / mid-span / tip), tail, fin, stabilizers and all control surfaces tear off, with broken ribs and spars inside | `v1.0.0` |
+| **Real collision model (`A-29B-collision.EDM`):** 35 damage cells built from the A-29B geometry, replacing one inherited from another aircraft | `v1.0.0` |
+| **17 matching debris models** (`A-29B-oblomok-*.edm`) replacing files DCS 2.9 rejected, and **fire points** on the real tank, wing and engine positions | `v1.0.0` |
+| **Breakup physics (`A29B_EFM.dll`):** 50% lift loss and unrecoverable roll without a wing, zero authority for destroyed surfaces, instability without tail or fin, and wing tank **fuel leaks** | `v1.0.0` |
 
 ### Autopilot & Cockpit Systems
 | Improvement | Version |
@@ -67,13 +75,13 @@
 
 ---
 
-## Roadmap (Path to `v1.0.0`)
+## Roadmap (After `v1.0.0`)
 
-Tracked live in **[Issue #22 — Roadmap to v1.0.0](https://github.com/peniku/a-29b-BR/issues/22)**:
+Remaining items, tracked in **[Issue #22](https://github.com/peniku/a-29b-BR/issues/22)**:
 
-- **Autopilot Expansion:** `NAV` mode (UFCP/CMFD waypoint tracking) and `APR`/`GS` (ILS coupled approach).
-- **PT6A-68C & Flight Model Realism:** Ground Beta/Reverse propeller pitch, engine thermal (`T5`/ITT) & torque limits, `ed_fm_on_damage` combat damage physics, and stall/overspeed/gear audio warnings (`BEEP SUPPRESS`).
-- **Cold Start & Quality of Life:** Full cockpit Cold Start audit with `A29B_EFM.dll`, built-in Kneeboard checklists/limits, and ready-to-fly Caucasus QuickStart missions.
+- **Damage Model:** bullet-hole visuals on the nose and fuselage, a separating canopy, and hit-point tuning from flight feedback.
+- **Audio Warnings:** stall horn and `Vne` warning.
+- **Cold Start & Quality of Life:** full cockpit Cold Start audit with `A29B_EFM.dll`, and more ready-to-fly Caucasus QuickStart missions.
 - **Visuals & Night Ops:** Night/NVG cockpit & external lighting audit, plus remaining 3D/PBR cockpit upgrades (left console & Martin-Baker Mk.10LCX seat).
 
 ---
@@ -123,6 +131,24 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.0.0 (by Pipo) - 20 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.0.0.md`](./RELEASE_NOTES_v1.0.0.md).
+
+### Added
+- **Full damage model:** wings, tail, fin, stabilizers and control surfaces break off in flight with torn-edge structure (`Shapes/a-29b.EDM`) and 17 matching debris models (`Shapes/A-29B-oblomok-*.edm`).
+- **Breakup physics (`FM/src/A29B_EFM.cpp`):** per-side wing, aileron, stabilizer and elevator damage, lift loss and roll from torn wings, instability without tail or fin, and wing tank fuel leaks.
+
+### Changed
+- **Collision model (`Shapes/A-29B-collision.EDM`):** rebuilt with 35 official DCS damage cells in real A-29B dimensions.
+- **Damage tables (`A-29B.lua`):** `Damage` uses official cell names, `DamageParts` drops the matching debris and `fires_pos` follows the DCS order with real positions.
+- **EDA livery:** updated markings (`FAB 5944`, `A-07`) and roundel stars.
+
+### Fixed
+- `Corrupt damage model`, `No property record` and `Wrong version of model file` errors in `dcs.log`.
+- Destroyed control surfaces kept 25–35% of their authority.
+- Module version in `entry.lua` (was still `0.8.7`).
 
 ## Version 0.9.1-hotfix1 (by Pipo) - 20 Dec 2026
 

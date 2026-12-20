@@ -358,3 +358,28 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
   - `FM/config.lua`: Calibrated `brake_moment_main` from `8000.0` to `4800.0` N·m per wheel (~`0.45 G` max dry-runway braking).
   - `Input/A-29B/joystick/default.lua`: Removed duplicate `Wheel Brake Right` axis line.
 - **Verification:** `bin/A29B_EFM.dll` (`246,272` bytes, `WinDLL` OK), **9/9 PASS** in `test_physics.cpp`. Released in **`v0.9.1-hotfix1`**.
+
+### 2026-12-20 — Full Damage Model v1 (Breakable Wings & Tail, Real Collision Model, Debris, Fire Points & EFM Breakup Physics)
+- **Objective:** Wings, tail and control surfaces must break off in flight when hit by missiles or gunfire, leave matching debris, burn from the right places and leave the aircraft uncontrollable.
+- **Root cause of the previous behaviour:** `A-29B-collision.EDM` was a byte-identical copy of the A-4E-C collision model (wrong size, orphan segments: `Corrupt damage model`, `No property record for segment`), both `A-29B-oblomok-wing-*.edm` files were the same legacy EDM v8 B-17 wing rejected by DCS 2.9, and `a-29b.EDM` had no damage arguments at all.
+- **Changes:**
+  1. **`Shapes/a-29b.EDM`:** airframe split with torn-edge cuts (wing `|z|` = 0.82 / 3.17 / 4.60 m, tail `x` = -4.95 m, fin `y` = 0.42 m, stabilizers `|z|` = 0.50 m), with recessed ribs, broken spars and stringers behind each cut. The intact aircraft is unchanged (0.0 mm vertex deviation). Gear, pylons, lights and connectors follow the part they are mounted on.
+  2. **`Shapes/A-29B-collision.EDM` (EDM v10):** 35 official cells built from the real airframe geometry. `WHEEL_F/L/R` keep exactly the same animated positions, so `FM/config.lua` is untouched. Every segment is named after its cell.
+  3. **Debris (17 EDM v10 files, aircraft coordinates):** `A-29B-oblomok-wing-{L,R}`, `-wing-{L,R}-center`, `-wing-{L,R}-out`, `-aileron-*`, `-flap-*`, `-stab-*`, `-elevator-*`, `-fin`, `-rudder`, `-tail`.
+  4. **`A-29B.lua`:** `Damage` uses `verbose_to_dmg_properties` with official cell names; `DamageParts` `1000 + cell`; `fires_pos` in the DCS order (`[1]` fuselage, `[2–7]` wings R/L root to tip, `[8–11]` engine).
+  5. **`FM/src/A29B_EFM.cpp`:** new `CombatDamage` state per cell and side. Holed wings keep 75–100 % of their lift, a torn part keeps none. One complete wing lost = 50 % of the lift gone plus a roll moment of `0.5 * Fy_aero * arm`. The 0.25 / 0.35 authority floors are gone, so destroyed surfaces have zero authority. Losing the tail or fin makes pitch or yaw statically unstable. Holed wing tanks leak up to 2.5 kg/s (4 kg/s with the inner wing gone), limited to that side's half of the internal fuel; unlimited fuel and immortal are respected.
+- **Damage cells → draw arguments (1.0 = destroyed):**
+
+| Cell | Arg | Cell | Arg |
+|---|---|---|---|
+| `WING_L_IN` / `CENTER` / `OUT` | 225 / 224 / 223 | `WING_R_IN` / `CENTER` / `OUT` | 215 / 214 / 213 |
+| `AILERON_L` / `FLAP_L` | 226 / 227 | `AILERON_R` / `FLAP_R` | 216 / 217 |
+| `STABILIZATOR_L` / `ELEVATOR_L` | 235 / 239 | `STABILIZATOR_R` / `ELEVATOR_R` | 233 / 237 |
+| `TAIL` | 81 | `FIN_L_BOTTOM` / `RUDDER` | 244 / 248 |
+| `COCKPIT` (canopy) | 65 | | |
+
+  Set by DCS but without a visual effect in this model yet (no bullet-hole geometry): `NOSE_*` 146 / 149 / 150, `CABIN_*` 298 / 299, `FUSELAGE_*` 153 / 154, `TAIL_*_SIDE` 157 / 158, `WHEEL_*` 134 / 135 / 136. `ENGINE`, `CREW_1/2` and `FUEL_TANK_F/B` (left / right wing tank) have no argument.
+- **Offline verification:** `test_physics.cpp` all PASS including the new Test 10 (torn wing, zero authority, tail/fin loss, fuel leak, repair); `bin/A29B_EFM.dll` has the same 46 exports as before and loads with `WinDLL`; the module Lua was executed with the official `Damage.lua` and matches all 35 collision cells; no damage argument collides with an existing animation; every EDM opens in ModelViewer2 without `NGMODEL` errors (the legacy files reported `Wrong version of model file`).
+- **EDM v10 notes (found while validating):** the three root bounding boxes start right after the root properties (a one-byte shift gives `Model has invalid bounding box` or an access violation). The argument count stored before the node list must also cover arguments used by *animated materials* (lights: 49, 51, 83, 88, 200, 208, 209), not only by nodes: with a too small value the wing debris corrupted the heap and crashed ModelViewer2 in 2 of 7 openings; with 1476 it was stable in 14 of 14.
+- **Status: APPROVED IN DCS BY THE USER (2026-12-20), released in `v1.0.0`.** The `dcs.log` of the test session has no `Corrupt damage model`, `Wrong version of model file`, `No property record` or bounding box errors.
+- **Open points:** bullet-hole visuals, a separating canopy, and hit-point tuning (values are estimates based on the MB-339).

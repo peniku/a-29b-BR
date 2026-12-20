@@ -148,6 +148,60 @@ struct Vec3 {
     double z = 0.0;
 };
 
+// -----------------------------------------------------------------------------
+// Combat damage: integrity per damage cell, 1.0 = intact, 0.0 = destroyed / torn off.
+// Array index 0 = left side, 1 = right side.
+// -----------------------------------------------------------------------------
+struct CombatDamage {
+    double wing_in[2]   = {1.0, 1.0}; // WING_x_IN      (35 / 36)
+    double wing_mid[2]  = {1.0, 1.0}; // WING_x_CENTER  (29 / 30)
+    double wing_out[2]  = {1.0, 1.0}; // WING_x_OUT     (23 / 24)
+    double aileron[2]   = {1.0, 1.0}; // AILERON_x      (25 / 26)
+    double flap[2]      = {1.0, 1.0}; // FLAP_x         (37 / 38)
+    double stab[2]      = {1.0, 1.0}; // STABILIZATOR_x (47 / 48)
+    double elevator[2]  = {1.0, 1.0}; // ELEVATOR_x     (51 / 52)
+    double fin          = 1.0;        // FIN            (39 / 40 / 43)
+    double rudder       = 1.0;        // RUDDER         (53 / 54)
+    double tail         = 1.0;        // TAIL           (55, sides 56 / 57)
+    double tank[2]      = {1.0, 1.0}; // FUEL_TANK_x    (61 / 62)
+    double fuel_lost[2] = {0.0, 0.0}; // kg already drained through each side
+
+    static bool   gone(double v) { return v < 0.05; }
+    // Holed but attached skin keeps most of its lift; a torn-off part keeps none.
+    static double area(double v) { return gone(v) ? 0.0 : 0.75 + 0.25 * v; }
+
+    // Remaining lift of one half wing: total share and spanwise moment arm (m).
+    void half_wing(int i, double& lift, double& moment) const {
+        const double a = area(wing_in[i]);
+        const double b = (a > 0.0) ? area(wing_mid[i]) : 0.0;
+        const double c = (b > 0.0) ? area(wing_out[i]) : 0.0;
+        lift   = 0.60 * a + 0.27 * b + 0.13 * c;
+        moment = 0.60 * 1.30 * a + 0.27 * 3.85 * b + 0.13 * 5.00 * c;
+    }
+    double aileron_auth() const {
+        double k = 0.0;
+        for (int i = 0; i < 2; ++i)
+            if (!gone(wing_in[i]) && !gone(wing_mid[i]) && !gone(wing_out[i])) k += 0.5 * aileron[i];
+        return k;
+    }
+    double tailplane() const { return gone(tail) ? 0.0 : 0.5 * (area(stab[0]) + area(stab[1])); }
+    double elevator_auth() const {
+        if (gone(tail)) return 0.0;
+        double k = 0.0;
+        for (int i = 0; i < 2; ++i) if (!gone(stab[i])) k += 0.5 * elevator[i];
+        return k;
+    }
+    double fin_area()    const { return gone(tail) ? 0.0 : area(fin); }
+    double rudder_auth() const { return (gone(tail) || gone(fin)) ? 0.0 : rudder; }
+    double worst() const {
+        double m = std::min(std::min(fin, rudder), tail);
+        for (int i = 0; i < 2; ++i)
+            for (double v : {wing_in[i], wing_mid[i], wing_out[i], aileron[i], flap[i], stab[i], elevator[i], tank[i]})
+                m = std::min(m, v);
+        return m;
+    }
+};
+
 struct A29BState {
     // Outputs to DCS
     Vec3 force_body;
@@ -270,11 +324,7 @@ struct A29BState {
     double eng_overheat_tmr  = 0.0;
     double eng_health        = 1.0; // 1.0 healthy -> 0.0 destroyed
     bool   eng_limit_warn    = false;
-    double dmg_wing_l        = 1.0; // integrity 1.0 -> 0.0
-    double dmg_wing_r        = 1.0;
-    double dmg_aileron       = 1.0;
-    double dmg_elevator      = 1.0;
-    double dmg_rudder        = 1.0;
+    CombatDamage dmg;             // per-cell airframe integrity (index 0 = left, 1 = right)
 
     // Right wheel rotation animation (arg 103) & structural limits
     double right_wheel_phase = 0.0;
@@ -418,11 +468,7 @@ void reset_common_state() {
     S.eng_overheat_tmr  = 0.0;
     S.eng_health        = 1.0;
     S.eng_limit_warn    = false;
-    S.dmg_wing_l        = 1.0;
-    S.dmg_wing_r        = 1.0;
-    S.dmg_aileron       = 1.0;
-    S.dmg_elevator      = 1.0;
-    S.dmg_rudder        = 1.0;
+    S.dmg               = CombatDamage();
     S.right_wheel_phase = 0.0;
     S.right_wheel_omega = 0.0;
     S.g_load            = 1.0;
@@ -589,6 +635,21 @@ void update_engine(double dt, double u_air) {
             rem -= take;
         }
         S.fuel_burned_step += (burned - rem);
+    }
+
+    // Holed wing tanks: each side can drain at most its own half of the internal fuel.
+    // Up to 2.5 kg/s from a destroyed tank, 4 kg/s when the inner wing itself is gone.
+    if (!S.unlimited_fuel && !S.immortal) {
+        for (int i = 0; i < 2; ++i) {
+            const double rate = CombatDamage::gone(S.dmg.wing_in[i]) ? 4.0
+                              : (S.dmg.tank[i] < 0.95 ? 2.5 * (1.0 - S.dmg.tank[i]) : 0.0);
+            if (rate <= 0.0) continue;
+            const double side_left = 0.5 * (S.internal_fuel + S.dmg.fuel_lost[0] + S.dmg.fuel_lost[1]) - S.dmg.fuel_lost[i];
+            const double take = clamp(rate * dt, 0.0, std::max(0.0, std::min(side_left, S.internal_fuel)));
+            S.internal_fuel    -= take;
+            S.dmg.fuel_lost[i] += take;
+            S.fuel_burned_step += take;
+        }
     }
 
     // ITT / T5 temperature (C) — eicas.lua multiplies by 1.067; green < 860 C
@@ -836,17 +897,19 @@ void compute_aerodynamics(double dt) {
     const double q_limit_ail  = 1.0 - 0.25 * smoothstep(6000.0, 15000.0, q);
 
     // Physical control surface deflections in RADIANS (scaled by combat damage integrity)
-    const double delta_e = elev_tot   * MAX_ELEV_RAD * q_limit_elev * S.dmg_elevator;
-    const double delta_a = ail_tot    * MAX_AIL_RAD  * q_limit_ail  * S.dmg_aileron;
-    const double delta_r = rudder_tot * MAX_RUD_RAD  * q_limit_rud  * S.dmg_rudder;
+    const double delta_e = elev_tot   * MAX_ELEV_RAD * q_limit_elev * S.dmg.elevator_auth();
+    const double delta_a = ail_tot    * MAX_AIL_RAD  * q_limit_ail  * S.dmg.aileron_auth();
+    const double delta_r = rudder_tot * MAX_RUD_RAD  * q_limit_rud  * S.dmg.rudder_auth();
 
     // --- PITCH MOMENT (Mz: positive = nose UP) ---
     // Static stability Cm_alpha < 0 (nose down when alpha > 0).
     // Cm_adot (A-4E-C style) + Cm_q provide planted, non-oscillatory pitch feel.
+    // Losing the tailplane removes the static margin, most pitch damping and the tail downforce.
+    const double tp           = S.dmg.tailplane();
     const double alpha_cm     = std::sin(alpha) * std::cos(alpha);
-    const double cm_static    = 0.018 - 0.78 * alpha_cm - 0.32 * stall_blend * ((alpha >= 0.0) ? 1.0 : -1.0);
+    const double cm_static    = 0.018 - 0.10 * (1.0 - tp) - (0.78 * tp - 0.12 * (1.0 - tp)) * alpha_cm - 0.32 * stall_blend * ((alpha >= 0.0) ? 1.0 : -1.0);
     const double cm_flaps     = -0.07 * S.flaps_pos;
-    const double cm_damp      = -18.0 * q_hat - 6.0 * adot_hat;
+    const double cm_damp      = (-18.0 * q_hat - 6.0 * adot_hat) * (0.12 + 0.88 * tp);
     const double cm_elev      =  0.88 * delta_e * (1.0 - 0.35 * stall_blend); // max ~0.31 rad*0.88 -> ~7G @ 250 kt
 
     double Mz = (q * WING_AREA * WING_CHORD) * (cm_static + cm_flaps)
@@ -856,7 +919,10 @@ void compute_aerodynamics(double dt) {
     // --- ROLL MOMENT (Stability Axis Mx_stab: positive = right wing DOWN) ---
     // Cl_da = 0.175/rad * 0.349 rad = 0.061 -> steady roll rate ~150-165 deg/s @ 250 kt (real A-29B!)
     const double cl_beta = -0.095 * sin_b;
-    const double cl_p    = -0.56  * p_hat;
+    double lift_l, lift_r, arm_l, arm_r;   // what is left of each half wing
+    S.dmg.half_wing(0, lift_l, arm_l);
+    S.dmg.half_wing(1, lift_r, arm_r);
+    const double cl_p    = -0.56  * p_hat * (0.5 * (lift_l + lift_r));
     const double cl_r    =  0.11  * r_hat;
     const double cl_ail  =  0.175 * delta_a * (1.0 - 0.65 * stall_blend);
     const double cl_rud  =  0.018 * delta_r;
@@ -870,9 +936,10 @@ void compute_aerodynamics(double dt) {
     // --- YAW MOMENT (Stability Axis My_stab: positive = nose LEFT, negative = nose RIGHT) ---
     // NOTE: In aerospace notation, Cn > 0 is nose RIGHT. In DCS (+Y up), My = -Cn * q * S * b!
     // Cn_dr = 0.068/rad * 0.436 rad = 0.0297 -> clean ~12-16 deg sideslip at full pedal, crisp damping!
-    const double cn_beta =  0.155 * sin_b;
-    const double cn_r    = -0.48  * r_hat;
-    const double cn_bdot =  0.08  * bdot_hat; // opposes rapid sideslip build-up (A-4E-C style)
+    const double fin_k   = S.dmg.fin_area();  // no fin -> slightly unstable in yaw, little damping
+    const double cn_beta =  (0.155 * fin_k - 0.035 * (1.0 - fin_k)) * sin_b;
+    const double cn_r    = -0.48  * r_hat * (0.15 + 0.85 * fin_k);
+    const double cn_bdot =  0.08  * bdot_hat * fin_k; // opposes rapid sideslip build-up (A-4E-C style)
     const double cn_p    = -0.022 * p_hat;
     const double cn_dr   =  0.068 * delta_r;
 
@@ -935,12 +1002,20 @@ void compute_aerodynamics(double dt) {
 
     // Apply structural failure & combat wing damage aerodynamic consequences
     double fx_dmg = 0.0, fy_dmg = 0.0, mx_dmg = 0.0;
-    const double avg_wing_int = 0.5 * (S.dmg_wing_l + S.dmg_wing_r);
-    if (avg_wing_int < 0.99) {
-        fy_dmg -= (1.0 - avg_wing_int) * 0.45 * Fy_aero;
-        fx_dmg -= (1.0 - avg_wing_int) * q * WING_AREA * 0.05;
-        // Asymmetric wing damage rolls toward the more damaged wing (+Mx = right wing down)
-        mx_dmg += (S.dmg_wing_l - S.dmg_wing_r) * 18000.0 * clamp(q / 4000.0, 0.2, 2.0);
+    double my_dmg = 0.0;
+    const double lost = 1.0 - 0.5 * (lift_l + lift_r);  // 0.5 = one complete half wing gone
+    if (lost > 1e-4) {
+        fy_dmg -= lost * Fy_aero;
+        // The surviving lift acts off-centre: each half carries 0.5*Fy_aero at its own arm.
+        // +Mx = right wing down, so losing the right wing rolls right and vice versa.
+        mx_dmg += 0.5 * Fy_aero * (arm_l - arm_r);
+        // Torn structure / open skin drag. A holed wing yaws towards itself; once it is gone
+        // only the drag of the surviving wing is left, so the yaw reverses (+My = nose left).
+        const double drag = q * WING_AREA * 0.05;
+        const double yaw_l = CombatDamage::gone(S.dmg.wing_in[0]) ? -0.4 : 1.0 - lift_l;
+        const double yaw_r = CombatDamage::gone(S.dmg.wing_in[1]) ? -0.4 : 1.0 - lift_r;
+        fx_dmg -= drag * 2.0 * lost;
+        my_dmg += drag * 1.2 * (yaw_l - yaw_r);
     }
     if (S.wing_damaged) {
         fy_dmg -= 0.35 * Fy_aero;
@@ -963,7 +1038,8 @@ void compute_aerodynamics(double dt) {
         + 0.16 * g_warn
         + 0.20 * vne_warn
         + 0.10 * cfg_warn
-        + (S.wing_damaged ? 0.22 : 0.0),
+        + (S.wing_damaged ? 0.22 : 0.0)
+        + 0.45 * lost * clamp(q / 3000.0, 0.0, 1.0),
         0.0, 0.45
     );
 
@@ -973,7 +1049,7 @@ void compute_aerodynamics(double dt) {
     S.force_body.z  = Fz_aero;
 
     S.moment_body.x = Mx + mx_dmg;
-    S.moment_body.y = My;
+    S.moment_body.y = My + my_dmg;
     S.moment_body.z = Mz;
 }
 
@@ -1503,28 +1579,31 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_planned_failure(const char*) {}
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_damage(int Element, double element_integrity_factor) {
     if (S.immortal) return;
     const double intf = clamp(element_integrity_factor, 0.0, 1.0);
+    const auto hit = [intf](double& v) { v = std::min(v, intf); };
     switch (Element) {
-        case 11: case 12: // Engine
+        case 11: case 12: case 103: // Engine #1 (PT6A-68C)
             S.eng_health = std::min(S.eng_health, intf);
             break;
-        case 23: case 29: case 35: // Left wing
-            S.dmg_wing_l = std::min(S.dmg_wing_l, intf);
-            break;
-        case 24: case 30: case 36: // Right wing
-            S.dmg_wing_r = std::min(S.dmg_wing_r, intf);
-            break;
-        case 25: case 26: // Ailerons
-            S.dmg_aileron = std::min(S.dmg_aileron, 0.35 + 0.65 * intf);
-            break;
-        case 31: case 32: case 37: case 38: // Flaps
-            if (intf < 0.5) S.flaps_jammed = true;
-            break;
-        case 39: case 40: case 53: case 54: case 55: // Fin / Rudder
-            S.dmg_rudder = std::min(S.dmg_rudder, 0.25 + 0.75 * intf);
-            break;
-        case 45: case 46: case 51: case 52: // Stabilizer / Elevator
-            S.dmg_elevator = std::min(S.dmg_elevator, 0.25 + 0.75 * intf);
-            break;
+        // Cell numbers: Scripts/Aircrafts/_Common/Damage.lua (odd = left, even = right on the wings)
+        case 35: hit(S.dmg.wing_in[0]);  break;
+        case 36: hit(S.dmg.wing_in[1]);  break;
+        case 27: case 29: hit(S.dmg.wing_mid[0]); break;
+        case 28: case 30: hit(S.dmg.wing_mid[1]); break;
+        case 23: hit(S.dmg.wing_out[0]); break;
+        case 24: hit(S.dmg.wing_out[1]); break;
+        case 25: hit(S.dmg.aileron[0]);  break;
+        case 26: hit(S.dmg.aileron[1]);  break;
+        case 31: case 37: hit(S.dmg.flap[0]); if (intf < 0.5) S.flaps_jammed = true; break;
+        case 32: case 38: hit(S.dmg.flap[1]); if (intf < 0.5) S.flaps_jammed = true; break;
+        case 45: case 47: hit(S.dmg.stab[0]); break;
+        case 46: case 48: hit(S.dmg.stab[1]); break;
+        case 49: case 51: hit(S.dmg.elevator[0]); break;
+        case 50: case 52: hit(S.dmg.elevator[1]); break;
+        case 39: case 40: case 43: hit(S.dmg.fin); break;
+        case 53: case 54: hit(S.dmg.rudder); break;
+        case 55: case 56: case 57: hit(S.dmg.tail); break; // either side broken = tail cone breaks off
+        case 61: hit(S.dmg.tank[0]); break;
+        case 62: hit(S.dmg.tank[1]); break;
         default:
             break;
     }
@@ -1540,15 +1619,11 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_repair() {
     S.eng_overheat_tmr = 0.0;
     S.eng_health       = 1.0;
     S.eng_limit_warn   = false;
-    S.dmg_wing_l       = 1.0;
-    S.dmg_wing_r       = 1.0;
-    S.dmg_aileron      = 1.0;
-    S.dmg_elevator     = 1.0;
-    S.dmg_rudder       = 1.0;
+    S.dmg              = CombatDamage();
 }
 EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_need_to_be_repaired() {
     return S.wing_damaged || S.flaps_jammed || S.gear_damaged
-        || S.eng_health < 0.95 || S.dmg_wing_l < 0.95 || S.dmg_wing_r < 0.95;
+        || S.eng_health < 0.95 || S.dmg.worst() < 0.95;
 }
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_immortal(bool value) { S.immortal = value; }
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_unlimited_fuel(bool value) { S.unlimited_fuel = value; }
