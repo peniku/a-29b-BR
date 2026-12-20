@@ -1385,12 +1385,14 @@ EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
         case ED_FM_SUSPENSION_1_GEAR_POST_STATE:     return S.gear_pos;
         case ED_FM_SUSPENSION_1_UP_LOCK:             return (S.gear_pos < 0.02) ? 1.0 : 0.0;
         case ED_FM_SUSPENSION_1_DOWN_LOCK:           return (S.gear_pos > 0.98) ? 1.0 : 0.0;
-        case ED_FM_SUSPENSION_1_RELATIVE_BRAKE_MOMENT: return S.brake_left_eff;
+        case ED_FM_SUSPENSION_1_RELATIVE_BRAKE_MOMENT:
+            return 0.15 * S.brake_left_eff + 0.85 * std::pow(S.brake_left_eff, 2.2);
 
         case ED_FM_SUSPENSION_2_GEAR_POST_STATE:     return S.gear_pos;
         case ED_FM_SUSPENSION_2_UP_LOCK:             return (S.gear_pos < 0.02) ? 1.0 : 0.0;
         case ED_FM_SUSPENSION_2_DOWN_LOCK:           return (S.gear_pos > 0.98) ? 1.0 : 0.0;
-        case ED_FM_SUSPENSION_2_RELATIVE_BRAKE_MOMENT: return S.brake_right_eff;
+        case ED_FM_SUSPENSION_2_RELATIVE_BRAKE_MOMENT:
+            return 0.15 * S.brake_right_eff + 0.85 * std::pow(S.brake_right_eff, 2.2);
 
         // Anti-skid & Fuel
         case ED_FM_ANTI_SKID_ENABLE:                 return 1.0;

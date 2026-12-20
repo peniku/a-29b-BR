@@ -52,7 +52,7 @@ wheel_side_friction_factor_COMMON 			= 0.73 --affects the abillity to slide in t
 wheel_roll_friction_factor_COMMON 			= 0.022
 wheel_glide_friction_factor_COMMON 			= 0.69 --this needs to be low to go from standstill to moving smoothly
 
-brake_moment_main 							= 8000.0
+brake_moment_main 							= 4800.0 -- [A29B_EFM] calibrated for 3,900 kg turboprop (~0.45 G max braking, was 8000.0)
 
 wheel_radius_factor 						= 1.0
 

@@ -488,3 +488,12 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Validation:** 0 reversed normals, untouched meshes identical, `ModelViewer2.exe` opened it and was responding after 25 s (geometry only, its texture paths are not mounted), install and rollback tested on a copy.
 - **To check in DCS:** `Spawn Objects`, FPS, handle opacity by day, handle glow and red lamp at night, plate colour against the old paint.
 - **Pending:** throttle quadrant body is still the old low-poly part.
+
+#### v11.1 fix: cockpit screws moved with the canopy (Issue #3)
+- **Date:** 2026-12-20
+- **Reported by user in DCS:** opening the canopy made every screw move with it.
+- **Cause:** new screws and rivets in mesh 59 were bound to node 7 (`BU_LOD_100`), a child of node 4 `Canopy` (rotation, arg 26). This included the 321 parts added in v11 and the console panel screws from earlier versions (224 mesh pieces, also wrong in v10).
+- **Fix (`fontes/write11.py`):** node 33 (static, the one the plates use) added as a fourth node of mesh 59, and those parts bound to it. Real canopy parts stay on nodes 7, 9 and 12. Triangles, positions with the canopy closed, and textures are unchanged.
+- **Validation:** `fontes/chk_open.py` evaluates the model at arg 26 = 0 and 1. Before, 42,370 of 42,370 vertices below z = 0.45 moved; after, 0. Closed-canopy position difference under 0.001 mm. Blender render with the canopy open in `Dev/cockpit_chapas_v11/canopy_aberto.png`.
+- **Lesson:** never bind fixed cockpit parts to nodes 4 to 9 or 12. Check with `chk_open.py` after adding parts to a multi-node mesh.
+- **Status:** `RELEASED IN v0.9.1-hotfix1 (2026-12-20)`.

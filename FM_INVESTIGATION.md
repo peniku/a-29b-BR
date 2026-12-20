@@ -349,3 +349,12 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
   4. **Built-in Kneeboard Path (`Cockpit/Scripts/KNEEBOARD/pages/`):**
      - Moved the 3 kneeboard PNGs from `KNEEBOARD/IMAGES/` to `Cockpit/Scripts/KNEEBOARD/pages/` (the exact directory scanned by DCS's `KNEEBOARD/indicator/init.lua`) so every user gets the kneeboard automatically via `RShift + K`.
 - **Verification:** `bin/A29B_EFM.dll` (`246,272` bytes, `WinDLL` OK), **9/9 PASS** in `test_physics.cpp`, validated and approved in DCS 2.9 by the user. Released in **`v0.9.1`**.
+
+### 2026-12-20 — `v0.9.1-hotfix1` (Progressive Hydraulic Wheel Brake Curve & Torque Calibration)
+- **Problem:** Testers reported that even 1–2% toe-brake input felt like near-full braking during taxi despite full 3D pedal travel.
+- **Root Cause:** `brake_moment_main = 8000.0` N·m per wheel in `FM/config.lua` (~`28.4 kN` total, oversized for a 3,900 kg turboprop) combined with a 100% linear `ED_FM_SUSPENSION_1/2_RELATIVE_BRAKE_MOMENT` curve caused small pedal taps to stop the aircraft abruptly. Also found a duplicate `Wheel Brake Right` axis entry in `Input/A-29B/joystick/default.lua`.
+- **Changes:**
+  - `FM/src/A29B_EFM.cpp`: Applied blended hydraulic curve `0.15 * x + 0.85 * x^2.2` to `ED_FM_SUSPENSION_1/2_RELATIVE_BRAKE_MOMENT` (smooth low-pressure modulation with zero deadzone, full 100% braking at full pedal / parking brake; 3D cockpit pedal animation remains linear).
+  - `FM/config.lua`: Calibrated `brake_moment_main` from `8000.0` to `4800.0` N·m per wheel (~`0.45 G` max dry-runway braking).
+  - `Input/A-29B/joystick/default.lua`: Removed duplicate `Wheel Brake Right` axis line.
+- **Verification:** `bin/A29B_EFM.dll` (`246,272` bytes, `WinDLL` OK), **9/9 PASS** in `test_physics.cpp`. Released in **`v0.9.1-hotfix1`**.

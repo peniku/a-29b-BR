@@ -10,7 +10,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v0.9.1`](https://github.com/peniku/a-29b-BR/releases/tag/v0.9.1) — Download `A-29B-v0.9.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v0.9.1-hotfix1`](https://github.com/peniku/a-29b-BR/releases/tag/v0.9.1-hotfix1) — Download `A-29B-v0.9.1-hotfix1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -26,6 +26,7 @@
 | **Ground Propeller Reverse / Beta pitch (`LAlt + R` / HOTAS)** for short-field braking (ground-only, auto-disengages airborne) | `v0.9.1` |
 | **PT6A-68C thermal (`T5`/ITT) & torque limits** (`ENG LMTS` warning + progressive power degradation if held `> 180 s`) + **Combat Damage (`ed_fm_on_damage`)** for wings, control surfaces, and engine | `v0.9.1` |
 | **Realistic Cold-Start propeller spin-up** (`3ARG_PROC_BLUR` `rad/s` + progressive free-turbine ramp) and **clean PT6A-68C exhaust** (removed white smoke streaks beside canopy/prop) | `v0.9.1` |
+| **Progressive hydraulic wheel brake curve** (`0.15x + 0.85x^2.2`) & calibrated brake torque (`4,800 N·m` per wheel) for smooth taxi modulation | `v0.9.1-hotfix1` |
 
 ### Autopilot & Cockpit Systems
 | Improvement | Version |
@@ -56,7 +57,7 @@
 | **CMFD glass reflection, subtle LCD backlight vignette, and softer symbology** | `v0.8.6` |
 | Fixed **`PROP` switch** metal material (`ICE PROT` panel), recessed floor plates, stick module & boot, and **new 3D stick grip + visible pedal linkage** | `v0.8.6` / `v0.8.7` |
 | **Livery-proof inner canopy frame (`A29B_frame_int`)** with dedicated interior textures + **4K EDA livery & DXT5 mipmapped `a29b_01` RoughMet maps** fixing pitch-black shaded fuselage skins | `v0.9.1` |
-| **Cockpit v10 & v11 3D overhaul:** milky-white backlit gear handle, larger domed gear lights, black T-cap on `LDG` switch, real 3D bolted sheet-metal leg/console/pedestal/seat plates with recesses, real gaps, **213 screws & 108 rivets**, and painted fake black lines removed | `v0.9.1` |
+| **Cockpit v10 & v11 3D overhaul:** milky-white backlit gear handle, larger domed gear lights, black T-cap on `LDG` switch, real 3D bolted sheet-metal leg/console/pedestal/seat plates with recesses, real gaps, **213 screws & 108 rivets**, and painted fake black lines removed (v11.1 canopy-open screw binding fix) | `v0.9.1` / `v0.9.1-hotfix1` |
 
 ### External Lights & Weapons
 | Improvement | Version |
@@ -122,6 +123,14 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 0.9.1-hotfix1 (by Pipo) - 20 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v0.9.1-hotfix1.md`](./RELEASE_NOTES_v0.9.1-hotfix1.md).
+
+### Fixed
+- **Cockpit screws moving with the canopy (`Cockpit/Shape/Cockpit_A-29B.EDM`, v11.1):** rebound fixed cockpit screws and rivets in mesh `59` from canopy node `7` to static node `33` so they stay in place when opening the canopy.
+- **Overly sensitive wheel brakes (`FM/src/A29B_EFM.cpp`, `FM/config.lua`, `Input/A-29B/joystick/default.lua`):** added a blended hydraulic brake curve (`0.15x + 0.85x^2.2`) and calibrated `brake_moment_main` (`8,000 -> 4,800 N·m` per wheel) for smooth taxi modulation while preserving full landing braking; removed duplicate `Wheel Brake Right` axis binding.
 
 ## Version 0.9.1 (by Pipo) - 19 Dec 2026
 

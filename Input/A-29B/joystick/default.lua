@@ -273,7 +273,6 @@ join(res.axisCommands,{
     {                                               action = iCommandWheelBrake,		name = _('Wheel Brake'),		category = {_('Systems')}},
     {												action = iCommandLeftWheelBrake,	name = _('Wheel Brake Left'),	category = {_('Systems')}},
     {												action = iCommandRightWheelBrake,	name = _('Wheel Brake Right'),	category = {_('Systems')}},
-    {												action = iCommandRightWheelBrake,	name = _('Wheel Brake Right'),	category = {_('Systems')}},
     {                                               action = Keys.TDCY,                 name = _('TDC Slew Vertical'),  category = {_('Throttle'), _('HOTAS')}},
     {                                               action = Keys.TDCX,                 name = _('TDC Slew Horizontal'),category = {_('Throttle'), _('HOTAS')}},
 })
