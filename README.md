@@ -10,7 +10,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v0.9.0`](https://github.com/peniku/a-29b-BR/releases/tag/v0.9.0) — Download `A-29B-v0.9.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v0.9.1`](https://github.com/peniku/a-29b-BR/releases/tag/v0.9.1) — Download `A-29B-v0.9.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -23,6 +23,9 @@
 | **Progressive structural limits & buffet:** over-G, `Vne` overspeed flutter/failure, and `Vfe`/`Vlo` flap & gear overspeed jam/damage (repairable) | `v0.9.0` |
 | Fixed **right main wheel rotation (`arg 103`)** on the ground with smooth airborne spin-down | `v0.9.0` |
 | Fixed **oversized propeller blur halo** by returning `ED_FM_PROPELLER_1_PITCH` in radians for DCS `3ARG_PROC_BLUR` | `v0.9.0` |
+| **Ground Propeller Reverse / Beta pitch (`LAlt + R` / HOTAS)** for short-field braking (ground-only, auto-disengages airborne) | `v0.9.1` |
+| **PT6A-68C thermal (`T5`/ITT) & torque limits** (`ENG LMTS` warning + progressive power degradation if held `> 180 s`) + **Combat Damage (`ed_fm_on_damage`)** for wings, control surfaces, and engine | `v0.9.1` |
+| **Realistic Cold-Start propeller spin-up** (`3ARG_PROC_BLUR` `rad/s` + progressive free-turbine ramp) and **clean PT6A-68C exhaust** (removed white smoke streaks beside canopy/prop) | `v0.9.1` |
 
 ### Autopilot & Cockpit Systems
 | Improvement | Version |
@@ -33,6 +36,9 @@
 | Fixed **3D cockpit stick** full travel and pitch/roll axis directions + restored **3D rudder & brake pedal animations** | `v0.8.4` |
 | Removed broken `PNT_851` / `PNT_861` clickables (`0` log errors) and added **Landing Gear Emergency Down** keyboard/HOTAS bindings (`LCtrl+LShift+G`) | `v0.8.5` |
 | **Functional Autopilot `HDG` Hold (`PNT_432`)** tracking the ADHSI heading bug (`±25°` bank, standalone or with `ALT`) + **silky-smooth `ALT`/`HDG`/`RP` servo engagement** | `v0.9.0` |
+| **Autopilot `NAV` (`PNT_435`) & ILS `APR`/`GS` (`PNT_436`, `PNT_437`)** tracking UFCP/CMFD waypoints and ILS localizer/glideslope | `v0.9.1` |
+| **Landing Gear & Flaps Warnings:** airborne low-throttle `LDG GEAR` warning + functional `BEEP SUPPRESS`, plus on-screen messages & **Master Warning** on gear/flaps overspeed damage | `v0.9.1` |
+| **Built-in 3-page Kneeboard (`RShift + K`)** with Checklists, V-Speeds/G-Limits/PT6A-68C Envelope, and Autopilot/Controls/Weapons Guide | `v0.9.1` |
 
 ### Stability (DCS 2.9 Multi-Threading)
 | Improvement | Version |
@@ -49,8 +55,8 @@
 | Authentic **FAB `FS 36231` front panel PBR**, satin glareshield, and **high-contrast matte VSI dial** | `v0.8.6` |
 | **CMFD glass reflection, subtle LCD backlight vignette, and softer symbology** | `v0.8.6` |
 | Fixed **`PROP` switch** metal material (`ICE PROT` panel), recessed floor plates, stick module & boot, and **new 3D stick grip + visible pedal linkage** | `v0.8.6` / `v0.8.7` |
-| **Livery-proof inner canopy frame (`A29B_frame_int`)** with dedicated interior textures + **DXT5 `a29b_01` RoughMet re-encode** fixing pitch-black shaded fuselage skins | `Unreleased` |
-| **Translucent landing gear handle** (amber backlight core + red transit lamp), **larger domed gear lights**, **black T-cap on `LDG` switch**, and **rounded console plates/edges with 3D screws** | `Unreleased` |
+| **Livery-proof inner canopy frame (`A29B_frame_int`)** with dedicated interior textures + **4K EDA livery & DXT5 mipmapped `a29b_01` RoughMet maps** fixing pitch-black shaded fuselage skins | `v0.9.1` |
+| **Cockpit v10 & v11 3D overhaul:** milky-white backlit gear handle, larger domed gear lights, black T-cap on `LDG` switch, real 3D bolted sheet-metal leg/console/pedestal/seat plates with recesses, real gaps, **213 screws & 108 rivets**, and painted fake black lines removed | `v0.9.1` |
 
 ### External Lights & Weapons
 | Improvement | Version |
@@ -117,14 +123,23 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 
 # Changelog
 
-## Unreleased (by Pipo)
+## Version 0.9.1 (by Pipo) - 19 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v0.9.1.md`](./RELEASE_NOTES_v0.9.1.md).
 
 ### Added
-- **Cockpit v10 3D & PBR upgrades (`Cockpit/Shape/Cockpit_A-29B.EDM`):** translucent wheel-shaped landing gear handle with amber panel-lit core (`arg 201`) and red transit lamp (`arg 212`), larger domed green gear lights (`5.5 -> 8.7 mm`), black T-cap on the `LDG` switch (`arg 938`), rounded plate corners and console edges on both sides, and 12 3D screws on the left console skin.
+- **Autopilot `NAV`, `APR` & `GS` (`PNT_435`, `PNT_436`, `PNT_437`):** waypoint steering from active UFCP/CMFD Fly-To bearing and coupled ILS localizer + glideslope approach.
+- **Ground Propeller Reverse / Beta Pitch (`LAlt + R` / HOTAS):** ground-only braking thrust (`-3.5` to `-7.3 kN`) that auto-disengages airborne.
+- **PT6A-68C Thermal (`T5`/ITT) & Torque Limits + Combat Damage (`ed_fm_on_damage`):** `ENG LMTS` warning above `98.5% TQ` / `845 °C` with progressive power loss beyond `180 s`, plus aerodynamic/engine battle damage (restored on repair).
+- **Landing Gear & Flaps Warnings:** airborne low-throttle `LDG GEAR` warning with working `BEEP SUPPRESS`, plus on-screen overspeed messages and **Master Warning** (`GEAR OVSPD` / `FLAPS OVSPD`) until acknowledged.
+- **Built-in Kneeboard (`RShift + K`):** 3 built-in reference pages (`Cockpit/Scripts/KNEEBOARD/pages/`) covering Checklists, V-Speeds/Limits, and Autopilot/Controls/Weapons.
+- **Cockpit v10 & v11 3D Overhaul (`Cockpit/Shape/Cockpit_A-29B.EDM`):** milky-white backlit landing gear handle with red transit lamp, larger domed green gear lights (`5.5 -> 8.7 mm`), black T-cap on the `LDG` switch, rounded console edges, and 3D bolted sheet-metal plates beside the legs, consoles, center pedestal, and seat with pressed recesses, real panel gaps, **213 Phillips screws, and 108 rivets** (painted black lines removed/faded).
 
 ### Fixed
-- **Livery-proof inner canopy frame (`Cockpit/Shape/Cockpit_A-29B.EDM`):** separated the interior canopy frame meshes (`40` and `42`) from exterior material `a29b_01.bmp` onto a dedicated `A29B_frame_int` material (`Textures/a29b_frame_int.dds` + `_RoughMet.dds`) so external liveries no longer recolor the inside of the cockpit bow.
-- **Pitch-black shaded exterior skins:** re-encoded `a29b_01` RoughMet maps (`Liveries/A-29B/EDA/a29b_01_Roughmet.dds`, `Liveries/A-29B/USAFAFSOC/a29b_RoughMet.dds`, `Textures/a29b_01_RoughMet.dds`) as DXT5 with updated roughness/AO (validated on the EDA livery in DCS 2.9; mipmap regeneration pending).
+- **Livery-proof inner canopy frame (`A29B_frame_int`):** separated interior canopy frame meshes (`40`/`42`) from exterior `a29b_01.bmp` so external liveries no longer recolor the inside of the cockpit bow.
+- **Pitch-black shaded exterior skins & 4K EDA livery:** upgraded `EDA/a29b_01.dds` to `4096×4096` DXT5 (13 mipmaps) and regenerated `a29b_01` RoughMet maps (`EDA` 4K, base 4K, `USAFAFSOC` 2K) as DXT5 with full mipmap chains.
+- **Clean PT6A-68C exhaust (`A-29B.lua`):** set `smokiness_level = 0.0` to eliminate white smoke streaks passing beside the propeller and canopy.
+- **Cold-start propeller spin-up (`A29B_EFM.cpp`):** removed manual `arg 407` overwrite and converted `ED_FM_PROPELLER_1_RPM` to `rad/s` with progressive free-turbine spool-up for smooth visible blade acceleration.
 
 ## Version 0.9.0 (by Pipo) - 19 Dec 2026
 

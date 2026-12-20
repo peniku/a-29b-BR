@@ -307,6 +307,9 @@ struct A29BState {
     void*  h_flaps_target   = nullptr;
     void*  h_eng_limit_warn = nullptr;
     void*  h_prop_reverse   = nullptr;
+    void*  h_gear_damaged   = nullptr;
+    void*  h_flaps_jammed   = nullptr;
+    void*  h_wing_damaged   = nullptr;
     void*  h_ap_on          = nullptr;
     void*  h_ap_hdg         = nullptr;
     void*  h_ap_hdg_err     = nullptr;
@@ -335,6 +338,9 @@ void init_cockpit_params_if_needed() {
         S.h_flaps_target   = get_h("EFM_FLAPS_TARGET");
         S.h_eng_limit_warn = get_h("EFM_ENG_LIMIT_WARN");
         S.h_prop_reverse   = get_h("EFM_PROP_REVERSE");
+        S.h_gear_damaged   = get_h("EFM_GEAR_DAMAGED");
+        S.h_flaps_jammed   = get_h("EFM_FLAPS_JAMMED");
+        S.h_wing_damaged   = get_h("EFM_WING_DAMAGED");
         S.h_ap_on          = get_h("AP_ON");
         S.h_ap_hdg         = get_h("AP_HDG");
         S.h_ap_hdg_err     = get_h("AP_HDG_ERR");
@@ -361,6 +367,9 @@ void sync_cockpit_params() {
         if (S.h_flaps_target)   set_n(S.h_flaps_target,   S.flaps_target);
         if (S.h_eng_limit_warn) set_n(S.h_eng_limit_warn, S.eng_limit_warn ? 1.0 : 0.0);
         if (S.h_prop_reverse)   set_n(S.h_prop_reverse,   S.prop_reverse   ? 1.0 : 0.0);
+        if (S.h_gear_damaged)   set_n(S.h_gear_damaged,   S.gear_damaged   ? 1.0 : 0.0);
+        if (S.h_flaps_jammed)   set_n(S.h_flaps_jammed,   S.flaps_jammed   ? 1.0 : 0.0);
+        if (S.h_wing_damaged)   set_n(S.h_wing_damaged,   S.wing_damaged   ? 1.0 : 0.0);
     }
     if (S.param_api.pfn_ed_cockpit_parameter_value_to_number) {
         auto get_n = S.param_api.pfn_ed_cockpit_parameter_value_to_number;
@@ -470,9 +479,9 @@ void update_engine(double dt, double u_air) {
         target_ng = 0.0;
     }
 
-    // Spool rate (PT6A-68C free-turbine response)
+    // Spool rate (PT6A-68C free-turbine response: realistic ~18-24s cold-start spool-up)
     double spool_tau = S.engine_running ? ((target_ng > S.ng_rel) ? 1.15 : 1.35)
-                                        : (S.engine_starting ? 4.5 : 3.5);
+                                        : (S.engine_starting ? 7.5 : 5.0);
     double alpha_spool = 1.0 - std::exp(-dt / spool_tau);
     S.ng_rel += (target_ng - S.ng_rel) * alpha_spool;
     S.ng_rel = clamp(S.ng_rel, 0.0, 1.02);
@@ -489,13 +498,17 @@ void update_engine(double dt, double u_air) {
     S.torque_rel = clamp(tq_pct, 0.0, 1.05);
 
     // Propeller RPM (constant-speed governor: 1200 RPM idle, 2000 RPM flight)
+    // Free-turbine inertia: blades begin turning slowly above ~14% Ng and accelerate
+    // progressively so the 5-blade spin-up (and cutoff spin-down) is clearly visible.
     double target_np = 0.0;
-    if (S.ng_rel > 0.10) {
-        double idle_blend = clamp((S.ng_rel - 0.10) / 0.546, 0.0, 1.0);
+    if (S.ng_rel > 0.14) {
+        double idle_blend = clamp((S.ng_rel - 0.14) / 0.506, 0.0, 1.0);
+        double prop_curve = std::pow(idle_blend, 2.4);
         double gov_blend  = clamp((S.ng_rel - 0.646) / 0.12, 0.0, 1.0);
-        target_np = 1200.0 * idle_blend + 800.0 * gov_blend;
+        target_np = 1200.0 * prop_curve + 800.0 * gov_blend;
     }
-    S.np_rpm += (target_np - S.np_rpm) * (1.0 - std::exp(-dt / 0.8));
+    double np_tau = S.engine_running ? 0.8 : 3.2;
+    S.np_rpm += (target_np - S.np_rpm) * (1.0 - std::exp(-dt / np_tau));
     S.prop_phase = std::fmod(S.prop_phase + (S.np_rpm / 60.0) * dt, 1.0);
     if (S.prop_phase < 0.0) S.prop_phase += 1.0;
 
@@ -1279,10 +1292,8 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args_v2(float* array, size_t size) 
     if (size > 103) {
         array[103] = static_cast<float>(S.right_wheel_phase);
     }
-    // Propeller rotation
-    if (size > 407) {
-        array[407] = static_cast<float>(S.prop_phase);
-    }
+    // Note: Do NOT overwrite arg 407 here — DCS 3ARG_PROC_BLUR drives propeller
+    // rotation/blur draw args automatically from ED_FM_PROPELLER_1_RPM / PITCH.
 }
 
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_fc3_cockpit_draw_args_v2(float*, size_t) {}
@@ -1305,9 +1316,6 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args(EdDrawArgument* array, size_t 
     }
     if (size > 103) {
         array[103].f = static_cast<float>(S.right_wheel_phase);
-    }
-    if (size > 407) {
-        array[407].f = static_cast<float>(S.prop_phase);
     }
 }
 
@@ -1353,7 +1361,7 @@ EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
         case ED_FM_ENGINE_1_RELATED_THRUST:       return S.torque_rel;
         case ED_FM_ENGINE_1_CORE_THRUST:          return S.thrust_n;
         case ED_FM_ENGINE_1_CORE_RELATED_THRUST:  return S.torque_rel;
-        case ED_FM_PROPELLER_1_RPM:               return S.np_rpm;
+        case ED_FM_PROPELLER_1_RPM:               return S.np_rpm * (2.0 * PI / 60.0); // rad/s for DCS 3ARG_PROC_BLUR
         case ED_FM_PROPELLER_1_PITCH:             return (S.prop_reverse ? -15.0 : (23.0 + 35.0 * S.torque_rel)) * DEG2RAD; // radians for DCS 3ARG_PROC_BLUR
         case ED_FM_PROPELLER_1_INTEGRITY_FACTOR:  return 1.0;
         case ED_FM_ENGINE_1_TEMPERATURE:          return S.itt_c;

@@ -467,3 +467,24 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **EDM structure:** no mesh, node or material added. Materials 9 and 10 were unused and became the plastic and the core; materials 0-3 now use `a29b_gear_knob`. Meshes 28 and 30 (two instrument glasses) were merged into mesh 27 to free their slots.
 - **`itype`:** small rebuilt meshes (1, 2, 4, 28, 30) went from `uint8` to `uint16` because they now exceed 255 vertices. This is the unconfirmed `Spawn Objects` precaution: check it first.
 - **Validation:** 0 reversed normals, untouched meshes identical, glasses in place, `ModelViewer2.exe` still running after 25 s, install and rollback tested on a copy.
+
+### Execution — Cockpit v11: real sheet-metal plates, milky gear handle, painted black lines removed (Issue #3)
+- **Date:** 2026-12-19
+- **Status:** `APPROVED IN DCS BY THE USER (2026-12-19) — released in v0.9.1`. Package in `Dev/cockpit_chapas_v11/` (git-ignored): `instalar.ps1`, `voltar_para_v10.ps1`, `novo/`, `v10/`, `fontes/`, `antes_depois.png`.
+- **User request:** gear handle too transparent and cartoonish (the real one is almost white); black lines in the textures look fake and should be gaps in the 3D; separate bolted, recessed plates beside the legs, slightly misfitted as in the real photos (`Referencias/Imagens`, mainly `embraer-super-tucano-007.jpg` and `Cockpit-1-ST-scaled.jpg`).
+- **Finding:** each leg wall was about 4 to 10 flat triangles; recesses, rivets and joints were only painted in `a29b_02.dds`.
+- **Plates (all by Pipo, modelled from scratch, positions illustrative because the photos show several versions):**
+  - Leg walls: front and rear sheets per side, pressed recesses 8 to 9.5 mm deep, strap over the left joint, frame around the right slot, foot angle with rivets.
+  - Console tops: separate skins with rolled edge and real 2 mm gaps; new ramp and front skins; right console lid.
+  - Side walls: 5 bolted covers, 3 with pressed ribs. Centre pedestal: two plates with an oval opening. Seat: side plates over the blurred photo texture.
+  - Each plate is rotated/tilted a fraction of a degree, gaps vary, and normals are slightly wavy.
+  - 213 Phillips screws and 108 rivets added to mesh 59.
+- **Gear handle (meshes 3, 28, 30, node 706):** egg shape, off-white shell with alpha 200 to 212 of 255 (was 84 to 166), milky core, small red lamp. Same args (201, 212); emission gains raised (201: 0.55 -> 1.3, 212: 1 -> 5) because the shell is now denser.
+- **Textures:** new `a29b_plates_v11` (4096 px, baked colour, wear and AO) plus `_RoughMet` and `_lm` (black, so plates do not glow). Painted lines and rivets faded in the wall and console areas of `a29b_02.dds` and in the frame area of `a29b_frame_int.dds` (only those DXT1 blocks). Pedestal line removed from `A29_frontal_panel.png`.
+- **Also affects:** `a29b_02.dds` is shared with the external model and the rear cockpit, so their painted wall lines are fainter too.
+- **EDM structure:** no mesh, node or material added. Mesh 51 (`Branco`, two white parts) was merged into mesh 47 and its slot, with material 16 renamed `A29B_plates`, now holds the plates. Stretched dark patch at the canopy joint (meshes 40/42) remapped to plain paint; a bracket poking through the left frame was pulled back 9 mm.
+- **Triangles:** 292,789 -> 365,811. Largest mesh 56 at about 57,700 vertices (limit 65,535). EDM 13,627,263 -> 16,035,718 bytes.
+- **`itype`:** mesh 51 went from `uint8` to `uint16` (more than 255 vertices), as in v10. Check `Spawn Objects` first.
+- **Validation:** 0 reversed normals, untouched meshes identical, `ModelViewer2.exe` opened it and was responding after 25 s (geometry only, its texture paths are not mounted), install and rollback tested on a copy.
+- **To check in DCS:** `Spawn Objects`, FPS, handle opacity by day, handle glow and red lamp at night, plate colour against the old paint.
+- **Pending:** throttle quadrant body is still the old low-poly part.

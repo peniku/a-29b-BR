@@ -1,5 +1,6 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
+dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
 
 local dev = GetSelf()
 
@@ -9,8 +10,10 @@ make_default_activity(update_time_step)
 local flaps_ind        = get_param_handle("D_FLAPS_IND")
 local EFM_READY        = get_param_handle("EFM_READY")
 local EFM_FLAPS_TARGET = get_param_handle("EFM_FLAPS_TARGET")
+local EFM_FLAPS_JAMMED = get_param_handle("EFM_FLAPS_JAMMED")
 
-local syncing = false
+local syncing            = false
+local flaps_dmg_reported = false
 
 dev:listen_command(device_commands.flaps)
 
@@ -51,6 +54,17 @@ function update()
         end
     end
     flaps_ind:set(get_aircraft_draw_argument_value(9))
+
+    -- Flaps overspeed jam notification + Master Warning (until acknowledged or repaired)
+    local flaps_dmg = (EFM_FLAPS_JAMMED:get() >= 0.5)
+    if flaps_dmg and not flaps_dmg_reported then
+        flaps_dmg_reported = true
+        set_warning(WARNING_ID.FLAPS_OVSPD, 1)
+        print_message_to_user("FLAPS OVERSPEED — FLAPS JAMMED!", 10)
+    elseif (not flaps_dmg) and flaps_dmg_reported then
+        flaps_dmg_reported = false
+        set_warning(WARNING_ID.FLAPS_OVSPD, 0)
+    end
 end
 
 need_to_be_closed = false -- close lua state after initialization

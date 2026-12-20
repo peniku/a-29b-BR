@@ -26,6 +26,8 @@ WARNING_ID = {
     OIL_TEMP        = counter(),
     OXYGEN          = counter(),
     LDG_GEAR        = counter(),
+    GEAR_OVSPD      = counter(),
+    FLAPS_OVSPD     = counter(),
 }
 
 CAUTION_ID = {

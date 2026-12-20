@@ -335,3 +335,17 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
   - `bin/A29B_EFM.dll` compiled cleanly (`245,760` bytes), loaded via `ctypes.WinDLL`.
   - `FM/src/test_physics.cpp` expanded with **Test 9** (ground reverse thrust `-6,094 N`, airborne auto-disengage `+1,262 N`, left wing combat damage roll `-22,125 Nm`, engine damage + repair): **9/9 PASS**.
   - All modified Lua scripts checked for balanced syntax. Ready for in-sim DCS 2.9 testing.
+
+### 2026-12-19 — `v0.9.1` Polish (Overspeed On-Screen + Master Warning, Clean Exhaust, Cold-Start Propeller Spin-Up & Kneeboard Path)
+- **Objective:** Finalize `v0.9.1` based on live DCS 2.9 flight testing feedback:
+  1. **Landing Gear & Flaps Overspeed Notifications (`A29B_EFM.cpp`, `alarm_api.lua`, `gear.lua`, `flaps.lua`):**
+     - Published `EFM_GEAR_DAMAGED`, `EFM_FLAPS_JAMMED`, and `EFM_WING_DAMAGED` via `cockpit_param_api`.
+     - Added `WARNING_ID.GEAR_OVSPD` and `WARNING_ID.FLAPS_OVSPD` so overspeed damage triggers both an on-screen message (`LANDING GEAR OVERSPEED — GEAR DAMAGED!` / `FLAPS OVERSPEED — FLAPS JAMMED!`) and the cockpit **Master Warning** until acknowledged (auto-clears on repair).
+  2. **Clean PT6A-68C Exhaust (`A-29B.lua`):**
+     - Set `smokiness_level = 0.0` and `exhaust_length_ab = 0.0` on both nose `engines_nozzles`, eliminating the unrealistic white smoke streaks passing beside the propeller and cockpit canopy.
+  3. **Realistic Cold-Start Propeller Spin-Up (`A29B_EFM.cpp`):**
+     - Adjusted cold-start spool constants (`spool_tau = 7.5 s`, shutdown `5.0 s`) and progressive free-turbine propeller acceleration (`Ng > 14%`, `idle_blend^2.4`, `np_tau = 3.2 s`).
+     - Removed manual `array[407]` overwrites in `ed_fm_set_draw_args*` (letting DCS `3ARG_PROC_BLUR` manage `arg 407` natively) and converted `ED_FM_PROPELLER_1_RPM` to `rad/s` (`S.np_rpm * 2*PI/60`) so the 5 blades visibly accelerate from standstill before blending into the blur disk.
+  4. **Built-in Kneeboard Path (`Cockpit/Scripts/KNEEBOARD/pages/`):**
+     - Moved the 3 kneeboard PNGs from `KNEEBOARD/IMAGES/` to `Cockpit/Scripts/KNEEBOARD/pages/` (the exact directory scanned by DCS's `KNEEBOARD/indicator/init.lua`) so every user gets the kneeboard automatically via `RShift + K`.
+- **Verification:** `bin/A29B_EFM.dll` (`246,272` bytes, `WinDLL` OK), **9/9 PASS** in `test_physics.cpp`, validated and approved in DCS 2.9 by the user. Released in **`v0.9.1`**.

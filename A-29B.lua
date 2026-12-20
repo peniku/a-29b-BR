@@ -179,10 +179,10 @@ A_29B =  {
 				pos 		=  {2.427,-0.565,0.563}, -- nozzle coords
 				elevation   =  0, -- AFB cone elevation –- for engines mounted at an angle to fuselage, change elevation
 				diameter	 = 0*0.1, -- AFB cone diameter
-				exhaust_length_ab   = -3.0, -- lenght in m
-				exhaust_length_ab_K = 0.3, -- AB animation
+				exhaust_length_ab   = 0.0, -- lenght in m
+				exhaust_length_ab_K = 0.0, -- AB animation
 				engine_number  = 1, --both to first engine
-				smokiness_level     = 	0.1,  --both to first engine
+				smokiness_level     = 	0.0,  -- PT6A-68C clean exhaust (eliminates white smoke streak along cockpit/prop)
 			},
 	
 			[2] = 
@@ -190,10 +190,10 @@ A_29B =  {
 				pos 		=  {2.427,-0.565,-0.563}, -- nozzle coords
 				elevation   =  0, -- AFB cone elevation
 				diameter	 = 0*0.1, -- AFB cone diameter
-				exhaust_length_ab   = -3.0, -- lenght in m
-				exhaust_length_ab_K = 0.3, -- AB animation
+				exhaust_length_ab   = 0.0, -- lenght in m
+				exhaust_length_ab_K = 0.0, -- AB animation
 				engine_number  = 1, --both to first engine
-				smokiness_level     = 	0.1,  --both to first engine
+				smokiness_level     = 	0.0,  -- PT6A-68C clean exhaust (eliminates white smoke streak along cockpit/prop)
 			},
 			
 		

@@ -17,10 +17,12 @@ local GEAR_RIGHT_LIGHT  = get_param_handle("GEAR_RIGHT_LIGHT")
 local GEAR_HANDLE_LIGHT = get_param_handle("GEAR_HANDLE_LIGHT")
 local EFM_READY         = get_param_handle("EFM_READY")
 local EFM_GEAR_TARGET   = get_param_handle("EFM_GEAR_TARGET")
+local EFM_GEAR_DAMAGED  = get_param_handle("EFM_GEAR_DAMAGED")
 
 local syncing              = false
 local gear_beep_suppressed = false
 local gear_warning_active  = false
+local gear_dmg_reported    = false
 
 function post_initialize()
     startup_print("gear: postinit start")
@@ -123,6 +125,17 @@ function update()
     elseif (not want_warn) and gear_warning_active then
         set_warning(WARNING_ID.LDG_GEAR, 0)
         gear_warning_active = false
+    end
+
+    -- Landing gear overspeed damage notification + Master Warning (until acknowledged or repaired)
+    local gear_dmg = (EFM_GEAR_DAMAGED:get() >= 0.5)
+    if gear_dmg and not gear_dmg_reported then
+        gear_dmg_reported = true
+        set_warning(WARNING_ID.GEAR_OVSPD, 1)
+        print_message_to_user("LANDING GEAR OVERSPEED — GEAR DAMAGED!", 10)
+    elseif (not gear_dmg) and gear_dmg_reported then
+        gear_dmg_reported = false
+        set_warning(WARNING_ID.GEAR_OVSPD, 0)
     end
 end
 
