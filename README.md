@@ -80,6 +80,7 @@
 Remaining items, tracked in **[Issue #22](https://github.com/peniku/a-29b-BR/issues/22)**:
 
 - **Damage Model:** bullet-hole visuals on the nose and fuselage, a separating canopy, and hit-point tuning from flight feedback.
+- **New Propeller ([#25](https://github.com/peniku/a-29b-BR/issues/25)):** high-detail 5-blade Hartzell model with dedicated PBR textures and a realistic spinning blur.
 - **Audio Warnings:** stall horn and `Vne` warning.
 - **Cold Start & Quality of Life:** full cockpit Cold Start audit with `A29B_EFM.dll`, and more ready-to-fly Caucasus QuickStart missions.
 - **Visuals & Night Ops:** Night/NVG cockpit & external lighting audit, plus remaining 3D/PBR cockpit upgrades (left console & Martin-Baker Mk.10LCX seat).
