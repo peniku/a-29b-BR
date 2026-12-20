@@ -50,6 +50,7 @@
 | **CMFD glass reflection, subtle LCD backlight vignette, and softer symbology** | `v0.8.6` |
 | Fixed **`PROP` switch** metal material (`ICE PROT` panel), recessed floor plates, stick module & boot, and **new 3D stick grip + visible pedal linkage** | `v0.8.6` / `v0.8.7` |
 | **Livery-proof inner canopy frame (`A29B_frame_int`)** with dedicated interior textures + **DXT5 `a29b_01` RoughMet re-encode** fixing pitch-black shaded fuselage skins | `Unreleased` |
+| **Translucent landing gear handle** (amber backlight core + red transit lamp), **larger domed gear lights**, **black T-cap on `LDG` switch**, and **rounded console plates/edges with 3D screws** | `Unreleased` |
 
 ### External Lights & Weapons
 | Improvement | Version |
@@ -117,6 +118,9 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 # Changelog
 
 ## Unreleased (by Pipo)
+
+### Added
+- **Cockpit v10 3D & PBR upgrades (`Cockpit/Shape/Cockpit_A-29B.EDM`):** translucent wheel-shaped landing gear handle with amber panel-lit core (`arg 201`) and red transit lamp (`arg 212`), larger domed green gear lights (`5.5 -> 8.7 mm`), black T-cap on the `LDG` switch (`arg 938`), rounded plate corners and console edges on both sides, and 12 3D screws on the left console skin.
 
 ### Fixed
 - **Livery-proof inner canopy frame (`Cockpit/Shape/Cockpit_A-29B.EDM`):** separated the interior canopy frame meshes (`40` and `42`) from exterior material `a29b_01.bmp` onto a dedicated `A29B_frame_int` material (`Textures/a29b_frame_int.dds` + `_RoughMet.dds`) so external liveries no longer recolor the inside of the cockpit bow.

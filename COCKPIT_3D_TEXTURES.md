@@ -454,3 +454,16 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - `Textures/a29b_frame_int_RoughMet.dds` (2048 px DXT1, mipmaps): from the RoughMet approved the same day. It is loaded by name, not referenced by the EDM.
 - **Limits:** the outer faces of these two meshes also stop following the livery; they face away from the pilot. `Shapes/a-29b.EDM` (external view) is unchanged.
 - **Validation:** `ModelViewer2.exe` opened it in cockpit view and was still running after 25 s; install and rollback tested on a copy.
+
+### Execution — Cockpit v10: translucent gear handle, gear lights, LDG switch cap, rounded plates
+- **Date:** 2026-12-19
+- **Status:** `APPROVED IN DCS BY THE USER (2026-12-19)`. Package in `Dev/cockpit_trem_v10/` (git-ignored): `instalar.ps1`, `voltar_para_v9.ps1`, `novo/`, `v9/`, `fontes/`, `previa.png`.
+- **User request (real cockpit photos):** translucent gear handle with an amber core that glows at night, larger domed gear lights, black T cap on the LDG switch, rounded plate corners and screws instead of a flat look.
+- **Gear handle (node 706):** wheel-shaped smoky plastic shell (mesh 28), amber core (mesh 30) lit by panel backlight `arg 201`, red lamp and ring (mesh 3) on the existing `arg 212`.
+- **Gear lights (meshes 1, 2, 4):** domes 8.7 mm wide, was 5.5 mm; same args 209/210/211. Emission raised to 1.6.
+- **LDG switch (node 843):** black T cap, moves with `arg 938`.
+- **Plates (meshes 48, 49):** 7 base plates rebuilt with 3.6 mm corners and their 7 black panels with 2.4 mm corners, both sides. Lettering UVs are exact (fit error 0.0000). The gear plate was already rounded.
+- **Consoles (mesh 56):** flat 6 mm chamfer replaced by a smooth quarter round, both sides. **Screws (mesh 59):** 12 added to the left grey skin; positions are approximate.
+- **EDM structure:** no mesh, node or material added. Materials 9 and 10 were unused and became the plastic and the core; materials 0-3 now use `a29b_gear_knob`. Meshes 28 and 30 (two instrument glasses) were merged into mesh 27 to free their slots.
+- **`itype`:** small rebuilt meshes (1, 2, 4, 28, 30) went from `uint8` to `uint16` because they now exceed 255 vertices. This is the unconfirmed `Spawn Objects` precaution: check it first.
+- **Validation:** 0 reversed normals, untouched meshes identical, glasses in place, `ModelViewer2.exe` still running after 25 s, install and rollback tested on a copy.
