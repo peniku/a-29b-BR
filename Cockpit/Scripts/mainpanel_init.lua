@@ -124,6 +124,20 @@ ASIOff.input          = {0, 1}
 ASIOff.output         = {0, 1}
 ASIOff.parameter_name		= "ELEC_AVIONICS_OK"
 
+-- Canopy v12: Functional 360-deg Standby Magnetic Compass (Node 962, arg 757)
+StandbyCompassHeading               = CreateGauge()
+StandbyCompassHeading.arg_number    = 757
+StandbyCompassHeading.input         = {0.0, 2.0 * math.pi}
+StandbyCompassHeading.output        = {0.0, 1.0}
+StandbyCompassHeading.controller    = controllers.base_gauge_MagneticHeading
+
+-- Canopy v12: Subtle G-load cable harness flex (Node 963, arg 758; 1G = rest 0.0)
+CanopyCableGFlex                    = CreateGauge()
+CanopyCableGFlex.arg_number         = 758
+CanopyCableGFlex.input              = {-2.0, 1.0, 6.0}
+CanopyCableGFlex.output             = {-1.0, 0.0, 1.0}
+CanopyCableGFlex.controller         = controllers.base_gauge_VerticalAcceleration
+
 PnlBacklight	                 = CreateGauge("parameter")
 PnlBacklight.arg_number      	= 201
 PnlBacklight.input           	= {0,1}

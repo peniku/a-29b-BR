@@ -502,3 +502,37 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **`Shapes/a-29b.EDM`:** split into breakable parts for the damage model. Cells, draw arguments and EDM v10 format notes are in `FM_INVESTIGATION.md` (*Full Damage Model v1*). Material assignments and UVs of the original surfaces are unchanged, so existing liveries keep working.
 - **`Liveries/A-29B/EDA/a29b_01.dds` (4096 px, same size and format):** updated codes (`FAB 5944`, `A-29B`, `A-07`), stars inside the national roundels and refreshed colors.
 - **Status:** `RELEASED IN v1.0.0 (2026-12-20)`.
+
+---
+
+### Execution — Cockpit v12: Ground-up 3-step canopy bow, symmetric mirrors, functional 360° magnetic compass, Embraer wire harness & breaker grip (Issue #28)
+- **Date:** 2026-12-20
+- **Status:** `INSTALLED LOCALLY & COMMITTED (NOT PUSHED) — AWAITING USER TEST IN DCS`
+- **Backup & Rollback:** `Dev/canopy_v12/v11_1_backup/` + instant rollback script `Dev/canopy_v12/voltar_para_v11_1.ps1` (git-ignored).
+- **1-Click Future Edit & Rebuild Pipeline (documented in `Dev/canopy_v12/README_EDITING.md`):**
+  1. Source Blender scene & generator: `Dev/canopy_v12/build_canopy_v12_iter13.py` -> outputs `Dev/canopy_v12/canopy_v12_patch.blend` (and live-reloads into `canopy_v12_work.blend` via `live_watcher.py`).
+  2. Texture atlas generator: `Dev/canopy_v12/build_v12_textures.py` -> writes 2048 px lossless PNGs (`Textures/a29b_canopy_v12.png`, `Textures/a29b_canopy_v12_RoughMet.png`, `Textures/a29b_canopy_v12_lm.png`).
+  3. Mesh exporter: `Dev/canopy_v12/export_v12_meshes.py` -> exports triangulated meshes + exact EDM `M58` mirror UVs into `Dev/canopy_v12/v12_export.npz`.
+  4. Binary EDM v10 patcher: `Dev/canopy_v12/patch_edm_v12.py` -> patches `Cockpit/Shape/Cockpit_A-29B.EDM` cleanly from `v11_1_backup` and runs automated canopy-open + node/material verification.
+  5. Run everything in 1 command after any edit: `.\Dev\canopy_v12\rebuild_v12.ps1`.
+- **What was modelled from scratch (13 Blender iterations visually verified against 10 real A-29B photos from Issue #28):**
+  1. **True 3-step canopy bow (`V12_Canopy_Arch_3Step`):** slim ~15 mm rounded protruding outer fin projecting `-46 mm` aft toward the pilot's head (Step 1) -> intermediate riveted flange plate (Step 2) -> recessed inner structural arch stepped `+9 mm` forward toward the windshield (Step 3), with a subtle hair-thin 12:00 vertical seam groove (no hard center bar) and authentic non-uniform painted-gray fasteners (`V12_Arch_Real_Fasteners`).
+  2. **Symmetric curved-arc rearview mirrors (`V12_Mirror_Left/Right_*`):** straight top & bottom ends with tight corner radii following the canopy curvature, ultra-thin ~2.2 mm black rubber bezel, chamfered 2-screw matte-black side mounting brackets, and reflective glass in `M58` (`Mat 23: a29b_mirror`, `mirror_material`) preserving the exact original `M58` DCS UV projection so both mirrors remain 100% functional (and toggle via `arg 183` / `PNT_MIRROR_LEFT`/`RIGHT`).
+  3. **2-part functional 360° standby magnetic compass (`V12_Compass_*`):**
+     - Complete 360° inner rotating compass ball (`V12_Compass_Inner_Ball`, textured with real reverse-ordered aviation whisky-compass markings `3 N 33 30...` and warm night backlight in `_lm.png`) bound to **new `Node 962` (`V12_Compass_Card_Rot`, `arg 757`)** driven by `controllers.base_gauge_MagneticHeading` in `Cockpit/Scripts/mainpanel_init.lua`.
+     - Outer matte-black housing with crisp hard-edged machined window cutout, recessed spherical front glass lens in `M41` (`Mat 8: glass_instrumental_material`) tucked cleanly inside the plastic wall, fixed white vertical lubber line, asymmetric lower compensator block with 2 calibration screws, downturned curved glare visor, and a compact diagonal-cut metal L-bracket bolted flush inside the Step-2 flange with 2 visible screws.
+  4. **Embraer right-side wire harness & printed heat-shrink ID sleeves:** twin parallel tapered blue heat-shrink splice sleeves bound by 2 form-fitting flat off-white zip-ties between the compass and right mirror; organic Bézier-curved black wires emerging axially from inside both sleeves, wrapped with printed yellow-cream Embraer MIL-SPEC wire-marker sleeves (`W001-0875-22`, `SP1P25`, `SP1P26`), running behind the right mirror and through a cream-white C-shaped P-clip at ~4:00 (+84°) down to the right console. Bound to **new `Node 963` (`V12_Cable_G_Motion`, `arg 758`)** driven by `controllers.base_gauge_VerticalAcceleration` for subtle G-load flex.
+  5. **High-detail lower-left canopy breaker grip + left groove cable:** curved sheet-metal L-bracket bolted flush into the solid arch with 2 visible screws, ribbed matte-black cylinder, upper collar, flared conical lower skirt + articulated clevis fork, tapered tan lock pin, primary large split steel pull-ring + secondary right-side spring clip loop (clear of Step-1 outer fin), plus thin black wire (`V12_Left_Groove_Cable`) tucked in the Step-2/Step-3 valley up to the left mirror.
+- **EDM v10 Binary Patch Summary (`Cockpit/Shape/Cockpit_A-29B.EDM`):**
+  - **Material 11** (`Alumínio`, previously unused / 0 meshes) replaced by `A29B_canopy_v12` (`def_material`, diffuse `a29b_canopy_v12`, lightmap `a29b_canopy_v12_lm`, auto-loaded PBR `a29b_canopy_v12_RoughMet.png`).
+  - **Nodes:** `962 -> 964` (appended `Node 962: V12_Compass_Card_Rot` on `arg 757` and `Node 963: V12_Cable_G_Motion` on `arg 758`, both parented to fixed `Node 33: Cockpit Base`; zero existing node indices shifted).
+  - **Meshes patched:**
+    - `M57`: `Mat 22 -> Mat 11`, `stride 7 -> 9`, `1,600 -> 13,922` verts (`21,284` tris) — keeps rear pilot mirrors on movable canopy nodes `29/27/28` + adds all v12 opaque geometry on fixed `Node 33` / `962` / `963`.
+    - `M58`: `Mat 23` (`a29b_mirror`), `64 -> 92` verts (`88` tris) on fixed `Node 33` with exact DCS mirror UVs.
+    - `M41`: `Mat 8` (`mat01`), `8 -> 325` verts (`576` tris) on fixed `Node 33` (recessed spherical compass lens).
+    - `M40`, `M42`, `M59`: removed only legacy overlapping front-arch bow triangles (`3,387` in M40, `3,220` in M42) and legacy square compass box (`676` in M59); external nose, movable rear canopy, and all v11 plates/screws untouched.
+- **Validation:**
+  - `patch_edm_v12.py` self-check passed 100%: `M41`, `M58`, and `M57` v12 slots move `0.000 mm` when canopy opens (`arg 26 = 1`), while rear pilot mirrors move `1,279.6 mm` with the movable canopy (matching real A-29B fixed windshield bow in `ref_07.png`).
+  - Opened cleanly in `Y:\DCS World\bin\ModelViewer2.exe` (alive after 8s, zero crash).
+  - Round-trip Blender render directly from the patched binary EDM (`Dev/canopy_v12/verify_edm_front.png` & `verify_edm_macro.png`) confirmed spotless UVs, normals, compass orientation (`3 N 33`), and wire marker readability (`W001-0875-22`, `SP1P25`, `SP1P26`).
+
