@@ -432,3 +432,25 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Checks:** button travel 1-4 mm, stick corners previewed without gaps, EDM opened in `ModelViewer2.exe`, install and rollback rehearsed on a copy.
 - **Rollback:** `Dev/cockpit_stick_ref_v8/voltar_para_v7.ps1` (local, git-ignored).
 - **Result in DCS:** approved by the user, released in `v0.8.7`.
+
+### Execution — Pitch-black shaded side on liveries (a29b_01 RoughMet)
+- **Date:** 2026-12-19
+- **Status:** `APPROVED IN DCS BY THE USER (2026-12-19)` on the EDA livery, external and cockpit views. The other liveries were not reported.
+- **Problem:** with the sun from the side, every shaded surface using material `a29b_01.bmp` (fuselage, fin, inner canopy frame) went fully black, even its white and yellow paint.
+- **Change (made with Gemini):** `Liveries/A-29B/EDA/a29b_01_Roughmet.dds`, `Liveries/A-29B/USAFAFSOC/a29b_RoughMet.dds` and `Textures/a29b_01_RoughMet.dds` re-encoded as 2048 px DXT5. EDA mean values: AO (R) 248 -> 255, roughness (G) 50 -> 129, metallic (B) 14 -> 8.
+- **Cause (not isolated):** the EDA AO was already high, so low AO does not explain it. The original EDA file was uncompressed 32-bit without an alpha mask; DCS may misread that format. The roughness change is the other candidate.
+- **Ruled out:** normals and tangents of the main meshes using this material are valid in both EDMs. `a29b_01_nrm.dds` was suspected but was not changed, and the problem is gone.
+- **Pending:** the three new files have no mipmaps (possible shimmer at distance).
+- **Blue inner canopy frame:** solved in v9, below.
+
+### Execution — Cockpit v9: livery-proof inner canopy frame
+- **Date:** 2026-12-19
+- **Status:** `APPROVED IN DCS BY THE USER (2026-12-19): "ficou perfeito"`. Package in `Dev/cockpit_moldura_v9/` (git-ignored): `instalar.ps1`, `voltar_para_v8.ps1`, `novo/`, `v8/`, `fontes/`.
+- **User request:** no livery should ever recolour the inner canopy frame.
+- **Cause:** meshes 40 and 42 used material `a29b_01.bmp`, the name liveries override for the exterior paint. No other cockpit mesh uses it.
+- **Change:**
+  - `Cockpit_A-29B.EDM`: material 7 renamed to `A29B_frame_int`, diffuse now `a29b_frame_int`; two strings appended to the string table (+30 bytes). Meshes, nodes and `itype` are byte-identical.
+  - `Textures/a29b_frame_int.dds` (4096 px DXT1, mipmaps): copy of the default `a29b_01.dds`.
+  - `Textures/a29b_frame_int_RoughMet.dds` (2048 px DXT1, mipmaps): from the RoughMet approved the same day. It is loaded by name, not referenced by the EDM.
+- **Limits:** the outer faces of these two meshes also stop following the livery; they face away from the pilot. `Shapes/a-29b.EDM` (external view) is unchanged.
+- **Validation:** `ModelViewer2.exe` opened it in cockpit view and was still running after 25 s; install and rollback tested on a copy.

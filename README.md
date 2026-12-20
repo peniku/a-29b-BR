@@ -49,6 +49,7 @@
 | Authentic **FAB `FS 36231` front panel PBR**, satin glareshield, and **high-contrast matte VSI dial** | `v0.8.6` |
 | **CMFD glass reflection, subtle LCD backlight vignette, and softer symbology** | `v0.8.6` |
 | Fixed **`PROP` switch** metal material (`ICE PROT` panel), recessed floor plates, stick module & boot, and **new 3D stick grip + visible pedal linkage** | `v0.8.6` / `v0.8.7` |
+| **Livery-proof inner canopy frame (`A29B_frame_int`)** with dedicated interior textures + **DXT5 `a29b_01` RoughMet re-encode** fixing pitch-black shaded fuselage skins | `Unreleased` |
 
 ### External Lights & Weapons
 | Improvement | Version |
@@ -114,6 +115,12 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Unreleased (by Pipo)
+
+### Fixed
+- **Livery-proof inner canopy frame (`Cockpit/Shape/Cockpit_A-29B.EDM`):** separated the interior canopy frame meshes (`40` and `42`) from exterior material `a29b_01.bmp` onto a dedicated `A29B_frame_int` material (`Textures/a29b_frame_int.dds` + `_RoughMet.dds`) so external liveries no longer recolor the inside of the cockpit bow.
+- **Pitch-black shaded exterior skins:** re-encoded `a29b_01` RoughMet maps (`Liveries/A-29B/EDA/a29b_01_Roughmet.dds`, `Liveries/A-29B/USAFAFSOC/a29b_RoughMet.dds`, `Textures/a29b_01_RoughMet.dds`) as DXT5 with updated roughness/AO (validated on the EDA livery in DCS 2.9; mipmap regeneration pending).
 
 ## Version 0.9.0 (by Pipo) - 19 Dec 2026
 
