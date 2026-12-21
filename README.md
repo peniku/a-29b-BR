@@ -10,7 +10,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.0.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.0.0) — Download `A-29B-v1.0.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.0.1`](https://github.com/peniku/a-29b-BR/releases/tag/v1.0.1) — Download `A-29B-v1.0.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -66,6 +66,7 @@
 | Fixed **`PROP` switch** metal material (`ICE PROT` panel), recessed floor plates, stick module & boot, and **new 3D stick grip + visible pedal linkage** | `v0.8.6` / `v0.8.7` |
 | **Livery-proof inner canopy frame (`A29B_frame_int`)** with dedicated interior textures + **4K EDA livery & DXT5 mipmapped `a29b_01` RoughMet maps** fixing pitch-black shaded fuselage skins | `v0.9.1` |
 | **Cockpit v10 & v11 3D overhaul:** milky-white backlit gear handle, larger domed gear lights, black T-cap on `LDG` switch, real 3D bolted sheet-metal leg/console/pedestal/seat plates with recesses, real gaps, **213 screws & 108 rivets**, and painted fake black lines removed (v11.1 canopy-open screw binding fix) | `v0.9.1` / `v0.9.1-hotfix1` |
+| **Cockpit v12 movable canopy bow & interior hardware rebuild ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** 3-step steel canopy bow and rigid side rails with continuous outer fin, straight windshield seam (`±0.5 mm`), slim tapered side fairing, symmetric clickable rearview mirrors, functional 360° backlit standby magnetic compass (`arg 757`), Embraer wire harness with markers & subtle G-load flex (`arg 758`), canopy breaker grip, rounded left grab handle, utility spotlights, and side-rail lock hardware bound to the movable canopy (`arg 26`) | `v1.0.1` |
 
 ### External Lights & Weapons
 | Improvement | Version |
@@ -132,6 +133,23 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.0.1 (by Pipo) - 20 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.0.1.md`](./RELEASE_NOTES_v1.0.1.md).
+
+### Added
+- **Cockpit v12 Movable Canopy Bow & Interior Hardware (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Textures/a29b_canopy_v12*.png`, `Cockpit/Scripts/mainpanel_init.lua` — #28):**
+  - Rebuilt 3-step steel canopy bow and rigid flat-faced side rails with a continuous outer fin tapering smoothly into the elbows, matching the original interior grey (`RGB 134, 144, 150`) and splicing cleanly onto the rear canopy at `Y = 0.015`.
+  - **Functional 360° standby magnetic compass (`arg 757`):** 2-part backlit sphere inside a matte-black housing with recessed spherical glass, white lubber line, visor hood, and diagonal-bolted metal bracket.
+  - **Embraer right-side wire harness (`arg 758`):** twin blue heat-shrink connectors, off-white zip-ties, curved black cables with printed MIL-SPEC yellow markers (`W001-0875-22`, `SP1P25`, `SP1P26`), C-clamp, and subtle G-load flex.
+  - **Side-rail interior details:** twin articulated utility spotlights, right-side lock box with hazard placard and stainless pushrod, left-side lock track, canopy breaker grip, left groove cable, and rounded tubular left grab handle.
+  - **Slim tapered exterior side fairing** and straight seam alignment (`±0.5 mm`) against the fixed windshield post (`M40`).
+
+### Fixed
+- **Canopy binding & alignment:** bound the entire v12 bow, rails, mirrors, compass, and wire harness to the movable canopy (`arg 26`) with `0.000 mm` drift against the rear canopy at every open angle.
+- **Rearview mirrors:** rebuilt symmetric curved mirrors, fixed right-mirror face winding so both mirrors render properly, and moved clickable connectors onto the new mirror glass.
+- **Cockpit finish:** eliminated z-fighting on small fittings, bevelled hard-edged brackets, removed the redundant static red lock lever where the working canopy handle sits, and removed the old square compass box and rail lamps.
 
 ## Version 1.0.0 (by Pipo) - 20 Dec 2026
 

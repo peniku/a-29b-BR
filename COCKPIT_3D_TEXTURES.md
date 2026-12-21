@@ -615,4 +615,4 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - fold check 0 on both objects;
   - `ALL_EDM_SELF_CHECKS_PASSED`;
   - ModelViewer2 loads the file.
-  - Awaiting the user's check.
+  - **Approved in DCS World by the owner (20 Dec 2026) — published in `v1.0.1`.**
