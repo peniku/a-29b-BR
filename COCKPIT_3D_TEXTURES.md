@@ -632,4 +632,4 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 
 **Verification:** 0 folds / 0 degenerate faces on the arch and fairings; `ALL_EDM_SELF_CHECKS_PASSED` (drift 0.000 mm); renders checked; ModelViewer2 stayed running for 25 s with the file (no log found, so load errors were not checked). A few P-clip/screw parts remain 2.1-3.4 mm off the skin.
 
-**Status:** pending the user's test in DCS.
+**Status:** tested and approved by the user in DCS.
