@@ -616,3 +616,8 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - `ALL_EDM_SELF_CHECKS_PASSED`;
   - ModelViewer2 loads the file.
   - **Approved in DCS World by the owner (20 Dec 2026) — published in `v1.0.1`.**
+
+#### 4K Liveries Update — EDA & Afghan Air Force (`YA-1408`, `13-2006`) (20–21 Dec 2026)
+- **Updated `Liveries/A-29B/EDA/a29b_01.dds`:** replaced legacy 2K texture with the owner's new 4K (`4096×4096`, DXT5, 13 mipmaps) EDA livery — tested and approved in DCS World.
+- **Added `Liveries/A-29B/AAF YA-1408/` (`Afghan Air Force (YA-1408)`):** 4K (`4096×4096`, DXT5, 13 mipmaps) in-service Afghan Air Force livery with wing/tail roundels, armored side cockpit plates, grey wheel wells, and shared 4K `Textures/a29b_01_RoughMet.dds`.
+- **Added `Liveries/A-29B/AAF 13-2006/` (`Afghan Air Force / USAF FMS (13-2006)`):** 4K (`4096×4096`, DXT5, 13 mipmaps) US FMS delivery/training scheme without roundels, sharing `Textures/a29b_01_RoughMet.dds`.

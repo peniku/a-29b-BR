@@ -67,6 +67,7 @@
 | **Livery-proof inner canopy frame (`A29B_frame_int`)** with dedicated interior textures + **4K EDA livery & DXT5 mipmapped `a29b_01` RoughMet maps** fixing pitch-black shaded fuselage skins | `v0.9.1` |
 | **Cockpit v10 & v11 3D overhaul:** milky-white backlit gear handle, larger domed gear lights, black T-cap on `LDG` switch, real 3D bolted sheet-metal leg/console/pedestal/seat plates with recesses, real gaps, **213 screws & 108 rivets**, and painted fake black lines removed (v11.1 canopy-open screw binding fix) | `v0.9.1` / `v0.9.1-hotfix1` |
 | **Cockpit v12 movable canopy bow & interior hardware rebuild ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** 3-step steel canopy bow and rigid side rails with continuous outer fin, straight windshield seam (`±0.5 mm`), slim tapered side fairing, symmetric clickable rearview mirrors, functional 360° backlit standby magnetic compass (`arg 757`), Embraer wire harness with markers & subtle G-load flex (`arg 758`), canopy breaker grip, rounded left grab handle, utility spotlights, and side-rail lock hardware bound to the movable canopy (`arg 26`) | `v1.0.1` |
+| **4K Liveries Pack Expansion:** refreshed **4K EDA** livery (`4096×4096` DXT5, 13 mipmaps) and two new **4K Afghan Air Force** liveries — **`Afghan Air Force (YA-1408)`** and **`Afghan Air Force / USAF FMS (13-2006)`** using shared 4K `a29b_01_RoughMet` | `main` (unreleased) |
 
 ### External Lights & Weapons
 | Improvement | Version |
