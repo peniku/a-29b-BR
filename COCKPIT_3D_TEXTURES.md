@@ -597,3 +597,22 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Fix:** new `_under_m40(pt)` weight (1 forward of `m40_rear_y_ext(z)`, 0 more than 12 mm aft of it, smooth blend). It multiplies the legacy x-clamp weight in both elbow branches and the x term of the fin-scale excess. After the rail, the fin scale now ramps smoothly 1.0 → 0.90 → 0.81 → 0.71 → 0.61 → 0.56 and then stays around 0.55–0.60 up the post (limited by the original skin). Overall minimum is 0.54 (was 0.39). Fold check: 0 crease edges.
 - **Debug aid:** `V12_DBG_FIN=1` prints the fin scale and the binding constraint for each left elbow/rail station.
 - **Result:** all self-checks pass and ModelViewer2 loads the file. Awaiting the user's check in Blender and DCS.
+
+#### v12 rework — Iteration 27: rigid rail, straight M40 seam, straight fairing (Issue #28)
+- **User feedback on iteration 26:**
+  - it changed other areas: the aft rail edge rose and the front elbow flank grew over the metal post;
+  - a gap was visible between the canopy elbow and the M40 post;
+  - the fairing "pin" poked through, then looked bent and fat;
+  - the rail sides looked like rubber. They are steel and must be straight and flat, with only rounded edges and a smooth rise at the aft splice.
+- **Measured first:** geometry was diffed between all EDM commits (left side, per 5 cm of Y) to find exactly what each iteration moved.
+- **Changes in `build_canopy_v12_iter22.py`:**
+  - Reverted the iteration-26 change to the elbow flank clamp (the `_under_m40` weight now only affects the fin-scale excess). Outer rail shoulder (idx 13–14) eased to the M40 outer x from Y=0.36, so there is no side step at Y=0.56.
+  - **Straight M40 rear edge:** ray measurements on the M40 mesh show its rear edge is a straight line, `y = 0.7375 + 0.52 (z - 0.60)` (error < 1.5 mm, z 0.48–0.76). The old bent table left a 6 mm gap above the fairing and a 9 mm overlap below it. `m40_rear_y`/`m40_rear_y_ext` now use the line, and the sill end moved from 0.684 to `Y_SILL = 0.6643`. Seam gap at x 0.418 is now within ±0.5 mm from z 0.48 to 0.66. A ~6 mm groove remains at x ≥ 0.428 below z 0.55, where M40 has its own bevelled edge.
+  - **Rigid rail:** after the fin scale, every profile line between Y=0.18 and Y=0.56 is the straight segment between those two end rings, measured at 0.0 mm deviation on all 17 lines (it was up to 6 mm). Aft of Y=0.18 the smooth rise into the exact M42 splice is kept, based on that line. The iteration-27a idx 15/16 line hack was removed.
+  - **Side fairing:** now a straight, slim cone. Axis, top and bottom edges are straight from the M40 fairing end (Y=0.716, h 11.5 mm) to a tip at Y=0.615. Height and protrusion shrink linearly, the tip stays under the canopy top edge, and a safety clamp reports if it ever has to act (it did not).
+- **Not applied:** a larger triangular gusset (`V12_ELB_H0/H3` env, default 0.095/0.085). It thinned the fin and opened a glass gap, so the defaults are unchanged.
+- **Result:**
+  - fold check 0 on both objects;
+  - `ALL_EDM_SELF_CHECKS_PASSED`;
+  - ModelViewer2 loads the file.
+  - Awaiting the user's check.
