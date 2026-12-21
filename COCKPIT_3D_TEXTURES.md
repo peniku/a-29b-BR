@@ -621,3 +621,15 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Updated `Liveries/A-29B/EDA/a29b_01.dds`:** replaced legacy 2K texture with the owner's new 4K (`4096×4096`, DXT5, 13 mipmaps) EDA livery — tested and approved in DCS World.
 - **Added `Liveries/A-29B/AAF YA-1408/` (`Afghan Air Force (YA-1408)`):** 4K (`4096×4096`, DXT5, 13 mipmaps) in-service Afghan Air Force livery with wing/tail roundels, armored side cockpit plates, grey wheel wells, and shared 4K `Textures/a29b_01_RoughMet.dds`.
 - **Added `Liveries/A-29B/AAF 13-2006/` (`Afghan Air Force / USAF FMS (13-2006)`):** 4K (`4096×4096`, DXT5, 13 mipmaps) US FMS delivery/training scheme without roundels, sharing `Textures/a29b_01_RoughMet.dds`.
+
+## Iteration 28: straight steel-block side rail (Issue #28)
+
+**Goal:** the user asked for the movable-canopy side rail to read as a solid block of metal (first tried as an unsaved test in Blender 5.3, then approved).
+
+**Change** (`Dev/canopy_v12/build_canopy_v12_iter22.py`):
+- Every profile line of each side rail is now one straight segment from the M42 splice ring (Y=0.015) to the elbow ring (Y=0.56). This replaces the Iteration 27 rail (straight only from Y=0.18, curved rise aft). Both end rings are unchanged.
+- New `reseat_on_straight_rail()` pass: parts placed by fixed coordinates (rivets, cable loom, P-clips, seal bead, lock hardware, grab handle, utility lights, screws) follow the local skin displacement (up to 25.7 mm).
+
+**Verification:** 0 folds / 0 degenerate faces on the arch and fairings; `ALL_EDM_SELF_CHECKS_PASSED` (drift 0.000 mm); renders checked; ModelViewer2 stayed running for 25 s with the file (no log found, so load errors were not checked). A few P-clip/screw parts remain 2.1-3.4 mm off the skin.
+
+**Status:** pending the user's test in DCS.
