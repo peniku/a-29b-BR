@@ -536,3 +536,33 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - Opened cleanly in `Y:\DCS World\bin\ModelViewer2.exe` (alive after 8s, zero crash).
   - Round-trip Blender render directly from the patched binary EDM (`Dev/canopy_v12/verify_edm_front.png` & `verify_edm_macro.png`) confirmed spotless UVs, normals, compass orientation (`3 N 33`), and wire marker readability (`W001-0875-22`, `SP1P25`, `SP1P26`).
 
+
+#### v12 rework — Iteration 21: exterior bow fixes (Issue #28, Blender only, EDM not patched yet)
+- **Context:** the first v12 test (`3ce4ef7`, never pushed) bound the bow to fixed `Node 33` and broke the mirrors (see Issue #28). The Blender-side rework (iterations 14–20, by Gemini) got the interior approved by the user but left 3 exterior faults. Iteration 21 (`Dev/canopy_v12/build_canopy_v12_iter21.py`) fixes them **without touching any interior vertex of the 3-step profile** (profile idx 1–7 unchanged, accessories bit-identical).
+- **Method — original outer skin model:** the outer skin of fixed `M40` + original movable `M42` was sampled and fitted, for every 2° of bow angle (0° = 12 o'clock, 90° = side, centre `X=0, Z=0.58`), as `r = R0 + B*(y-YPK) + Q*(y-YPK)^2` forward of the skin crest `YPK` (max residual < 1.1 mm). Also tabulated: `YM40`, the rear edge of the `M40` frame per angle. Tables: `_SK_*` in the script.
+- **Fault 3 — "bulb" on top:** the bow outer skin rode up to **23 mm above** the `M40`/`M42` skin line (`ang=0`: `r=0.465` at `Y=0.96` vs `0.442`). Fix: `apply_skin_clamp()` soft-clamps (2.5 mm blend) every bow/elbow vertex onto the original skin; forward of the `M40` rear edge it stays 3 mm under the faceted `M40` skin to avoid z-fighting. Section plots: `Dev/canopy_v12/render_iter21_sections_vs_M40_M42.png`.
+- **Fault 2 — dent on the flank (`Z≈0.72`, ±70–76°):** caused by the hard `if pt.z < 0.72` switch that clamped `X` to `m40_outer_x()` (0.410) only below 0.72 → 1–3 cm step. Replaced by a continuous weight (`w_low`, fades 0.69→0.75), a linear extension of `m40_rear_y()` above 0.72 and the skin clamp.
+- **Fault 1 — side fairing ("calombinho"):** `M40` carries a pointed horizontal fairing (peak `X=0.4446` at `Z=0.547`, ~12 mm proud) ending at the split `Y≈0.71`; the original `M42` continued it aft (`Y=0.677` 11 mm, `0.648` 6 mm, `0.627` 2.5 mm, tip `~0.60`). New object `V12_Canopy_Side_Fairings` (both sides, arch material) reproduces those measured sections, starting 5 mm inside the `M40` fairing.
+- **Result:** user approved from the renders ("melhorou bastante"); final check in Blender pending.
+
+#### v12 rework — Iteration 22: more side-rail detail (Issue #28)
+- **References:** `Referencias/canopy/*.png` (aft-looking nose-camera stills).
+- **Added** (`build_canopy_v12_iter22.py`, section 8d): twin black cable loom on the Step-2 ledge of both rails (`V12_Side_CableLoom`, surface-following via BVH ray cast) emerging from the elbow exactly where the arch harness / left groove cable tuck in and ending in the utility-light base; cream P-clips with screws every ~9 cm (`V12_Side_LoomPClips`, `V12_Side_SmallScrews`); rubber canopy seal bead on the lower inner edge (`V12_Side_CanopySealBead`); coil return springs + seat washers on the left lock pushrod (`V12_Side_LockSprings`). A red lock lever was tried and then **removed** in Phase 2: the original functional `Canopy Handle` (EDM node 9, arg 129) already sits at that spot.
+- **Decision:** the redesign stays in the front cockpit; the splice at `Y=+0.015` sits at the intact middle arch, which hides it from inside, so the rear canopy keeps the original `M42`.
+
+#### v12 rework — Phase 2: EDM export on the movable canopy (Issue #28)
+- **Goal:** replace the broken first attempt (`3ce4ef7`, v12 bound to fixed `Node 33`) with the correct architecture: the whole new bow rides on the canopy.
+- **Source:** always `Dev/canopy_v12/v11_1_backup/Cockpit/Shape/Cockpit_A-29B.EDM`. Pipeline: `rebuild_v12.ps1` → `build_canopy_v12_iter22.py` (with `V12_SKIP_RENDER=1`) → `build_v12_textures.py` → `export_v12_meshes.py` → `patch_edm_v12.py` (`V12_EDM_OUT` env var writes to a test path instead).
+- **Meshes:**
+  - `M40` (fixed windshield): untouched.
+  - `M42` (`Node 6 BX_LOD_100`, child of `Node 4 Canopy`, arg 26): exact planar cut at `Y <= +0.015`; triangles that cross the plane are split, with position, normal and UV interpolated. 16,040 → 8,800 tris.
+  - `M57`: `Mat 22 → Mat 11 (A29B_canopy_v12)`, stride 7 → 9, nodes `[29, 27, 28, 6, 962, 963]`. All static v12 geometry is on `Node 6` (inverse `Wn(6)`). 24,333 verts, 38,848 tris.
+  - `M58` (`a29b_mirror`): the 2 original nodes `[26 Object118 (right), 20 Object085 (left)]`, original mirror UV space (no v flip). 92 verts, 88 tris.
+  - `M41` (`mat01`): compass lens on `Node 8 BZ_LOD_100` (canopy). 325 verts, 576 tris.
+  - `M59`: removed only the old square compass box (676 tris) and the old rail utility lights that the v12 lights replace (4,988 tris, canopy node 7, `|x|>0.33`, `y 0.15–0.27`). The functional `Canopy Handle` (node 9, arg 129) stays.
+- **Nodes:** `962 V12_Compass_Card_Rot` (arg 757) and `963 V12_Cable_G_Motion` (arg 758) are now children of `Node 6`, with pivots in Node 6 local space. Node 6 is identity with the canopy closed, so the compass spin axis is +Z.
+- **Atlas:** new Quadrant 1 row-3 swatches `lock_gray` (0,3) and `lamp_lens` (1,3); Quadrant 4 holds the yellow/black hazard placard (`v12_hazard_placard.png`). `export_v12_meshes.py` now fails on any material without a swatch, so nothing silently gets the matte-black default.
+- **Self-check (passed):** at `ABRE=1`, M42, M41, M58 and the v12 part of M57 match the rigid motion of Node 6 with 0.000 mm drift (travel 0.7–1.3 m). At `ABRE=0` the mirror glass sits exactly where it was exported (0.000 mm).
+- **Validation:** round-trip render from the EDM, closed and open (`verify_edm_roundtrip_v2.py`); `ModelViewer2.exe` loads the file with no crash or hang.
+- **File:** `Cockpit/Shape/Cockpit_A-29B.EDM` 16,035,730 → 16,523,711 bytes; the previous file is kept as `Cockpit_A-29B.EDM.bak`.
+- **Status:** local commit only, awaiting the user's DCS test (Spawn Objects, canopy open/close, mirrors, compass). Rollback: `Dev/canopy_v12/voltar_para_v11_1.ps1`.
