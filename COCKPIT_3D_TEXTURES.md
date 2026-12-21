@@ -590,3 +590,10 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Cause:** in iteration 24 the rails were left at full fin size while the first elbow ring needs about 40%. The fin dropped in a single step at `Y=0.56`.
 - **Fix:** the smoothed per-station fin scale is now also applied, at full weight, to the rail rings next to the elbow. The fin tapers gradually from the rail into the elbow. The `M42` splice rings at `Y<=0.18` keep scale 1.0, so the exact splice is unchanged. Fold check: 0 crease edges.
 - **Result:** EDM 16,844,975 bytes. All self-checks pass and ModelViewer2 loads the file. Awaiting the DCS re-test.
+
+#### v12 rework — Iteration 26: rail-to-post curve (Issue #28)
+- **User request (red line on a screenshot):** the rail top edge should continue straight from the rail and then curve smoothly up along the post, with no dip right after the rail.
+- **Cause:** a legacy iteration-21 rule clamped every elbow point with `y > 0.56` to the outer x of the fixed M40 post. The elbow rings right after the rail (`y 0.58–0.68`) sit aft of the M40 rear edge, where there is no post. The rule pulled the outer flank inwards there and shrank the fin to about 55% in a single step.
+- **Fix:** new `_under_m40(pt)` weight (1 forward of `m40_rear_y_ext(z)`, 0 more than 12 mm aft of it, smooth blend). It multiplies the legacy x-clamp weight in both elbow branches and the x term of the fin-scale excess. After the rail, the fin scale now ramps smoothly 1.0 → 0.90 → 0.81 → 0.71 → 0.61 → 0.56 and then stays around 0.55–0.60 up the post (limited by the original skin). Overall minimum is 0.54 (was 0.39). Fold check: 0 crease edges.
+- **Debug aid:** `V12_DBG_FIN=1` prints the fin scale and the binding constraint for each left elbow/rail station.
+- **Result:** all self-checks pass and ModelViewer2 loads the file. Awaiting the user's check in Blender and DCS.
