@@ -10,7 +10,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.1.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.1.0) — Download `A-29B-v1.1.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.1.1`](https://github.com/peniku/a-29b-BR/releases/tag/v1.1.1) — Download `A-29B-v1.1.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -71,6 +71,7 @@
 | **Straight solid-metal canopy side rails ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** both rails now run as one straight block from the rear splice to the front elbow, with rivets, wire loom, clips and lock hardware re-seated on the new surface | `v1.0.2` |
 | **4K Liveries Pack Expansion:** refreshed **4K EDA** livery (`4096×4096` DXT5, 13 mipmaps) and two new **4K Afghan Air Force** liveries — **`Afghan Air Force (YA-1408)`** and **`Afghan Air Force / USAF FMS (13-2006)`** using shared 4K `a29b_01_RoughMet` | `v1.0.2` |
 | **Cockpit v13 Throttle, Left Console, Floor Wear & Canopy Polish ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** sculpted satin-black Embraer L-head throttle grip + billet CNC mount, braided HOTAS wire loom, pleated gaiter, red idle/cutoff trigger, detent gate, 17 animated chrome left-console toggles, dual-tone red/hazard MIL-SPEC shutoff guard, coiled ICS cable, centered smooth `SALVO` collar & concave button, 3 MIL-SPEC green gear lamps (`DIM → / PRESS TO TEST` non-glowing bezel + glowing concave scratched emerald lens), F-5E-inspired weathered side plates, black rubber heel-scuff wear on both rudder floor tracks, closed canopy glass seam (`M43`), smooth circular canopy bow arch, Bishop-frame rail cables & left grab handle, surface-mounted chrome wire grommets, Embraer canopy lock placard & mechanical latch guide | `v1.1.0` |
+| **Canopy arch & side-rail matched paint ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** replaced flat single-colour arch/rail paint with a seamless 3D-baked `4096×2048` painted PBR surface matching the neighbouring cockpit frame grey, with soft tonal variation, fine speckle, light edge wear, and subtle dirt around rivets/cables, plus a `≤ 1 mm` tilt fix eliminating skin clipping on the right lock plate | `v1.1.1` |
 
 ### External Lights & Weapons
 | Improvement | Version |
@@ -137,6 +138,15 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.1.1 (by Pipo) - 21 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.1.1.md`](./RELEASE_NOTES_v1.1.1.md).
+
+### Changed / Fixed
+- **Canopy arch & side-rail paint matched to the cockpit frame (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Textures/a29b_canopy_v12*.png` — #28):**
+  - Rebuilt the `M57` grey arch and side-rail UVs and expanded `a29b_canopy_v12*.png` to `4096×2048` with a seamless 3D-baked painted surface matching the neighbouring cockpit frame (`a29b_frame_int.dds`), adding soft tonal clouds, fine speckle, light edge wear, and subtle dirt around rivets, cables, and inner corners.
+  - Tilted the right lock plate, its window, and screws by up to `1 mm` so the canopy skin no longer clips through its front end.
 
 ## Version 1.1.0 (by Pipo) - 21 Dec 2026
 
