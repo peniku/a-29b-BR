@@ -712,7 +712,7 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 
 ### Execution — Canopy v15 and one-piece glareshield (Issue #28)
 - **Date:** 2026-12-22 (on top of `v1.1.3`, branch `pipo/canopy-v15`)
-- **Status:** `APPROVED BY USER IN DCS WORLD (2026-12-22) — not yet committed`. Rollback kept locally: `Dev/canopy_v15/voltar_para_v1.1.3.ps1` (run with DCS closed).
+- **Status:** `APPROVED BY USER IN DCS WORLD (2026-12-22)`, released in `v1.2.0`. Rollback kept locally: `Dev/canopy_v15/voltar_para_v1.1.3.ps1` (run with DCS closed).
 - **User request:** find and fix every defect of the rebuilt canopy, then check the whole cockpit, mainly the glareshield with open joints.
 - **Canopy (`M40`, `M57`, `M59`):**
   - The bow was interpolated linearly every 10 degrees and the outer fin fairing ended abruptly at 60-72 degrees, which made facets and two shoulder kinks. The bow was refined (4,858 -> 9,074 triangles) and smoothed: largest turn of the outer fin per 17 mm went from 11.2 to 2.6 degrees. It moved by up to 4.6 mm, at the elbows.
@@ -764,9 +764,20 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Checks:** build checks OK, 63,994 triangles, 0 degenerate; back-face result unchanged; lever and flap sweeps repeated. This revision was not opened in ModelViewer2.
 
 #### Revision C — upright flap knob and stick button wear (2026-12-22)
-- **Status:** `INSTALLED LOCALLY, NOT TESTED IN DCS WORLD` (the user said no DCS test was needed for the knob). Rollback: `Dev/throttle_v2/voltar_revisao_b.ps1` (local, git-ignored, not yet run).
+- **Status:** `RELEASED IN v1.2.0`, not tested in DCS World before the release (the user said no DCS test was needed for the knob). Rollback: `Dev/throttle_v2/voltar_revisao_b.ps1` (local, git-ignored, not yet run).
 - **Flap knob (user request, from a reference photo at `DN`):** the knob is now an upright paddle with a thick top rim, a flat face and a tapered foot. It was lying flat.
 - **Flap animation (node 798, argument 912):** pivot lowered to y 0.6013, z 0.1985 (radius about 80 mm, was 40 mm) and travel cut from 45 to 16 degrees, so the knob stays close to vertical at both ends and lines up with `UP` and `DN`. Argument values are unchanged. The `PNT_912` connector was compensated and stays at the same `UP` position.
 - **Stick button wear (user request):** same recipe as the throttle buttons on the 8 moving buttons of mesh 46: grime, fine scratches and metal on edges and ribs for the light ones, light edge wear for the red and black ones. Geometry unchanged.
 - **Textures:** `Textures/a29b_02.dds` and `a29b_02_RoughMet.dds`; only the DXT1 blocks holding button texels changed (11,828 and 2,399 blocks, all needed mip levels). The rest of both files is byte-identical.
 - **Checks:** build checks OK, 63,894 triangles, 0 degenerate, back-face result unchanged, flap sweep touches only the slot; ModelViewer2 loads the file (without textures).
+
+---
+
+### Execution — New propeller blades, spinning and parked (Issue #25)
+- **Date:** 2026-12-22, branch `fellomega/propeller-v2` (on top of `v1.1.3`). Merged in PR #30, released in `v1.2.0`.
+- **Spinning blade:** new `Shapes/a29b_blade.FBX` (one blade, blurred by DCS through `3ARG_PROC_BLUR`) and three new textures: `Textures/a29b_prop_blade.dds`, `_nrm.dds`, `_RoughMet.dds`. Shape and paint were estimated from photos and drawn by script; no photo is used in the textures. The maker's decal is a plain oval because the real text is not readable.
+- **Parked blades:** in `Shapes/a-29b.EDM` only mesh 12 (the old parked blades) was replaced, with the new blades feathered at 80 degrees (4,670 triangles, one added material). The upper limit of `arg 475` on node 120 went from 0.01 to 0.5, with no visible effect in DCS. Every other mesh was read back identical.
+- **`A-29B.lua`:** added `propellorShapeBlurX = 0.6`.
+- **Verification:** ModelViewer2 loaded the EDM without a crash (textures were not mounted there). In DCS the owner of the branch saw the blur, the feathering and the parked blades.
+- **Open points:** the DCS log reports `texture 'a29b_prop_blade_flir' not found`. Full power views and a close look at the parked blades are still to be checked.
+- **Caution:** `a-29b.EDM` is binary and cannot be merged by Git. Do not edit it in another branch while this one is open.

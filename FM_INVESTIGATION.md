@@ -455,3 +455,23 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Result:** tested in DCS by the owner (22 Dec 2026): the strike breaks the propeller and stops the engine.
 - **Open problem:** the propeller keeps spinning on the 3D model after the engine is destroyed. Offline the EFM reports less than 10 RPM within 3 s, so the visible rotation does not follow it. Cause not isolated. To be solved later in Issue #27.
 - **Rollback (DCS closed):** `Dev/prop_strike_v1/voltar_sem_dano_helice.ps1`.
+
+### 2026-12-22 — Propeller feathering, coast-down and blur speed (Issue #25)
+- **Branch:** `fellomega/propeller-v2` (on top of `v1.1.3`). Merged in PR #30, released in `v1.2.0`.
+- **Feathering:** the blade pitch sent to DCS goes to 80 degrees in 5 s at shutdown and back in 3 s once the engine runs. Cold start begins feathered, hot starts do not. This is visual only; forces do not use it.
+- **Coast-down:** below 500 RPM with the engine off, the propeller slows down on its own inertia and stops about 28 s after cutoff.
+- **Blur problem:** on engine start the propeller jumped straight to full blur.
+- **Cause, measured in DCS with a temporary recorder:** DCS sets `arg 475` to `ED_FM_ENGINE_1_RELATED_RPM * Nominal_Fan_RPM` (2000 in `A-29B.lua`), and the blur is on above about 67. The EFM returned Ng there, so the blur began with the propeller at 0 RPM and ended with it still at 109 RPM.
+- **Change:** `ED_FM_ENGINE_1_RELATED_RPM` now returns the propeller speed (`np_rpm / 2000`). Ng goes to the cockpit through the new parameters `EFM_NG` and `EFM_NG_VALID`.
+- **Rule for cockpit scripts:** `sensor_data.getEngineLeftRPM()` is now the propeller speed. Use `get_engine_ng()` from `Systems/engine_api.lua` for Ng. `engine.lua` and `eicas.lua` were changed to use it.
+- **Tests:** 28 of 28 pass in `test_physics.cpp` (3 new). All earlier test results are identical to `v1.1.3`. The old and new EICAS code gave the same values and warnings in an offline comparison (recorded DCS run plus a 0 to 110 % Ng sweep, 0 differences).
+- **Result:** in DCS the owner of the branch confirmed that the propeller now starts turning and gains speed. The EICAS page, the engine sound and the shutdown after this last change are still to be confirmed in DCS.
+- **Open question for Pipo, nothing changed:** the EICAS NP value is calculated from Ng, not from the propeller. At ground idle it shows about 49 %, while the EFM propeller is at 1200 RPM (60 %). Showing the real value alone would trigger the red NP range (52 to 68 % on the ground) at every idle, so the idle propeller speed would have to change too.
+
+### 2026-12-22 — Automatic engine start and shutdown (Win+Home / Win+End)
+- **Branch:** `fellomega/propeller-v2`. Merged in PR #30, released in `v1.2.0`.
+- **What it does:** `Cockpit/Scripts/Systems/autostart.lua` (new device `AUTOSTART`) moves the real cockpit switches in order and waits for the real Ng. A cold start takes about 30 s and a shutdown about 12 s. Both are also in the joystick list, unbound.
+- **Why not `Macro_sequencies.lua`:** `engine.lua` already sends `iCommandEnginesStart` and `iCommandEnginesStop` from the starter switch and the cutoff, so the usual macros would start again by themselves.
+- **Rules:** the throttle must be at idle. Shutdown works only on the ground. Starting one sequence cancels the other. The parking brake is left ON after a start.
+- **Order matters:** the lever must leave cutoff before the starter, because `engine.lua` stops the engine at 15 % Ng while the lever is at cutoff.
+- **Tests:** all scenarios pass in a simulated cockpit outside DCS (start, stop, restart, cancel, no fuel, in the air). A full start and shutdown was recorded in DCS. A switch-by-switch check in DCS is still to be done.

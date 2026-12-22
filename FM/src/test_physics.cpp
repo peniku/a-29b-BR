@@ -110,12 +110,12 @@ int main() {
     // -------------------------------------------------------------------------
     ed_fm_hot_start();
     for (int i = 0; i < 500; ++i) ed_fm_simulate(dt);
-    double idle_ng = ed_fm_get_param(ED_FM_ENGINE_1_RELATED_RPM);
+    double idle_ng = ed_fm_get_param(ED_FM_ENGINE_1_CORE_RELATED_RPM);
     double idle_thr = ed_fm_get_param(ED_FM_ENGINE_1_THRUST);
 
     ed_fm_set_command(2004, -1.0f); // full power
     for (int i = 0; i < 1200; ++i) ed_fm_simulate(dt);
-    double max_ng = ed_fm_get_param(ED_FM_ENGINE_1_RELATED_RPM);
+    double max_ng = ed_fm_get_param(ED_FM_ENGINE_1_CORE_RELATED_RPM);
     double max_thr = ed_fm_get_param(ED_FM_ENGINE_1_THRUST);
     std::printf("Test 3 (PT6A-68C): idle Ng=%.3f Thr=%.0fN | max Ng=%.3f Thr=%.0fN\n",
                 idle_ng, idle_thr, max_ng, max_thr);
@@ -479,6 +479,45 @@ int main() {
         ed_fm_hot_start_in_air(); ed_fm_set_immortal(true); roll_on(20.0, 0.0, 60.0, 0.6, false, 2.0); roll_on(1.2, 0.0, 55.0, 0.6, false, 2.0);
         ok &= check(S.prop_health == 1.0 && S.engine_running, "Immortal mode ignores propeller strikes");
         ed_fm_set_immortal(false);
+    }
+
+    // -------------------------------------------------------------------------
+    // Propeller feathering (visual pitch only)
+    // -------------------------------------------------------------------------
+    {
+        auto pitch = [] { return ed_fm_get_param(ED_FM_PROPELLER_1_PITCH) * 57.29577951; };
+        double step = 0.0;
+        auto run = [&](double sec) {
+            for (int i = 0; i < static_cast<int>(sec / dt); ++i) {
+                const double p0 = pitch(); ed_fm_simulate(dt); step = std::max(step, std::fabs(pitch() - p0));
+            }
+        };
+        ed_fm_cold_start(); ed_fm_simulate(dt);
+        const double parked = pitch();
+        ed_fm_hot_start(); run(3.0);
+        const double idle = pitch();
+        step = 0.0;
+        S.engine_running = false; S.engine_starting = false; run(5.1);
+        const double stopping = pitch(), np_stopping = S.np_rpm;
+        double t_stop = 5.1;
+        while (S.ng_rel > 0.03) { run(dt * 1.5); t_stop += dt; }
+        const double np_at_3 = S.np_rpm;
+        ok &= check(std::fabs(ed_fm_get_param(ED_FM_ENGINE_1_RELATED_RPM) * 2000.0 - S.np_rpm) < 1e-6, "Blur value sent to DCS is the propeller speed");
+        while (S.np_rpm > 0.0 && t_stop < 60.0) { run(dt * 1.5); t_stop += dt; }
+        const double stopped = pitch();
+        S.engine_starting = true;
+        double np_first_unfeather = -1.0;
+        for (int i = 0; i < 10000 && np_first_unfeather < 0.0; ++i) { run(dt * 1.5); if (pitch() < 79.0) np_first_unfeather = S.np_rpm; }
+        run(10.0);
+        const double restarted = pitch();
+        std::printf("Shutdown: Np %.0f RPM at 3%% Ng, stopped %.0f s after cutoff\n", np_at_3, t_stop);
+        ok &= check(np_at_3 > 80.0 && np_at_3 < 120.0 && t_stop > 22.0 && t_stop < 35.0,
+                    "Propeller coasts down slowly after shutdown to a full stop");
+        std::printf("Feather: parked=%.1f idle=%.1f after 5 s=%.1f (Np %.0f) stopped=%.1f unfeathers at Np %.0f restarted=%.1f max step=%.3f deg\n",
+                    parked, idle, stopping, np_stopping, stopped, np_first_unfeather, restarted, step);
+        ok &= check(std::fabs(parked - 80.0) < 0.1 && std::fabs(idle - 23.0) < 1.0 && std::fabs(stopping - 80.0) < 0.1 &&
+                    np_stopping > 200.0 && std::fabs(stopped - 80.0) < 0.1 && np_first_unfeather > 200.0 && std::fabs(restarted - 23.0) < 1.0 && step < 0.5,
+                    "Propeller feathers at shutdown while still turning and unfeathers after start, without jumps");
     }
 
     return ok ? 0 : 1;
