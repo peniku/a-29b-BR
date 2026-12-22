@@ -388,5 +388,98 @@ int main() {
     ok &= check(std::fabs(f1 - 150) < 5 && std::fabs(f2 - 75) < 5 && f3 > 200 && f3 < 241 && f4 < 1e-6 && std::fabs(f5) < 1e-6
                 && need_rep && rep && std::fabs(rfy - cl.fy) < 0.02 * cl.fy, "Tank leak is bounded and respects unlimited fuel / immortal; repair restores everything");
 
+    // -------------------------------------------------------------------------
+    // TEST: Stall and high-alpha drag (EMB-314 flight test, Flight International, March 2002)
+    // -------------------------------------------------------------------------
+    {
+        auto polar = [&](double alpha_deg, double flaps, double& cl, double& cd, double& shake) {
+            ed_fm_hot_start_in_air();
+            ed_fm_set_atmosphere(3000.0, 268.65, 328.6, 0.9093, 70121.0, 0, 0, 0);
+            ed_fm_set_surface(0.0, 0.0, 0, 0, 1, 0);
+            ed_fm_set_current_mass_state(3900.0, -0.4697, -0.552, 0.0, 5800.0, 14500.0, 11500.0);
+            S.flaps_pos = S.flaps_target = flaps;
+            const double a = alpha_deg * DEG2RAD, spd = 80.0;
+            ed_fm_set_current_state(0,0,0, spd,0,0, 0,3000,0, 0,0,0, 0,0,0, 0,0,0,1);
+            ed_fm_set_current_state_body_axis(0,0,0, spd*std::cos(a),-spd*std::sin(a),0, 0,0,0, 0,0,0, 0,0,0, 0,a,0, 0,0);
+            ed_fm_simulate(dt);
+            cl = S.last_cl; cd = S.last_cd; shake = S.shake_amp;
+        };
+        double cl = 0, cd = 0, sh = 0, prev = 0, clmax = 0, clmax_ldg = 0, sh10 = 0, sh14 = 0;
+        bool drag_rises = true;
+        for (double a = 0.0; a <= 40.0; a += 0.25) {
+            polar(a, 0.0, cl, cd, sh);
+            if (cd <= prev) drag_rises = false;
+            prev = cd;
+            clmax = std::max(clmax, cl);
+            if (a == 10.0) sh10 = sh;
+            if (a == 14.0) sh14 = sh;
+            polar(a, 1.0, cl, cd, sh);
+            clmax_ldg = std::max(clmax_ldg, cl);
+        }
+        std::printf("Stall: CLmax clean=%.2f landing=%.2f | shake 10deg=%.3f 14deg=%.3f\n", clmax, clmax_ldg, sh10, sh14);
+        ok &= check(drag_rises, "Drag keeps rising with alpha through the stall (no cheap full-stick turns)");
+        ok &= check(clmax > 1.38 && clmax < 1.50 && clmax_ldg > 1.65 && clmax_ldg < 1.82,
+                    "Maximum lift matches the EMB-314 flight test (94 kt clean, ~84 kt landing)");
+        ok &= check(sh14 > sh10 + 0.02, "Buffet warns before and at the stall");
+    }
+
+    // -------------------------------------------------------------------------
+    // TEST: Propeller ground strike (Issue #27)
+    // -------------------------------------------------------------------------
+    {
+        // h = height of the reported position above the ground, pitch in degrees (nose up +)
+        auto roll_on = [&](double h, double pitch_deg, double spd, double thr, bool wheels, double secs, double ground = 500.0, double slope_deg = 0.0) {
+            const double a = pitch_deg * DEG2RAD;
+            S.throttle_cmd = thr;
+            S.wow_nose = S.wow_left = S.wow_right = wheels;
+            S.gear_pos = S.gear_target = wheels ? 1.0 : S.gear_pos;
+            for (int i = 0; i < (int)(secs / dt); ++i) {
+                ed_fm_set_atmosphere(ground, 284.9, 338.0, 1.167, 95461.0, 0, 0, 0);
+                ed_fm_set_surface(ground, ground, 0, -std::sin(slope_deg*DEG2RAD), std::cos(slope_deg*DEG2RAD), 0);
+                ed_fm_set_current_mass_state(3900.0, -0.4697, -0.552, 0.0, 5800.0, 14500.0, 11500.0);
+                ed_fm_set_current_state(0,0,0, spd,0,0, 0,ground + h,0, 0,0,0, 0,0,0, 0,0,0,1);
+                ed_fm_set_current_state_body_axis(0,0,0, spd*std::cos(a),-spd*std::sin(a),0, 0,0,0, 0,0,0, 0,0,0, 0,a,0, 0,0);
+                ed_fm_simulate(dt);
+            }
+        };
+        const double org = 2.06, cg = 2.06 - 0.552; // static height seen as model origin / as CG
+
+        ed_fm_hot_start(); roll_on(org, 0.0, 5.0, 0.3, true, 5.0);
+        const double tip_org = S.prop_tip_h; roll_on(org - 0.10, -3.0, 40.0, 1.0, true, 5.0); // hard landing, nose low
+        const double tip_low = S.prop_tip_h; const bool safe_org = (S.prop_health == 1.0 && S.engine_running);
+        ed_fm_hot_start(); roll_on(cg, 0.0, 5.0, 0.3, true, 5.0);
+        const double tip_cg = S.prop_tip_h; const bool safe_cg = (S.prop_health == 1.0 && S.engine_running);
+        ed_fm_hot_start_in_air(); S.gear_pos = S.gear_target = 1.0; roll_on(cg + 0.1, 0.0, 45.0, 0.1, false, 3.0); // air start, before touchdown
+        const bool safe_air = (S.prop_health == 1.0);
+        ed_fm_hot_start(); S.immortal = false; roll_on(-3.5, 0.0, 0.0, 0.0, true, 3.0);                             // odd surface above the aircraft
+        const bool safe_roof = (S.prop_health == 1.0 && S.engine_running);
+        ed_fm_hot_start(); roll_on(org, 6.0, 10.0, 0.3, true, 3.0, 500.0, 6.0); roll_on(org, -6.0, 10.0, 0.3, true, 3.0, 500.0, -6.0); // 10% up and down
+        const bool safe_slope = (S.prop_health == 1.0 && std::fabs(S.prop_tip_h - tip_org) < 0.05);
+        std::printf("Prop strike: tip height origin=%.2f CG=%.2f nose-low landing=%.2f m\n", tip_org, tip_cg, tip_low);
+        ok &= check(safe_org && safe_cg && safe_air && safe_roof && safe_slope && std::fabs(tip_org - tip_cg) < 0.03 && tip_low > 0.05,
+                    "Propeller survives taxi, a hard nose-low landing, slopes and odd surfaces");
+
+        ed_fm_hot_start_in_air(); roll_on(20.0, 0.0, 60.0, 0.6, false, 5.0);
+        const double t0 = S.thrust_n; roll_on(1.72 - 0.05, 0.0, 60.0, 0.6, false, 0.08); // 5 cm brush, 0.08 s
+        roll_on(20.0, 0.0, 60.0, 0.6, false, 3.0);
+        const double brush = S.prop_health, tb = S.thrust_n, shake_b = S.shake_amp; const bool run_b = S.engine_running;
+        ok &= check(brush > 0.4 && brush < 0.95 && run_b && tb < 0.95 * t0 && tb > 0.3 * t0 && shake_b > 0.02,
+                    "Light brush bends the blades: less thrust and vibration, engine still runs");
+
+        ed_fm_hot_start_in_air(); roll_on(20.0, 0.0, 60.0, 0.6, false, 5.0); roll_on(1.2, 0.0, 55.0, 0.6, false, 0.1);
+        const double shake_h = S.shake_amp; roll_on(1.2, 0.0, 40.0, 0.6, false, 3.0);
+        const bool dead = !S.engine_running && S.prop_health == 0.0 && S.np_rpm < 10.0 && S.thrust_n == 0.0 && S.torque_rel < 0.01;
+        ed_fm_set_command(CMD_ENGINES_START, 1.0f); roll_on(1.2, 0.0, 0.0, 0.0, false, 5.0);
+        const bool no_restart = !S.engine_running && S.ng_rel < 0.35, need = ed_fm_need_to_be_repaired();
+        ed_fm_repair(); const bool rep = !ed_fm_need_to_be_repaired() && ed_fm_get_param(ED_FM_PROPELLER_1_INTEGRITY_FACTOR) == 1.0;
+        std::printf("Prop strike: brush health=%.2f thrust %.0f -> %.0f N | belly shake=%.2f dead=%d no_restart=%d repaired=%d\n",
+                    brush, t0, tb, shake_h, dead, no_restart, rep);
+        ok &= check(dead && no_restart && need && rep && shake_h > 0.3, "Belly landing breaks the propeller and stops the engine until repaired");
+
+        ed_fm_hot_start_in_air(); ed_fm_set_immortal(true); roll_on(20.0, 0.0, 60.0, 0.6, false, 2.0); roll_on(1.2, 0.0, 55.0, 0.6, false, 2.0);
+        ok &= check(S.prop_health == 1.0 && S.engine_running, "Immortal mode ignores propeller strikes");
+        ed_fm_set_immortal(false);
+    }
+
     return ok ? 0 : 1;
 }

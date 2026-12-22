@@ -405,3 +405,53 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Offline check** (`Dev/suspension_v1/landing_sim.py`, assumed strut law, for comparison only), 3,900 kg at 2 m/s sink: old values 8.0 g peak, 4 touchdowns, 4 cm of travel; new values 3.3 g, 2 touchdowns, 9.5 cm. At rest the mains compress 7 cm and the nose 4 cm.
 - **Result:** tested in DCS and approved by the owner (22 Dec 2026). No detailed measurements were recorded.
 - **Rollback (DCS closed):** `Dev/suspension_v1/voltar_suspensao_antiga.ps1`.
+
+### 2026-12-22 — Very tight turn at full aft stick without losing speed (diagnosis only, nothing changed yet)
+- **Report:** at 90 degrees of bank with full aft stick the aircraft turns in a very small radius and keeps its speed.
+- **Reproduced offline** with the real `A29B_EFM.cpp` code (`Dev/turn_v1/turn_sim.cpp`, 3,900 kg, 300 m, full power, no stores). Level turn at full stick: settles at 148 kt, 2.6 G, 235 m radius, 18.6 deg/s, alpha 17.9 deg, for as long as wanted. At a fixed 90 degrees of bank: 207 to 244 kt at 5.3 to 7.4 G, while descending about 1,090 m in 18 s.
+- **Main error:** drag falls when the wing starts to stall. In `compute_aerodynamics`, `k_induced * CL * CL * (1.0 - 0.6 * stall_blend)` removes induced drag faster than `1.25 * sin^2(alpha) * stall_blend` adds separation drag. Total CD is 0.179 at 16 deg, 0.167 at 18 deg and 0.165 at 20 deg. There is also no extra drag between about 10 deg and the stall.
+- **Contributing:** full elevator trims at 17 to 18 deg, just past the maximum lift (CL 1.6), and the stall there is mild: CL is still 1.48 at 18 deg and there is no wing drop, so holding full stick costs almost nothing.
+- **Not the cause:** thrust. Propeller efficiency is 0.74 at 150 kt and 0.80 at 220 kt, which is plausible.
+- **No published sustained-turn data for the A-29 was found**, so the final target must be agreed with the owner or taken from a flight manual.
+
+### 2026-12-22 — Stall and high-alpha drag calibrated on real flight tests (`v1.1.3`)
+- **Objective:** fix the full-stick turn above, using real data.
+- **Sources:** Flight International flight tests of the [EMB-314](https://www.flightglobal.com/flight-test-embraer-emb-314-super-tucano-amazon-warrior/42032.article) (prototype, March 2002) and the [T-6B](https://www.flightglobal.com/flight-test-raytheon-t-6-texan-ii-a-better-texan/58329.article) (January 2005, similar aspect ratio and PT6A engine). EMB-314, 4,065 kg clean: buffet at 100 kt, full aft stick stall at 94 kt, wing rock of about 10 degrees, good control. Gear and flaps, 3,915 kg: about 84 kt, 2,000 ft/min sink. This gives CLmax 1.43 clean and 1.73 landing. The T-6B gives 1.47 clean. The T-6B NATOPS manual was not readable, and no sustained-turn chart was found.
+- **Changes in `FM/src/A29B_EFM.cpp`** (constants `STALL_A0`, `STALL_W`, `CL_FLAPS`, `CD_SEP`, `ROCK`):
+  - Induced drag is no longer removed in the stall. New separation drag, `5.0 * (alpha - 10 deg)^2` in rad, held above 20 deg.
+  - Stall starts at 13.6 deg (was 15.5). CL settles near 1.0 after the stall. Full flaps add 0.46 of CL (was 0.65).
+  - Less roll damping and a gentle wing rock when stalled; ailerons keep more authority. No hard wing drop, because the real aircraft is described as benign.
+  - Buffet now starts before the stall.
+- **Offline results** (`Dev/turn_v1/fm_check.cpp`, real EFM code):
+
+| Check | Real | Before | Now |
+|---|---|---|---|
+| Clean stall, full aft stick, mean speed | 94 kt | 90 kt | 96 kt |
+| Clean buffet at 1 G | 100 kt | none before the stall | 99 kt |
+| Clean CLmax | 1.43 | 1.59 | 1.44 |
+| Landing stall | ~84 kt | 78 kt | 84 kt |
+| Landing sink, full aft stick | ~2,000 ft/min | 1,285 | 1,776 |
+| Wing rock | ~10 deg | 0 | 9 deg |
+| Level turn at full stick, sea level, 3,900 kg | no data | 146 kt, 2.6 G | 128 kt, 1.8 G |
+| Best sustained level turn | no data | 2.95 G at 200 kt | 2.95 G at 200 kt |
+
+- Below 10 degrees of alpha, clean, nothing changed (cruise, climb, top speed).
+- **Tests:** 3 new checks in `test_physics.cpp`; 21 of 21 pass, and the 3 new ones fail on the old model.
+- **Limits:** at a fixed 90 degrees of bank the aircraft still holds about 200 kt while it loses altitude (723 m in 14 s offline).
+- **Result:** tested in DCS and approved by the owner (22 Dec 2026). No detailed measurements were recorded.
+- **Rollback (DCS closed):** `Dev/turn_v1/voltar_v1.1.2.ps1`.
+
+### 2026-12-22 — Propeller ground strike damage (`v1.1.3`, Issue #27 stays open)
+- **Report:** in a belly landing the propeller goes through the ground with no damage.
+- **Cause:** `Shapes/A-29B-collision.EDM` and the `Damage` table in `A-29B.lua` have no blades, so DCS never reports the contact, and the EFM always returned `ED_FM_PROPELLER_1_INTEGRITY_FACTOR = 1.0`.
+- **Change (`FM/src/A29B_EFM.cpp`, `update_prop_strike`):** the EFM computes the height of the lowest blade tip from the hub position (3.10, -0.526 m, measured on `Shapes/a-29b.EDM`), the 2.388 m diameter, the attitude, the terrain height and the terrain slope.
+  - Contact up to 12 cm deep: the blades wear with depth and time. Less thrust and vibration, engine still runs.
+  - More than 12 cm, or a long contact: propeller broken, thrust zero, engine destroyed, no restart until repair.
+  - Immortal mode is respected and repair restores everything. The integrity parameter now reports the real state.
+- **False strike protection:** ignored in the first second after spawn and when the tip would be more than 1.6 m below the ground. Buildings and trees are not counted.
+- **Assumption to confirm:** the API does not say if the reported position is the model origin or the CG (0.55 m apart). The EFM finds out from the height when standing on both main wheels.
+- **Offline results:** blade tip 0.34 m above the ground at rest, 0.08 m in a hard landing 3 degrees nose down. 25 of 25 tests pass (4 new). Stall, turn and loop results are identical to the approved model.
+- **Not included:** fire and smoke (need `ed_fm_pop_simulation_event`, see the known pitfalls), bent blades on the 3D model, and strikes on buildings or ship decks.
+- **Result:** tested in DCS by the owner (22 Dec 2026): the strike breaks the propeller and stops the engine.
+- **Open problem:** the propeller keeps spinning on the 3D model after the engine is destroyed. Offline the EFM reports less than 10 RPM within 3 s, so the visible rotation does not follow it. Cause not isolated. To be solved later in Issue #27.
+- **Rollback (DCS closed):** `Dev/prop_strike_v1/voltar_sem_dano_helice.ps1`.
