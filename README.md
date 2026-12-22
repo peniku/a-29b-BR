@@ -10,7 +10,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.1.1`](https://github.com/peniku/a-29b-BR/releases/tag/v1.1.1) — Download `A-29B-v1.1.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.1.2`](https://github.com/peniku/a-29b-BR/releases/tag/v1.1.2) — Download `A-29B-v1.1.2.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -27,6 +27,7 @@
 | **PT6A-68C thermal (`T5`/ITT) & torque limits** (`ENG LMTS` warning + progressive power degradation if held `> 180 s`) + **Combat Damage (`ed_fm_on_damage`)** for wings, control surfaces, and engine | `v0.9.1` |
 | **Realistic Cold-Start propeller spin-up** (`3ARG_PROC_BLUR` `rad/s` + progressive free-turbine ramp) and **clean PT6A-68C exhaust** (removed white smoke streaks beside canopy/prop) | `v0.9.1` |
 | **Progressive hydraulic wheel brake curve** (`0.15x + 0.85x^2.2`) & calibrated brake torque (`4,800 N·m` per wheel) for smooth taxi modulation | `v0.9.1-hotfix1` |
+| **Working landing gear struts & brake torque fix ([#7](https://github.com/peniku/a-29b-BR/issues/7)):** the gear settings are now part of the flight model table, with springs, damping and strut travel (`15 cm`) set for the real weight, true wheel radii and brake torque recalculated for them (`2,400 N·m` per wheel, `~0.45 G` target) | `v1.1.2` |
 
 ### Damage Model
 | Improvement | Version |
@@ -138,6 +139,15 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.1.2 (by Pipo) - 22 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.1.2.md`](./RELEASE_NOTES_v1.1.2.md).
+
+### Fixed
+- **Rigid landing gear and bouncing on touchdown (`FM/config.lua`, `A-29B.lua` — #7):** the gear settings were defined but were not part of the table given to the flight model. They are now, with spring, damping and strut travel set for about `3,900 kg` and the travel of the 3D model.
+- **Wheel brakes (`FM/config.lua` — #7):** wheel diameters were entered as radii. Corrected the radii and recalculated the brake torque (`4,800 -> 2,400 N·m` per wheel) to keep the `~0.45 G` target.
+- **Right main wheel animation (`bin/A29B_EFM.dll` — #7):** it turned at half the correct speed.
 
 ## Version 1.1.1 (by Pipo) - 21 Dec 2026
 
