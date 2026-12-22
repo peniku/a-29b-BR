@@ -10,7 +10,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.1.2`](https://github.com/peniku/a-29b-BR/releases/tag/v1.1.2) — Download `A-29B-v1.1.2.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.1.3`](https://github.com/peniku/a-29b-BR/releases/tag/v1.1.3) — Download `A-29B-v1.1.3.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -28,6 +28,7 @@
 | **Realistic Cold-Start propeller spin-up** (`3ARG_PROC_BLUR` `rad/s` + progressive free-turbine ramp) and **clean PT6A-68C exhaust** (removed white smoke streaks beside canopy/prop) | `v0.9.1` |
 | **Progressive hydraulic wheel brake curve** (`0.15x + 0.85x^2.2`) & calibrated brake torque (`4,800 N·m` per wheel) for smooth taxi modulation | `v0.9.1-hotfix1` |
 | **Working landing gear struts & brake torque fix ([#7](https://github.com/peniku/a-29b-BR/issues/7)):** the gear settings are now part of the flight model table, with springs, damping and strut travel (`15 cm`) set for the real weight, true wheel radii and brake torque recalculated for them (`2,400 N·m` per wheel, `~0.45 G` target) | `v1.1.2` |
+| **Stall & high-alpha drag calibrated on a published EMB-314 flight test:** stall speeds, buffet warning and gentle wing rock follow the real aircraft, and pulling full aft stick in a turn now costs speed | `v1.1.3` |
 
 ### Damage Model
 | Improvement | Version |
@@ -36,6 +37,7 @@
 | **Real collision model (`A-29B-collision.EDM`):** 35 damage cells built from the A-29B geometry, replacing one inherited from another aircraft | `v1.0.0` |
 | **17 matching debris models** (`A-29B-oblomok-*.edm`) replacing files DCS 2.9 rejected, and **fire points** on the real tank, wing and engine positions | `v1.0.0` |
 | **Breakup physics (`A29B_EFM.dll`):** 50% lift loss and unrecoverable roll without a wing, zero authority for destroyed surfaces, instability without tail or fin, and wing tank **fuel leaks** | `v1.0.0` |
+| **Propeller ground strike ([#27](https://github.com/peniku/a-29b-BR/issues/27), partial):** a light brush costs thrust and causes vibration; a hard strike or belly landing breaks the propeller and stops the engine until repair | `v1.1.3` |
 
 ### Autopilot & Cockpit Systems
 | Improvement | Version |
@@ -139,6 +141,20 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.1.3 (by Pipo) - 22 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.1.3.md`](./RELEASE_NOTES_v1.1.3.md).
+
+### Fixed
+- **Tight turns without losing speed (`bin/A29B_EFM.dll`):** drag no longer drops in the stall. It keeps rising with angle of attack, so full aft stick bleeds speed.
+- **Stall (`bin/A29B_EFM.dll`):** maximum lift, stall speeds and buffet warning calibrated on a published EMB-314 flight test. Full flaps add less lift than before.
+
+### Added
+- **Propeller ground strike (`bin/A29B_EFM.dll` — #27, partial):** the propeller breaks and the engine stops in a belly landing or hard strike.
+
+### Known issue
+- After a strike, the propeller keeps spinning on the 3D model although the engine is destroyed (#27).
 
 ## Version 1.1.2 (by Pipo) - 22 Dec 2026
 

@@ -41,8 +41,17 @@ constexpr double WING_SPAN      = 11.135;  // m
 constexpr double WING_CHORD     = 1.82;    // m (MAC)
 constexpr double ASPECT_RATIO   = (WING_SPAN * WING_SPAN) / WING_AREA; // 6.391
 constexpr double PROP_DIAMETER  = 2.388;   // m (Hartzell 5-blade, 94 in)
+// Propeller hub measured on Shapes/a-29b.EDM (arg 407 node), relative to the 3D model origin
+constexpr double PROP_HUB_X     = 3.10;
+constexpr double PROP_HUB_Y     = -0.526;
 constexpr double PROP_DISK_AREA = PI * (PROP_DIAMETER * 0.5) * (PROP_DIAMETER * 0.5); // 4.479 m^2
 constexpr double MAX_SHAFT_PWR  = 1193120.0; // W (1,600 shp PT6A-68C)
+// Stall and high-alpha drag calibration (see compute_aerodynamics)
+constexpr double STALL_A0       = 13.6;    // deg, separation starts to reduce lift (clean)
+constexpr double STALL_W        = 7.0;     // deg, width of the stall transition
+constexpr double CL_FLAPS       = 0.46;    // lift added by full flaps
+constexpr double CD_SEP         = 5.0;     // per rad^2 above 10 deg
+constexpr double ROCK           = 0.050;   // wing rock rolling moment coefficient
 constexpr double MAX_INT_FUEL   = 495.0;   // kg (usable internal fuel in A-29B.lua)
 
 // Physical control surface deflection limits (radians) — A-29B Super Tucano
@@ -221,6 +230,10 @@ struct A29BState {
     double altitude_asl     = 0.0;
     double surface_h        = 0.0;
     double h_agl            = 100.0;
+    double terrain_h        = 0.0;   // ground only (surface_h also counts buildings and trees)
+    bool   terrain_valid    = false;
+    Vec3   terrain_n        = {0.0, 1.0, 0.0};
+    double terrain_slope    = 0.0;   // ground rise per metre ahead of the aircraft
     double temperature_k    = 288.15;
     double speed_of_sound   = 340.29;
     double rho              = RHO_SL;
@@ -324,6 +337,11 @@ struct A29BState {
     double eng_overheat_tmr  = 0.0;
     double eng_health        = 1.0; // 1.0 healthy -> 0.0 destroyed
     bool   eng_limit_warn    = false;
+    double prop_health       = 1.0;   // 1.0 healthy -> 0.0 blades broken (ground strike)
+    double strike_shake      = 0.0;   // short jolt after each blade contact
+    double prop_tip_h        = 100.0; // m, lowest blade tip above the ground
+    double sim_time          = 0.0;   // s since the last start / respawn
+    int    pos_ref           = -1;    // point DCS reports as position: -1 unknown, 0 model origin, 1 CG
     CombatDamage dmg;             // per-cell airframe integrity (index 0 = left, 1 = right)
 
     // Right wheel rotation animation (arg 103) & structural limits
@@ -340,6 +358,7 @@ struct A29BState {
 
     // Shake & diagnostics
     double shake_amp        = 0.0;
+    double rock_phase       = 0.0;
     double last_cl          = 0.0;
     double last_cd          = 0.0;
     double last_stall_blend = 0.0;
@@ -468,6 +487,13 @@ void reset_common_state() {
     S.eng_overheat_tmr  = 0.0;
     S.eng_health        = 1.0;
     S.eng_limit_warn    = false;
+    S.prop_health       = 1.0;
+    S.strike_shake      = 0.0;
+    S.prop_tip_h        = 100.0;
+    S.sim_time          = 0.0;
+    S.pos_ref           = -1;
+    S.terrain_valid     = false;
+    S.terrain_slope     = 0.0;
     S.dmg               = CombatDamage();
     S.right_wheel_phase = 0.0;
     S.right_wheel_omega = 0.0;
@@ -496,6 +522,53 @@ double total_external_fuel() {
 
 bool has_any_fuel() {
     return S.unlimited_fuel || (S.internal_fuel > 0.1) || (total_external_fuel() > 0.1);
+}
+
+// Propeller ground strike. The collision model has no blades, so DCS never reports this contact:
+// the height of the lowest blade tip is computed from the aircraft attitude and the terrain height.
+void update_prop_strike(double dt) {
+    S.sim_time    += dt;
+    S.strike_shake = std::max(0.0, S.strike_shake - 0.6 * dt);
+    S.prop_tip_h   = 100.0;
+    if (!S.terrain_valid) return;
+
+    const double sp = std::sin(S.pitch_rad), cp = std::cos(S.pitch_rad), cr = std::cos(S.roll_rad);
+    const double h  = S.pos_world.y - S.terrain_h;
+    if (std::fabs(h) > 12.0) return;
+
+    // The API does not say if the position is the model origin or the CG (0.55 m apart).
+    // Standing on the wheels tells which: ~2.1-2.4 m for the origin, ~1.6-1.85 m for the CG.
+    if (S.wow_left && S.wow_right && S.gear_pos > 0.98 && std::fabs(sp) < 0.2 && cr > 0.98) {
+        const double stand = h / (cp * cr);
+        if (stand > 1.92 && stand < 2.7)       S.pos_ref = 0;
+        else if (stand > 1.3 && stand <= 1.92) S.pos_ref = 1;
+    }
+    // Terrain height is given under the aircraft centre: follow the slope up to the propeller
+    const double vh = std::hypot(S.vel_world.x, S.vel_world.z);
+    if (vh > 2.0 && S.vel_body.x > 0.0 && S.terrain_n.y > 0.7)
+        S.terrain_slope = -(S.terrain_n.x * S.vel_world.x + S.terrain_n.z * S.vel_world.z) / (vh * S.terrain_n.y);
+
+    // Until it is known: origin, or the more tolerant CG while the gear is down (no false strikes)
+    const bool use_cg = (S.pos_ref == 1) || (S.pos_ref < 0 && S.gear_pos > 0.5);
+    const double rx = PROP_HUB_X - (use_cg ? S.cg.x : 0.0);
+    const double ry = PROP_HUB_Y - (use_cg ? S.cg.y : 0.0);
+    S.prop_tip_h = h + rx * sp + ry * cp * cr - 0.5 * PROP_DIAMETER * std::fabs(cp)
+                 - S.terrain_slope * rx * cp;
+
+    // Deeper than the blade length + hub = not a real contact (spawn, tunnels, odd surfaces)
+    const double depth = -S.prop_tip_h;
+    if (depth < 0.02 || depth > 1.6 || S.immortal || S.sim_time < 1.0 || S.prop_health <= 0.0) return;
+
+    const bool turning = (S.np_rpm > 300.0);
+    if (!turning && S.tas_mps < 5.0) return; // stopped blade resting on the ground
+    // Light brush (a few cm) wears the tips; 12 cm or more, or a long contact, breaks the blades
+    S.prop_health  = (depth > 0.12) ? 0.0 : S.prop_health - dt * (1.0 + 40.0 * depth);
+    S.strike_shake = std::max(S.strike_shake, 0.25);
+    if (S.prop_health < 0.35) {
+        S.prop_health  = 0.0;
+        S.strike_shake = 0.60;
+        if (turning) S.eng_health = std::min(S.eng_health, 0.10); // sudden stoppage destroys the engine
+    }
 }
 
 void update_engine(double dt, double u_air) {
@@ -553,7 +626,8 @@ void update_engine(double dt, double u_air) {
         double gov_blend  = clamp((S.ng_rel - 0.646) / 0.12, 0.0, 1.0);
         target_np = 1200.0 * prop_curve + 800.0 * gov_blend;
     }
-    double np_tau = S.engine_running ? 0.8 : 3.2;
+    if (S.prop_health <= 0.0) target_np = 0.0;
+    double np_tau = (S.prop_health <= 0.0) ? 0.35 : (S.engine_running ? 0.8 : 3.2);
     S.np_rpm += (target_np - S.np_rpm) * (1.0 - std::exp(-dt / np_tau));
     S.prop_phase = std::fmod(S.prop_phase + (S.np_rpm / 60.0) * dt, 1.0);
     if (S.prop_phase < 0.0) S.prop_phase += 1.0;
@@ -605,6 +679,9 @@ void update_engine(double dt, double u_air) {
         }
         S.thrust_n = thrust_raw - prop_idle_drag;
     }
+
+    // Bent or broken blades
+    S.thrust_n *= (S.prop_health > 0.0) ? (0.4 + 0.6 * S.prop_health) : 0.0;
 
     // Momentum theory slipstream velocity increment (bounded & physically accurate)
     double t_pos = std::max(S.thrust_n, 0.0);
@@ -807,20 +884,25 @@ void compute_aerodynamics(double dt) {
     // -------------------------------------------------------------------------
     // 1. Lift & Drag (full 360-deg smooth stall & post-stall flat-plate model)
     // -------------------------------------------------------------------------
-    const double alpha_stall_pos = (15.5 - 1.5 * S.flaps_pos) * DEG2RAD;
+    // Calibrated on the EMB-314 flight test (Flight International, March 2002):
+    //   clean 4,065 kg: buffet at 100 kt (CL ~1.27), full aft stick stall at 94 kt (CLmax ~1.43),
+    //   benign, +-10 deg of wing rock, good control. Gear and flaps: ~84 kt, ~2,000 ft/min sink.
+    const double alpha_stall_pos = (STALL_A0 - 1.5 * S.flaps_pos) * DEG2RAD;
     const double alpha_stall_neg = -13.5 * DEG2RAD;
 
     double stall_blend = 0.0;
     if (alpha >= 0.0) {
-        stall_blend = smoothstep(alpha_stall_pos, alpha_stall_pos + 7.5 * DEG2RAD, alpha);
+        stall_blend = smoothstep(alpha_stall_pos, alpha_stall_pos + STALL_W * DEG2RAD, alpha);
     } else {
         stall_blend = smoothstep(-alpha_stall_neg, -alpha_stall_neg + 7.5 * DEG2RAD, -alpha);
     }
     S.last_stall_blend = stall_blend;
 
-    // Attached-flow CL (linear) + Post-stall flat-plate CL (~1.05 * sin(2*alpha))
-    const double cl_attached = (0.19 + 5.05 * alpha + 0.65 * S.flaps_pos) * ge_lift_mult;
-    const double cl_post     = 1.05 * std::sin(2.0 * alpha);
+    // Attached-flow CL (linear) + post-stall CL: plateau of ~1.0 just past the stall, then flat plate
+    const double abs_alpha   = std::fabs(alpha);
+    const double cl_attached = (0.19 + 5.05 * alpha + CL_FLAPS * S.flaps_pos) * ge_lift_mult;
+    const double cl_post     = 1.05 * std::sin(2.0 * alpha)
+                             * (1.0 + 0.45 * (1.0 - smoothstep(20.0 * DEG2RAD, 35.0 * DEG2RAD, abs_alpha)));
     const double CL          = cl_attached * (1.0 - stall_blend) + cl_post * stall_blend;
 
     // Drag coefficient (clean CD0 = 0.0218 -> realistic ~319 KTAS max @ 10,000 ft)
@@ -840,9 +922,14 @@ void compute_aerodynamics(double dt) {
         cd_mach = 0.65 * dm * dm;
     }
 
+    // Drag rise from airflow separation: starts before the stall and keeps growing through it
+    const double sep    = clamp(abs_alpha - 10.0 * DEG2RAD, 0.0, 10.0 * DEG2RAD);
+    const double cd_sep = CD_SEP * sep * sep;
+
     const double CD = 0.0218
                     + cd_stores
-                    + k_induced * CL * CL * (1.0 - 0.6 * stall_blend)
+                    + k_induced * CL * CL
+                    + cd_sep
                     + 1.25 * (sin_a * sin_a) * stall_blend
                     + 0.38 * (sin_b * sin_b)
                     + 0.055 * S.flaps_pos
@@ -922,15 +1009,18 @@ void compute_aerodynamics(double dt) {
     double lift_l, lift_r, arm_l, arm_r;   // what is left of each half wing
     S.dmg.half_wing(0, lift_l, arm_l);
     S.dmg.half_wing(1, lift_r, arm_r);
-    const double cl_p    = -0.56  * p_hat * (0.5 * (lift_l + lift_r));
+    // A stalled wing loses most of its roll damping and rocks gently (about +-10 deg at 1 G)
+    S.rock_phase = std::fmod(S.rock_phase + dt * 2.4 * clamp(V / 48.0, 0.5, 3.0), 200.0 * PI);
+    const double cl_rock = ROCK * stall_blend * (std::sin(S.rock_phase) + 0.5 * std::sin(0.62 * S.rock_phase + 1.0));
+    const double cl_p    = -0.56  * p_hat * (0.5 * (lift_l + lift_r)) * (1.0 - 0.6 * stall_blend);
     const double cl_r    =  0.11  * r_hat;
-    const double cl_ail  =  0.175 * delta_a * (1.0 - 0.65 * stall_blend);
+    const double cl_ail  =  0.175 * delta_a * (1.0 - 0.45 * stall_blend);
     const double cl_rud  =  0.018 * delta_r;
 
     // Subtle realistic prop torque reaction (CW prop from cockpit -> slight left roll tendency)
     const double prop_torque_roll = -0.14 * (S.torque_rel * 4200.0) * (1.0 - 0.6 * smoothstep(30.0, 100.0, V));
 
-    double Mx_stab = (q * WING_AREA * WING_SPAN) * (cl_beta + cl_p + cl_r + cl_ail)
+    double Mx_stab = (q * WING_AREA * WING_SPAN) * (cl_beta + cl_p + cl_r + cl_ail + cl_rock)
                    + (q_tail * WING_AREA * WING_SPAN) * cl_rud;
 
     // --- YAW MOMENT (Stability Axis My_stab: positive = nose LEFT, negative = nose RIGHT) ---
@@ -1030,7 +1120,10 @@ void compute_aerodynamics(double dt) {
     }
 
     // Stall, over-G, overspeed, and damage buffet / cockpit head shake
-    const double buffet = stall_blend * clamp(q / 3500.0, 0.0, 1.0);
+    // Buffet warns before the stall: ~6 kt above it at 1 G
+    const double buffet_a = alpha_stall_pos - 0.5 * DEG2RAD;
+    const double buffet = std::max(stall_blend, 0.6 * smoothstep(buffet_a - 1.2 * DEG2RAD, buffet_a + 0.8 * DEG2RAD, alpha))
+                        * clamp(q / 3500.0, 0.0, 1.0);
     S.shake_amp = clamp(
         0.012 * S.torque_rel
         + 0.14 * buffet
@@ -1039,6 +1132,8 @@ void compute_aerodynamics(double dt) {
         + 0.20 * vne_warn
         + 0.10 * cfg_warn
         + (S.wing_damaged ? 0.22 : 0.0)
+        + S.strike_shake
+        + 0.35 * (1.0 - S.prop_health) * clamp(S.np_rpm / 2000.0, 0.0, 1.0)
         + 0.45 * lost * clamp(q / 3000.0, 0.0, 1.0),
         0.0, 0.45
     );
@@ -1107,12 +1202,16 @@ EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_add_global_moment_component(double&, double&
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_simulate(double dt) {
     if (dt <= 0.0 || dt > 0.25) dt = 0.006;
     update_controls(dt);
+    update_prop_strike(dt);
     update_engine(dt, S.vel_body.x - S.wind_body.x);
     compute_aerodynamics(dt);
 }
 
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_surface(double h, double h_obj, unsigned,
-                                                double, double, double) {
+                                                double nx, double ny, double nz) {
+    S.terrain_h     = h;
+    S.terrain_valid = true;
+    S.terrain_n     = {nx, ny, nz};
     S.surface_h = std::max(h, h_obj);
     S.h_agl     = std::max(0.0, S.pos_world.y - S.surface_h);
 }
@@ -1439,7 +1538,7 @@ EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
         case ED_FM_ENGINE_1_CORE_RELATED_THRUST:  return S.torque_rel;
         case ED_FM_PROPELLER_1_RPM:               return S.np_rpm * (2.0 * PI / 60.0); // rad/s for DCS 3ARG_PROC_BLUR
         case ED_FM_PROPELLER_1_PITCH:             return (S.prop_reverse ? -15.0 : (23.0 + 35.0 * S.torque_rel)) * DEG2RAD; // radians for DCS 3ARG_PROC_BLUR
-        case ED_FM_PROPELLER_1_INTEGRITY_FACTOR:  return 1.0;
+        case ED_FM_PROPELLER_1_INTEGRITY_FACTOR:  return S.prop_health;
         case ED_FM_ENGINE_1_TEMPERATURE:          return S.itt_c;
         case ED_FM_ENGINE_1_OIL_PRESSURE:         return S.engine_running ? 450000.0 : 0.0;
         case ED_FM_ENGINE_1_FUEL_FLOW:            return S.fuel_flow_kgps;
@@ -1618,12 +1717,14 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_repair() {
     S.gear_overspd_tmr = 0.0;
     S.eng_overheat_tmr = 0.0;
     S.eng_health       = 1.0;
+    S.prop_health      = 1.0;
+    S.strike_shake     = 0.0;
     S.eng_limit_warn   = false;
     S.dmg              = CombatDamage();
 }
 EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_need_to_be_repaired() {
     return S.wing_damaged || S.flaps_jammed || S.gear_damaged
-        || S.eng_health < 0.95 || S.dmg.worst() < 0.95;
+        || S.eng_health < 0.95 || S.prop_health < 0.95 || S.dmg.worst() < 0.95;
 }
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_immortal(bool value) { S.immortal = value; }
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_unlimited_fuel(bool value) { S.unlimited_fuel = value; }

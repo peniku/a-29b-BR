@@ -698,3 +698,12 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
   - **Right lock plate:** the skin came up to 0.6 mm through its front end; the flat colour used to hide it. The plate, its window and screws are tilted by up to 1 mm.
 - **Pipeline (local):** `Dev/canopy_paint_v14/1_extract.py` -> `2_unwrap.py` (Blender) -> `3_bake.py` -> `4_patch.py`. **Any future rebuild of `M57` from the v12/v13 scripts must run it again**, because those scripts write the old UVs and a 2048x2048 texture.
 - **Verification:** the file was read back: every other mesh identical, only the lock plate moved. Before/after Blender renders checked. ModelViewer2 opened the file and was responding after 18 s.
+
+---
+
+### Study — External rivets, panel lines and openings (nothing changed yet)
+- **Date:** 2026-12-22. Reference: `Referencias/A-29 scale plan.pdf` (side, top, bottom and front views, fuselage sections).
+- **Finding:** the exterior material `a29b_01.bmp` already uses a normal map (`Textures/a29b_01_nrm.dds`, 4096 px), but it is almost flat (standard deviation about 1 of 255; only the wheel wells, wing root and a few vents are visible). Panel lines and rivets are only painted. No livery in the repository overrides this map, so improving it once improves all of them.
+- **Resolution:** the main airframe meshes have about 315 px/m, so one pixel is about 3 mm. An 8192 px normal map would give about 1.6 mm. About 18 % of the used UV area is shared by more than one part.
+- **Recommendation:** rivets and panel lines in the normal map (plus light AO / roughness in `_RoughMet`); real geometry only for openings with visible depth. The model has about 109,000 triangles; thousands of modelled rivets could double that.
+- **Caution:** the airframe is split for the damage model, and the debris files use the same shapes. Cutting openings must keep the splits, node bindings and debris consistent.
