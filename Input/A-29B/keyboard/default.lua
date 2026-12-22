@@ -192,6 +192,10 @@ join(res.keyCommands,{
 {									                                    down = device_commands.UFCP_JOY_LEFT,           up = device_commands.UFCP_JOY_LEFT,             name = _('UFCP JOY LEFT'),			                            category = {_('UFCP')},			            value_down =  1.0,      value_up =  0.0,                                               cockpit_device_id = devices.UFCP},
 {									                                    down = device_commands.UFCP_JOY_RIGHT,          up = device_commands.UFCP_JOY_RIGHT,            name = _('UFCP JOY RIGHT'),			                            category = {_('UFCP')},			            value_down =  1.0,      value_up =  0.0,                                               cockpit_device_id = devices.UFCP},
 
+-- Clock
+{down = device_commands.ClockSel, up = device_commands.ClockSel, name = _('Clock SEL'), category = {_('Clock')}, value_down = 1.0, value_up = 0.0, cockpit_device_id = devices.CLOCK},
+{down = device_commands.ClockCtrl, up = device_commands.ClockCtrl, name = _('Clock CTRL'), category = {_('Clock')}, value_down = 1.0, value_up = 0.0, cockpit_device_id = devices.CLOCK},
+
 
 -- CMFD1
 {									                                    down = device_commands.CMFD1OSS1,               up = device_commands.CMFD1OSS1,                 name = _('CMFD1 OSS1'),			                                category = {_('CMFD')},			            value_down =  1.0,      value_up =  0.0,                                               cockpit_device_id = devices.CMFD},

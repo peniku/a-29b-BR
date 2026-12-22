@@ -234,8 +234,8 @@ elements["PNT_581"] = springloaded_3_pos_tumb("CMFD #2 Symbology",              
 elements["PNT_582"] = springloaded_3_pos_tumb("CMFD #2 Bright",                              devices.CMFD, device_commands.CMFD2ButtonBright,    582, true, PUSHPRESS)
 
 -- CLOCK
-elements["PNT_491"] = default_button("Clock Selection",                                     devices.EXTANIM, device_commands.ClockSel,           491)
-elements["PNT_492"] = default_button("Clock Control",                                       devices.EXTANIM, device_commands.ClockCtrl,          492)
+elements["PNT_491"] = default_button("Clock SEL - C/ET (hold 3 s: display test)",           devices.CLOCK,   device_commands.ClockSel,           491)
+elements["PNT_492"] = default_button("Clock CTRL - ET start/stop/reset (hold 2 s in C: set time)", devices.CLOCK,   device_commands.ClockCtrl,          492)
 
 -- UFCP
 elements["PNT_451"] = default_button("COM 1",                                           	devices.UFCP, device_commands.UFCP_COM1,          	451)

@@ -51,6 +51,8 @@ creators[devices.ILS_DEVICE]	  = {"LR::avSimplestILS"         ,LockOn_Options.sc
 
 creators[devices.FLIR]		      = {"avSimplestFLIR"    ,LockOn_Options.script_path.."FLIR/device.lua"}
 
+creators[devices.CLOCK]           = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/clock.lua"}
+
 -- creators[devices.MAP]		      = {"LR::avSimplestMap"    ,LockOn_Options.script_path.."Systems/map.lua"}
 
 
@@ -62,6 +64,7 @@ indicators[#indicators + 1] = {"ccSimplestMFD", LockOn_Options.script_path.."CMF
 indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."BFI/init.lua" , nil,{{"CENTER_BFI_PNT","DOWN_BFI_PNT","RIGHT_BFI_PNT"}, {}}}
 indicators[#indicators + 1] = {"ccSimplestHUD", LockOn_Options.script_path.."HUD/Indicator/HUD_page_init.lua" , devices.HUD ,	{ {"PTR-HUD-CENTER", "PTR-HUD-DOWN", "PTR-HUD-RIGHT"},{},3}}
 indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."UFCP/UFCP_page_init.lua" , devices.UFCP ,	{ {"PTR-UFCP-CENTER", "PTR-UFCP-DOWN", "PTR-UFCP-RIGHT"},{},4}}
+indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."CLOCK/init.lua" , devices.CLOCK,{{"CENTER_CLK","DOWN_CLK","RIGHT_CLK"}, {}}}
 --indicators[#indicators + 1] = {"ccCamera", LockOn_Options.script_path.."FLIR/indicator.lua", devices.FLIR}
 --indicators[#indicators + 1] = {"ccCamera", LockOn_Options.script_path.."CMFD//Indicator/CMFD_HUD_Camera.lua", nil,	{{}}}
 
