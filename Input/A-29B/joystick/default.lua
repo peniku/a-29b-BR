@@ -24,7 +24,10 @@ join(res.keyCommands,{
 {down = Keys.Cutoff,               		                    up = Keys.Cutoff,                                   name = _('Engine Cutoff else other'),		                    category = _('Flight Control'),                value_down =  1.0,		value_up = 0.0},
 
 
-{down = iCommandPlaneAUTIncreaseRegime,			                                                                name = _('Throttle Step Up'),			                        category = _('Flight Control')},
+{down = Keys.AutoStart,     name = _('Auto Start'),     category = {_('Flight Control'), _('Systems')},     value_down = 1.0},
+{down = Keys.AutoStop,      name = _('Auto Stop'),      category = {_('Flight Control'), _('Systems')},     value_down = 1.0},
+
+{down = iCommandPlaneAUTIncreaseRegime,                                                              name = _('Throttle Step Up'),			                        category = _('Flight Control')},
 {down = iCommandPlaneAUTDecreaseRegime,			                                                                name = _('Throttle Step Down'),			                        category = _('Flight Control')},
 
 {pressed = iCommandPlaneTrimLeftRudder,	                    up = iCommandPlaneTrimStop,                         name = _('Trim: Rudder Left'),		                            category = _('Flight Control')},

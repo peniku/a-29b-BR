@@ -310,6 +310,7 @@ struct A29BState {
     double ng_rel           = 0.646; // 0..1.02 (0.646 = idle, 0.84 = 10% TQ, 1.0 = 100% TQ)
     double np_rpm           = 1200.0; // 0..2000 RPM
     double prop_phase       = 0.0;   // 0..1 draw arg 407
+    double prop_feather     = 0.0;   // 0 = governed pitch, 1 = feathered (visual only, no effect on forces)
     double thrust_n         = 0.0;
     double torque_rel       = 0.0;   // 0..1.1
     double fuel_flow_kgps   = 0.0;
@@ -367,6 +368,8 @@ struct A29BState {
     cockpit_param_api param_api = {nullptr, nullptr, nullptr, nullptr, nullptr};
     bool   param_api_init   = false;
     void*  h_efm_ready      = nullptr;
+    void*  h_ng             = nullptr;
+    void*  h_ng_valid       = nullptr;
     void*  h_left_brake     = nullptr;
     void*  h_right_brake    = nullptr;
     void*  h_stick_pitch    = nullptr;
@@ -398,6 +401,8 @@ void init_cockpit_params_if_needed() {
     if (S.param_api.pfn_ed_cockpit_get_parameter_handle) {
         auto get_h = S.param_api.pfn_ed_cockpit_get_parameter_handle;
         S.h_efm_ready      = get_h("EFM_READY");
+        S.h_ng             = get_h("EFM_NG");
+        S.h_ng_valid       = get_h("EFM_NG_VALID");
         S.h_left_brake     = get_h("LEFT_BRAKE_PEDAL");
         S.h_right_brake    = get_h("RIGHT_BRAKE_PEDAL");
         S.h_stick_pitch    = get_h("EFM_STICK_PITCH");
@@ -427,6 +432,8 @@ void sync_cockpit_params() {
     if (S.param_api.pfn_ed_cockpit_update_parameter_with_number) {
         auto set_n = S.param_api.pfn_ed_cockpit_update_parameter_with_number;
         if (S.h_efm_ready)      set_n(S.h_efm_ready,      1.0);
+        if (S.h_ng)             set_n(S.h_ng,             S.ng_rel);
+        if (S.h_ng_valid)       set_n(S.h_ng_valid,       1.0);
         if (S.h_left_brake)     set_n(S.h_left_brake,     S.brake_left_eff * 2.0 - 1.0);
         if (S.h_right_brake)    set_n(S.h_right_brake,    S.brake_right_eff * 2.0 - 1.0);
         if (S.h_stick_pitch)    set_n(S.h_stick_pitch,    S.pitch_input);
@@ -628,9 +635,22 @@ void update_engine(double dt, double u_air) {
     }
     if (S.prop_health <= 0.0) target_np = 0.0;
     double np_tau = (S.prop_health <= 0.0) ? 0.35 : (S.engine_running ? 0.8 : 3.2);
-    S.np_rpm += (target_np - S.np_rpm) * (1.0 - std::exp(-dt / np_tau));
+    if (!S.engine_running && !S.engine_starting && S.prop_health > 0.0 && S.np_rpm < 500.0) {
+        // Last part of the shutdown: the free propeller coasts down on its own inertia. DCS ends
+        // the blur at about 67 RPM, and the sharp blades then slow to a stop in about 10 s. It starts
+        // below 500 RPM, where the windmilling drag has already ended, so forces do not change.
+        S.np_rpm = std::max(0.0, S.np_rpm - (S.np_rpm / 7.5 + 3.0) * dt);
+    } else {
+        S.np_rpm += (target_np - S.np_rpm) * (1.0 - std::exp(-dt / np_tau));
+    }
     S.prop_phase = std::fmod(S.prop_phase + (S.np_rpm / 60.0) * dt, 1.0);
     if (S.prop_phase < 0.0) S.prop_phase += 1.0;
+
+    // Blade angle shown by DCS: the PT6A propeller feathers when the engine stops and leaves
+    // feather once it runs. Matches the parked blades in Shapes/a-29b.EDM (80 deg), so the
+    // change between the blurred and the parked propeller has no jump in blade angle.
+    if (S.engine_running) S.prop_feather = std::max(0.0, S.prop_feather - dt / 3.0);
+    else                  S.prop_feather = std::min(1.0, S.prop_feather + dt / 5.0);
 
     // Engine thermal / torque limit monitoring (continuous >98.5% TQ / >845 C ITT)
     if (S.engine_running && (S.torque_rel > 0.985 || S.itt_c > 845.0)) {
@@ -1507,6 +1527,8 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_configure(const char*) {
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_release() {
     S.param_api_init = false;
     S.h_efm_ready    = nullptr;
+    S.h_ng           = nullptr;
+    S.h_ng_valid     = nullptr;
     S.h_left_brake   = nullptr;
     S.h_right_brake  = nullptr;
     S.h_stick_pitch  = nullptr;
@@ -1529,7 +1551,7 @@ EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
     switch (param_enum) {
         // Engine #1 (PT6A-68C) — matched to Cockpit/Scripts/Systems/CMFD/eicas.lua
         case ED_FM_ENGINE_1_RPM:                  return S.np_rpm;
-        case ED_FM_ENGINE_1_RELATED_RPM:          return S.ng_rel; // getEngineLeftRPM() -> Ng 0..1
+        case ED_FM_ENGINE_1_RELATED_RPM:          return S.np_rpm / 2000.0; // DCS multiplies it by Nominal_Fan_RPM (A-29B.lua) for the propeller blur (arg 475). Ng goes to the cockpit as EFM_NG
         case ED_FM_ENGINE_1_CORE_RPM:             return S.ng_rel * 30000.0;
         case ED_FM_ENGINE_1_CORE_RELATED_RPM:     return S.ng_rel;
         case ED_FM_ENGINE_1_THRUST:               return S.thrust_n;
@@ -1537,7 +1559,11 @@ EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
         case ED_FM_ENGINE_1_CORE_THRUST:          return S.thrust_n;
         case ED_FM_ENGINE_1_CORE_RELATED_THRUST:  return S.torque_rel;
         case ED_FM_PROPELLER_1_RPM:               return S.np_rpm * (2.0 * PI / 60.0); // rad/s for DCS 3ARG_PROC_BLUR
-        case ED_FM_PROPELLER_1_PITCH:             return (S.prop_reverse ? -15.0 : (23.0 + 35.0 * S.torque_rel)) * DEG2RAD; // radians for DCS 3ARG_PROC_BLUR
+        case ED_FM_PROPELLER_1_PITCH: {           // radians for DCS 3ARG_PROC_BLUR
+            const double governed = S.prop_reverse ? -15.0 : (23.0 + 35.0 * S.torque_rel);
+            const double k = S.prop_feather * S.prop_feather * (3.0 - 2.0 * S.prop_feather);
+            return (governed + (80.0 - governed) * k) * DEG2RAD; // 80 deg = prop_pitch_feather in A-29B.lua
+        }
         case ED_FM_PROPELLER_1_INTEGRITY_FACTOR:  return S.prop_health;
         case ED_FM_ENGINE_1_TEMPERATURE:          return S.itt_c;
         case ED_FM_ENGINE_1_OIL_PRESSURE:         return S.engine_running ? 450000.0 : 0.0;
@@ -1601,6 +1627,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_cold_start() {
     S.engine_starting = false;
     S.ng_rel          = 0.0;
     S.np_rpm          = 0.0;
+    S.prop_feather    = 1.0;
     S.throttle_cmd    = 0.0;
     S.gear_target     = 1.0;
     S.gear_pos        = 1.0;
@@ -1620,6 +1647,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_hot_start() {
     S.engine_starting = false;
     S.ng_rel          = 0.646;
     S.np_rpm          = 1200.0;
+    S.prop_feather    = 0.0;
     S.throttle_cmd    = 0.0;
     S.gear_target     = 1.0;
     S.gear_pos        = 1.0;
@@ -1639,6 +1667,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_hot_start_in_air() {
     S.engine_starting = false;
     S.ng_rel          = 0.94;
     S.np_rpm          = 2000.0;
+    S.prop_feather    = 0.0;
     S.throttle_cmd    = 0.72;
     S.gear_target     = 0.0;
     S.gear_pos        = 0.0;
