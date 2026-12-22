@@ -707,3 +707,12 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Resolution:** the main airframe meshes have about 315 px/m, so one pixel is about 3 mm. An 8192 px normal map would give about 1.6 mm. About 18 % of the used UV area is shared by more than one part.
 - **Recommendation:** rivets and panel lines in the normal map (plus light AO / roughness in `_RoughMet`); real geometry only for openings with visible depth. The model has about 109,000 triangles; thousands of modelled rivets could double that.
 - **Caution:** the airframe is split for the damage model, and the debris files use the same shapes. Cutting openings must keep the splits, node bindings and debris consistent.
+
+### Execution — New propeller blades, spinning and parked (Issue #25)
+- **Date:** 2026-12-22, branch `fellomega/propeller-v2` (on top of `v1.1.3`). Not released.
+- **Spinning blade:** new `Shapes/a29b_blade.FBX` (one blade, blurred by DCS through `3ARG_PROC_BLUR`) and three new textures: `Textures/a29b_prop_blade.dds`, `_nrm.dds`, `_RoughMet.dds`. Shape and paint were estimated from photos and drawn by script; no photo is used in the textures. The maker's decal is a plain oval because the real text is not readable.
+- **Parked blades:** in `Shapes/a-29b.EDM` only mesh 12 (the old parked blades) was replaced, with the new blades feathered at 80 degrees (4,670 triangles, one added material). The upper limit of `arg 475` on node 120 went from 0.01 to 0.5, with no visible effect in DCS. Every other mesh was read back identical.
+- **`A-29B.lua`:** added `propellorShapeBlurX = 0.6`.
+- **Verification:** ModelViewer2 loaded the EDM without a crash (textures were not mounted there). In DCS the owner of the branch saw the blur, the feathering and the parked blades.
+- **Open points:** the DCS log reports `texture 'a29b_prop_blade_flir' not found`. Full power views and a close look at the parked blades are still to be checked.
+- **Caution:** `a-29b.EDM` is binary and cannot be merged by Git. Do not edit it in another branch while this one is open.

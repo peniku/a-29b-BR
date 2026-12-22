@@ -23,6 +23,7 @@ A_29B =  {
 	Shape 				= "A-29B",
 	propellorShapeType  = "3ARG_PROC_BLUR",
 	propellorShapeName  = 'a29b_blade.fbx',
+	propellorShapeBlurX = 0.6,
 	debrisGeneration     = true,
 	shape_table_data 	= 
 	{
