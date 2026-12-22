@@ -734,8 +734,8 @@ void update_controls(double dt) {
     S.brake_left_eff  = clamp(std::max(common_brk, S.brake_left_axis),  0.0, 1.0);
     S.brake_right_eff = clamp(std::max(common_brk, S.brake_right_axis), 0.0, 1.0);
 
-    // Right main wheel rotation animation (arg 103 in Shapes/a-29b.EDM, radius = 0.563 m)
-    constexpr double MAIN_WHEEL_CIRC = 2.0 * PI * 0.563;
+    // Right main wheel rotation animation (arg 103 in Shapes/a-29b.EDM, radius = 0.2815 m)
+    constexpr double MAIN_WHEEL_CIRC = 2.0 * PI * 0.2815;
     if (S.wow_right && S.gear_pos > 0.85) {
         S.right_wheel_omega = S.vel_body.x / MAIN_WHEEL_CIRC; // rev/s
     } else {

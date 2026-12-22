@@ -249,9 +249,9 @@ int main() {
     ed_fm_suspension_info susp_gnd = {};
     susp_gnd.struct_compression = 0.08;
     ed_fm_suspension_feedback(2, &susp_gnd); // right main WOW
-    ed_fm_set_current_state(0,0,0, 10.0,0,0, 0,10,0, 0,0,0, 0,0,0, 0,0,0,1);
-    ed_fm_set_current_state_body_axis(0,0,0, 10.0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
-    for (int i = 0; i < 30; ++i) ed_fm_simulate(dt); // 0.18s at 10 m/s -> ~0.51 rev
+    ed_fm_set_current_state(0,0,0, 5.0,0,0, 0,10,0, 0,0,0, 0,0,0, 0,0,0,1);
+    ed_fm_set_current_state_body_axis(0,0,0, 5.0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
+    for (int i = 0; i < 30; ++i) ed_fm_simulate(dt); // 0.18 s at 5 m/s, wheel radius 0.2815 m -> 0.509 rev
     float draw_args[410] = {0};
     ed_fm_set_draw_args_v2(draw_args, 410);
     float rw_phase = draw_args[103];
@@ -268,7 +268,7 @@ int main() {
 
     std::printf("Test 8 (right wheel arg103 & structural limits): rw_phase=%.3f | overspeed_dmg=%d repaired=%d\n",
                 rw_phase, (int)dmg_triggered, (int)dmg_repaired);
-    ok &= check(rw_phase > 0.2f && rw_phase < 0.8f && dmg_triggered && dmg_repaired,
+    ok &= check(std::fabs(rw_phase - 0.509f) < 0.01f && dmg_triggered && dmg_repaired,
                 "Right wheel arg 103 spins on ground and structural overspeed triggers repairable damage");
 
     // -------------------------------------------------------------------------

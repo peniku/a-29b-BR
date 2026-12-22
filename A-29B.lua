@@ -141,10 +141,10 @@ A_29B =  {
 
 		nose_gear_amortizer_direct_stroke        = 0.00,    -- down from nose_gear_pos !!!
 		nose_gear_amortizer_reversal_stroke      = -0.156,   -- up
-		nose_gear_amortizer_normal_weight_stroke = -0.056,   
+		nose_gear_amortizer_normal_weight_stroke = -0.041,   
 		main_gear_amortizer_direct_stroke        = 0.00,     -- down from main_gear_pos !!!
-		main_gear_amortizer_reversal_stroke      = -0.356,   -- up
-		main_gear_amortizer_normal_weight_stroke = -0.056,   
+		main_gear_amortizer_reversal_stroke      = -0.153,   -- up
+		main_gear_amortizer_normal_weight_stroke = -0.070,   
 
 		nose_gear_wheel_diameter	=	0.433, --in m
 		main_gear_wheel_diameter	=	0.563, -- in m

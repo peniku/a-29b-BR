@@ -383,3 +383,25 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **EDM v10 notes (found while validating):** the three root bounding boxes start right after the root properties (a one-byte shift gives `Model has invalid bounding box` or an access violation). The argument count stored before the node list must also cover arguments used by *animated materials* (lights: 49, 51, 83, 88, 200, 208, 209), not only by nodes: with a too small value the wing debris corrupted the heap and crashed ModelViewer2 in 2 of 7 openings; with 1476 it was stable in 14 of 14.
 - **Status: APPROVED IN DCS BY THE USER (2026-12-20), released in `v1.0.0`.** The `dcs.log` of the test session has no `Corrupt damage model`, `Wrong version of model file`, `No property record` or bounding box errors.
 - **Open points:** bullet-hole visuals, a separating canopy, and hit-point tuning (values are estimates based on the MB-339).
+
+### 2026-12-21 — Rigid landing gear and shaking on touchdown (diagnosis only, nothing changed yet)
+- **Report:** the struts look completely rigid and the aircraft shakes hard on landing.
+- **Main finding:** `FM/config.lua` defines `suspension` as a loose global. `entry.lua` passes only the `A29B` table to `make_flyable`, and that table has no `suspension` field. Running the files in `luae.exe` showed that the F-5E, F-16C, FA-18C and UH-60L all have `<FM table>.suspension` with 3 legs, and the A-29B has none. The A-4E-C also passes `suspension = suspension`. So DCS most likely never receives our gear settings and uses generic ones. To be confirmed by an in-game test.
+- **Consequence:** earlier edits to that block (left/right symmetry, `brake_moment_main` 8000 -> 4800) probably had no effect. The progressive brake curve lives in the DLL and does work.
+- **Do not just connect the table:** the values are close to those of the heavier A-4E-C. Main static force is 34.3 kN per leg against about 18 kN of real load, damping is 52.5/70 kN (F-5E: 30/20), and the 0.70 m travel does not match the 0.15 m drawn by the model (args 4/6). The nose has a static force of 17.2 kN against about 2.3 kN of load.
+- **Plan:** set `A29B.suspension`, retune the three legs for 3,900 kg, check that `arg 103` (right wheel) is not driven by both DCS and the DLL, then test in DCS: ride height, taxi, braking, soft and firm landings.
+
+### 2026-12-21 — Landing gear struts connected and retuned (`v1.1.2`, Issue #7)
+- **Objective:** working struts and no more bouncing on touchdown (see the diagnosis above).
+- **Changes:**
+  - `FM/config.lua`: the three legs now live in `A29B.suspension`, so they are part of the table given to `make_flyable`.
+  - Travel measured on `Shapes/a-29b.EDM`: 0.153 m main (args 4/6) and 0.155 m nose (arg 1). Were 0.70 / 0.25.
+  - Spring / static force / damping (compression, extension): main `1.3e7 * x^2.5`, 1 kN, 22 / 18 kN; nose `4.0e6 * x^2.5`, 1 kN, 9 / 9 kN.
+  - `wheel_radius` held the wheel **diameters**: 0.563 -> 0.2815 main, 0.433 -> 0.2165 nose. `wheel_brake_moment_max` 4800 -> 2400 N·m keeps the intended ~0.45 G. Wheel inertia 3.6 -> 1.0 and 0.6 -> 0.25.
+  - Leg `mass` / `moment_of_inertia` removed (the ED modules do not set them). Tyre damage limits, nose shimmy damper and `self_attitude = false` follow the F-16C / F-5E.
+  - `A-29B.lua`: main strut travel -0.356 -> -0.153; static compression -0.070 main, -0.041 nose.
+  - `FM/src/A29B_EFM.cpp`: right wheel animation (`arg 103`) uses the real 0.2815 m radius; it turned at half speed. DLL rebuilt.
+  - `test_physics.cpp` Test 8 had the wrong radius built in; it now checks the exact phase (0.509 rev at 5 m/s).
+- **Offline check** (`Dev/suspension_v1/landing_sim.py`, assumed strut law, for comparison only), 3,900 kg at 2 m/s sink: old values 8.0 g peak, 4 touchdowns, 4 cm of travel; new values 3.3 g, 2 touchdowns, 9.5 cm. At rest the mains compress 7 cm and the nose 4 cm.
+- **Result:** tested in DCS and approved by the owner (22 Dec 2026). No detailed measurements were recorded.
+- **Rollback (DCS closed):** `Dev/suspension_v1/voltar_suspensao_antiga.ps1`.
