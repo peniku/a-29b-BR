@@ -53,6 +53,8 @@ creators[devices.FLIR]		      = {"avSimplestFLIR"    ,LockOn_Options.script_path
 
 creators[devices.CLOCK]           = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/clock.lua"}
 
+creators[devices.AUTOSTART]       = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/autostart.lua"}
+
 -- creators[devices.MAP]		      = {"LR::avSimplestMap"    ,LockOn_Options.script_path.."Systems/map.lua"}
 
 

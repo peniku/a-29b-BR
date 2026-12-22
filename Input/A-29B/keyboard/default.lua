@@ -23,6 +23,9 @@ join(res.keyCommands,{
 {combos = {{key = 'Num-'}}, 						                    pressed = iCommandThrottleDecrease,		            up = iCommandThrottleStop,                  name = _('Throttle Down'),		                                category = _('Flight Control')},
 {                            						                    down = Keys.Cutoff,               		            up = Keys.Cutoff,                           name = _('Engine Cutoff else other'),		                    category = _('Flight Control'),                         value_down =  1.0,		value_up = 0.0},
 
+{combos = {{key = 'Home', reformers = {'LWin'}}, {key = 'Home', reformers = {'RWin'}}},    down = Keys.AutoStart,     name = _('Auto Start'),     category = {_('Flight Control'), _('Systems')},     value_down = 1.0},
+{combos = {{key = 'End', reformers = {'LWin'}}, {key = 'End', reformers = {'RWin'}}},      down = Keys.AutoStop,      name = _('Auto Stop'),      category = {_('Flight Control'), _('Systems')},     value_down = 1.0},
+
 {combos = {{key = 'PageUp'}},							                down = iCommandPlaneAUTIncreaseRegime,	            	                                        name = _('Throttle Step Up'),			                        category = _('Flight Control')},
 {combos = {{key = 'PageDown'}},							                down = iCommandPlaneAUTDecreaseRegime,	            	                                        name = _('Throttle Step Down'),			                        category = _('Flight Control')},
 

@@ -467,3 +467,11 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Tests:** 28 of 28 pass in `test_physics.cpp` (3 new). All earlier test results are identical to `v1.1.3`. The old and new EICAS code gave the same values and warnings in an offline comparison (recorded DCS run plus a 0 to 110 % Ng sweep, 0 differences).
 - **Result:** in DCS the owner of the branch confirmed that the propeller now starts turning and gains speed. The EICAS page, the engine sound and the shutdown after this last change are still to be confirmed in DCS.
 - **Open question for Pipo, nothing changed:** the EICAS NP value is calculated from Ng, not from the propeller. At ground idle it shows about 49 %, while the EFM propeller is at 1200 RPM (60 %). Showing the real value alone would trigger the red NP range (52 to 68 % on the ground) at every idle, so the idle propeller speed would have to change too.
+
+### 2026-12-22 — Automatic engine start and shutdown (Win+Home / Win+End)
+- **Branch:** `fellomega/propeller-v2`. Not released.
+- **What it does:** `Cockpit/Scripts/Systems/autostart.lua` (new device `AUTOSTART`) moves the real cockpit switches in order and waits for the real Ng. A cold start takes about 30 s and a shutdown about 12 s. Both are also in the joystick list, unbound.
+- **Why not `Macro_sequencies.lua`:** `engine.lua` already sends `iCommandEnginesStart` and `iCommandEnginesStop` from the starter switch and the cutoff, so the usual macros would start again by themselves.
+- **Rules:** the throttle must be at idle. Shutdown works only on the ground. Starting one sequence cancels the other. The parking brake is left ON after a start.
+- **Order matters:** the lever must leave cutoff before the starter, because `engine.lua` stops the engine at 15 % Ng while the lever is at cutoff.
+- **Tests:** all scenarios pass in a simulated cockpit outside DCS (start, stop, restart, cancel, no fuel, in the air). A full start and shutdown was recorded in DCS. A switch-by-switch check in DCS is still to be done.

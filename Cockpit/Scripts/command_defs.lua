@@ -129,6 +129,10 @@ Keys =
     COM2                     = __custom_counter(),
     COM3                     = __custom_counter(),
 
+    -- Automatic start and shutdown (Systems/autostart.lua). Keep at the end: the ids follow the order
+    AutoStart                = __custom_counter(),
+    AutoStop                 = __custom_counter(),
+
 }
 
 start_command   = 3000
