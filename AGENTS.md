@@ -2,6 +2,18 @@
 
 > **Identidade do Projeto:** Este repositório (`peniku/a-29b-BR`) é o módulo A-29B Super Tucano para DCS World **by Pipo**, baseado no projeto original iniciado por **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)). Sempre reconheça e referencie estas modificações como **by Pipo**, mantendo os créditos ao projeto original.
 
+> **REGRA OBRIGATÓRIA — SINCRONIZAÇÃO COM O GITHUB (TRABALHO COLABORATIVO):**
+> Mais de uma pessoa trabalha neste repositório (`peniku` e `FellOmega-Rep`). **SEMPRE**, antes de iniciar qualquer análise, edição, build de `.EDM`/texturas ou commit:
+> 1. Execute `git fetch origin` e verifique `git status -sb` e `git log HEAD..origin/main --oneline` (e `git branch -a`) para conferir se o repositório local está exatamente igual ao `origin/main` no GitHub.
+> 2. Se houver commits novos no GitHub (especialmente em arquivos binários como `.EDM`, `.dll`, `.png`/`.dds`), **PARE e avise o usuário** para sincronizar (`git pull`) antes de mexer em qualquer arquivo, evitando conflitos ou sobrescrever o trabalho do outro colaborador.
+
+> **REGRA OBRIGATÓRIA — BRANCHES:**
+> 1. Nunca faça commit direto na `main`. Cada tarefa tem a sua branch, criada a partir da `main` atualizada: `pipo/<tarefa>` ou `fellomega/<tarefa>`.
+> 2. Se houver alterações sem commit, avise o usuário antes de trocar de branch. Nunca use stash, reset ou descarte sem ele pedir.
+> 3. Antes de trocar de branch, confirme que o DCS está fechado: a branch aberta é a que o jogo carrega.
+> 4. Antes de alterar `.EDM`, texturas ou `.dll`, confira se outra branch ou pull request aberto mexe no mesmo arquivo. Se mexer, PARE e avise.
+> 5. Depois do teste aprovado no DCS, e quando o usuário pedir, envie a branch e abra um pull request em inglês para a `main`.
+
 > **REGRA OBRIGATÓRIA:** Antes de fazer qualquer análise, sugestão ou alteração neste projeto, **LEIA PRIMEIRO**:
 > - [`FM_INVESTIGATION.md`](./FM_INVESTIGATION.md) — tudo sobre o Flight Model (`A29B_EFM.dll`, `FM/config.lua`, `A-29B.lua`, testes no DCS).
 > - [`COCKPIT_3D_TEXTURES.md`](./COCKPIT_3D_TEXTURES.md) — tudo sobre o 3D (`Cockpit_A-29B.EDM`) e melhorias de texturas/PBR do cockpit.
@@ -9,7 +21,7 @@
 ## Regras de Documentação Contínua (Local + GitHub)
 1. **Idioma no GitHub (OBRIGATÓRIO — English Only):** A partir de agora, **TODAS as GitHub Issues, comentários em issues, Pull Requests, Release Notes e mensagens de commit enviados ao GitHub DEVEM ser escritos em inglês (English)**! (A conversa no chat com o usuário continua em português, salvo pedido em contrário.)
 2. **Tudo o que for descoberto, testado, alterado ou revertido DEVE ser registrado** em `FM_INVESTIGATION.md` (para Flight Model) ou `COCKPIT_3D_TEXTURES.md` (para 3D e texturas).
-3. **SEMPRE documentar tudo no GitHub:** toda correção, descoberta ou ajuste relevante deve ser commitada/enviada para `origin` (`peniku/a-29b-BR`) e registrada como comentário (ou fechamento) na respectiva GitHub Issue (`gh issue comment` / `gh issue close`), **sempre em inglês**.
+3. **SEMPRE documentar tudo no GitHub:** toda correção, descoberta ou ajuste relevante deve ser commitada na branch da tarefa, enviada para `origin` (`peniku/a-29b-BR`) e integrada à `main` por pull request (quando o usuário pedir), e registrada como comentário (ou fechamento) na respectiva GitHub Issue (`gh issue comment` / `gh issue close`), **sempre em inglês**.
 4. Nunca assuma que a `bin/avSimplest.dll` tem código-fonte disponível aqui — o projeto original foi abandonado pelo autor e só existem os binários compilados e os arquivos Lua.
 5. Registre sempre:
    - O objetivo do teste/mudança.
