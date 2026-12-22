@@ -684,3 +684,17 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
      - In `M59`: removed 2 stray gap screws (`344` tris) between the throttle quadrant and `ENG` panel (`Y = 0.783`), and shifted the clipping right-rail vertical grey block (`72` verts, `BU_LOD_100`) `-13 mm` X / `-5 mm` Z flush inward.
      - Straightened and centered the right-rail latch-box cover plate + corner screws, and added inward-facing textured quads for the Embraer `CAUTION — CANOPY LOCK SYSTEM` placard and `CANOPY LATCH GUIDE • INSP 200 HRS` recessed mechanical track.
 - **Verification:** `ALL_V13_EDM_SELF_CHECKS_PASSED`, ModelViewer2 loaded cleanly with all textures mounted, and full in-game DCS World test approved by the owner (21 Dec 2026).
+
+---
+
+### Execution — Canopy arch and side rails: real painted surface (Issue #28)
+- **Date:** 2026-12-21 (on top of `v1.1.0`)
+- **Status:** `APPROVED BY THE USER IN DCS WORLD — RELEASED IN v1.1.1`. Rollback script kept locally at `Dev/canopy_paint_v14/voltar_para_v1.1.0.ps1` (run with DCS closed).
+- **User request:** the new canopy did not match the paint of the rest of the aircraft.
+- **Cause:** all 5,472 grey triangles of the arch and rails (`M57`) sampled a single point of the `arch_gray` swatch, so the paint had no variation at all. The colour was also slightly darker and greener (`138,148,154`) than the grey of the neighbouring frame in `a29b_frame_int.dds` (about `148,153,159`, std 5).
+- **What changed:**
+  - **`Cockpit_A-29B.EDM`, `M57` only:** new UV islands for the grey triangles (about 900 px/m; the neighbouring frame has about 640). All other `M57` UVs have `u * 0.5`. 32,428 -> 33,812 vertices, same triangles, normals and `itype` (`uint16`).
+  - **`a29b_canopy_v12.png`, `_RoughMet`, `_lm`:** 2048x2048 -> 4096x2048. Left half: the old atlas, unchanged. Right half: the new paint (black in `_lm`), computed from the 3D position so UV seams do not show: same grey, fine speckle and soft clouds, light wear on sharp edges, light dirt around rivets, cables and inner corners.
+  - **Right lock plate:** the skin came up to 0.6 mm through its front end; the flat colour used to hide it. The plate, its window and screws are tilted by up to 1 mm.
+- **Pipeline (local):** `Dev/canopy_paint_v14/1_extract.py` -> `2_unwrap.py` (Blender) -> `3_bake.py` -> `4_patch.py`. **Any future rebuild of `M57` from the v12/v13 scripts must run it again**, because those scripts write the old UVs and a 2048x2048 texture.
+- **Verification:** the file was read back: every other mesh identical, only the lock plate moved. Before/after Blender renders checked. ModelViewer2 opened the file and was responding after 18 s.
