@@ -633,3 +633,54 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 **Verification:** 0 folds / 0 degenerate faces on the arch and fairings; `ALL_EDM_SELF_CHECKS_PASSED` (drift 0.000 mm); renders checked; ModelViewer2 stayed running for 25 s with the file (no log found, so load errors were not checked). A few P-clip/screw parts remain 2.1-3.4 mm off the skin.
 
 **Status:** tested and approved by the user in DCS.
+
+---
+
+### Execution — Digital clock / chronometer with working SEL and CTRL buttons
+- **Date:** 2026-12-21
+- **Status:** `WORKING, CONFIRMED BY THE USER IN DCS` (2026-12-21, published in `v1.1.0`)
+- **Goal:** the clock on the front panel was a black disc and its two buttons did nothing.
+- **Findings:** `Cockpit_A-29B.EDM` already had everything needed: connectors `CENTER_CLK` / `DOWN_CLK` / `RIGHT_CLK` (17.5 mm half width, visible glass radius 18.35 mm) and buttons `PNT_491` / `PNT_492` with press animation (args 491 / 492). **The EDM was not changed for this.**
+- **Files:**
+  - New `Cockpit/Scripts/Systems/clock.lua` (logic, device `CLOCK`), `Cockpit/Scripts/CLOCK/init.lua` and `page.lua` (indicator, 1 single `page_subset`, no string elements), `CLOCK/Resources/a29b_clock_face.png` and `a29b_clock_glyphs.png`.
+  - `devices.lua` (`CLOCK` appended last, so no existing ID moves), `device_init.lua`, `clickabledata.lua` (`PNT_491` / `PNT_492` moved from `EXTANIM` to `CLOCK`), `Input/A-29B/keyboard|joystick/default.lua` (`Clock SEL`, `Clock CTRL`, no default keys).
+- **Functions:**
+  - `C`: mission local time, `HH:MM` + seconds + marker on the 60-segment ring. `ET`: elapsed time up to `99:59:59`; keeps counting while `C` is shown.
+  - `SEL`: `C` / `ET`. Held 3 s: display test. `CTRL` in `ET`: start, stop, reset.
+  - Time set (from `C`): hold `CTRL` 2 s, or `SEL` + `CTRL` together. `CTRL` advances the flashing digit, `SEL` goes to the next one; after the fourth digit the clock restarts at `:00`.
+  - Lit when the emergency or emergency reserve bus is powered; timekeeping continues without power. Brightness follows the panel light knob (50 to 100%).
+- **Assumptions:** no manual of the real A-29 clock was found. The `SEL` / `CTRL` roles, digit setting and 3 s test follow the similar Davtron M880A; the 2 s `CTRL` hold was added because the mouse cannot press two buttons at once. The power bus and brightness law are also assumptions.
+- **Verification:** `Dev/clock_v1/test_clock.py` (local) runs the real Lua under Lua 5.1 with a stubbed DCS API: all function checks passed and the page elements rendered correctly.
+- **Next step:** commit and include it in the next release (text ready in `Dev/clock_v1/PUBLISH_CLOCK.md`, local only).
+- **First DCS test (2026-12-21): nothing was drawn.** `dcs.log` showed device `CLOCK` active and no Lua error. Cause found in the code: `page.lua` appended to `mask.vertices` / `mask.indices` in place, but indicator elements are C++ objects (`getValue` / `setValue` in `CockpitBase.dll`) and reading a field returns a copy, so the stencil mask stayed empty and every element was clipped.
+  - **Fix:** build plain Lua tables and assign them once. **Rule for any indicator:** never modify `element.vertices`, `indices` or `controllers` in place.
+  - The offline test now imitates this behaviour; it fails with the old page and passes with the fixed one. **Second DCS test:** the user reported it works.
+
+---
+
+### Cockpit v13 — Throttle, Left Console, Floor Heel-Wear, MIL-SPEC Gear Lamps & Canopy Polish (`v1.1.0`)
+- **Date:** 2026-12-21
+- **Status:** `APPROVED BY THE USER IN DCS WORLD (2026-12-21) — PUBLISHED IN v1.1.0`
+- **Goal:** Upgrade the throttle quadrant, throttle grip/HOTAS, left console switches/guards, SALVO button, landing gear indicator lamps, side-plate operational weathering, and rudder floor heel-wear to payware-level 3D/PBR detail, and resolve in-game DCS visual defects reported on the canopy glass seam, bow arch contour, side-rail cables/grab handle, buried rivets, wire entry grommets, and right-rail lock hardware.
+- **Files modified / added:**
+  - `Cockpit/Shape/Cockpit_A-29B.EDM` (patched cleanly from `v1.0.2` via `Dev/cockpit_throttle_left_v13/patch_edm_v13.py`; backup kept in `Dev/cockpit_throttle_left_v13/backup_v12/` and rollback script `voltar_para_v12.ps1`).
+  - `Textures/a29b_throttle_v13.png`, `a29b_throttle_v13_RoughMet.png`, `a29b_throttle_v13_lm.png` (`4096×2048` combined PBR atlas: left `2048×2048` throttle & left console, middle `1536×2048` left/right floor heel-wear tracks, top-right `512×512` non-glowing gunmetal `DIM → / PRESS TO TEST` gear lamp bezel).
+  - `Textures/a29b_gear_lamp_v13.png`, `a29b_gear_lamp_v13_RoughMet.png`, `a29b_gear_lamp_v13_lm.png` (`1024×1024` MIL-SPEC concave emerald glass lens + micro-scratches + green emission map).
+  - `Textures/a29b_plates_v13.png`, `a29b_plates_v13_RoughMet.png` (`2048×2048` F-5E-inspired procedurally weathered cockpit side plates; retains `a29b_plates_v11_lm.dds` night map).
+  - `Textures/a29b_canopy_v12.png`, `a29b_canopy_v12_RoughMet.png` (bottom-right quadrant updated with authentic Embraer `CAUTION — CANOPY LOCK SYSTEM` placard + `CANOPY LATCH GUIDE • INSP 200 HRS` recessed mechanical track).
+- **Key 3D/PBR changes & DCS in-game iteration fixes:**
+  1. **Throttle & Left Console (`M50`, `Mat 15: A29B_throttle_v13`, 31 animated node slots, `stride=9`, 45,318 verts):**
+     - Sculpted Embraer A-29B L-head throttle grip with continuous cylindrical UV unwrap (eliminating triplanar seam & roughness clouding reported in first DCS test), CNC billet mount, Allen clamp bolts, stainless torsion spring, Bishop-frame braided wire loom & pleated rubber gaiter, ribbed red idle/cutoff trigger (`arg 50`), stainless detent guide, weathered slate graduation deck (`MAX/IDLE/ST/CUT OFF`, `FRICTION`, `FLAP UP/DN`), matte scalloped friction wheel, dark-slate Flaps wedge (`arg 912`), and all 8 animated HOTAS caps (`args 32, 40, 60, 61, 63, 90, 100, 300`).
+     - 17 animated chrome lathe-revolved left-console toggles + hex locknuts (matching exact original `M44` switch nodes; v10 `LDG` T-cap `arg 938` preserved untouched), dual-tone red + hazard-striped MIL-SPEC Fuel/Hydr/Bleed Shutoff guard (`arg 871`, removing legacy `Cover002` from `M45`), and coiled black ICS cable.
+     - Centered 48-segment `SALVO` guard collar & 40-segment concave red pushbutton (`arg 811`, `+6.05 mm` Z correction; legacy off-center button & ring removed from `M56`).
+     - Dedicated full left (`957` tris) and right (`957` tris) rudder floor heel-wear overlay plates (`+0.35 mm` flush lift, preserving all lightening holes & slots) with organic charcoal-black combat-boot rubber smudges, bare-aluminum wear, and fine grit scratches.
+  2. **3 MIL-SPEC Green Gear Lamps (`M1/M2/M4`, `Mat 0/1/3`, `args 209–211`):**
+     - Split cleanly at `r = 2.75 mm`: only the recessed concave scratched emerald glass lens (`161` verts each, unique scratch UV rotation per lamp) stays in `additive_self_illum_material` (`M1/M2/M4`), while the engraved `DIM → / PRESS TO TEST` gunmetal bezel rim (`320` verts each) and 32-flute knurled dark barrel live in non-glowing `M50` (`def_material`) so only the inner glass illuminates green.
+  3. **Canopy Glass Seam, Arch Fairing & Side-Rail Hardware Fixes (`M43`, `M57`, `M59`):**
+     - Extended the 43 front-arch boundary vertices of `M43` (`BY_LOD_100`) `+26 mm` along the glass surface tangent (`-4.5 mm` inward) into the metal bow channel, closing the `2–7.3 mm` white sky gap above the arch.
+     - Faired the `M57` outer fin (`|ang| < 72°`) into a smooth `C²` circular arch (max radial shift `6.16 mm`), removing shoulder bulges at `±40–56°` and the top dip while leaving elbows, rails, mirrors, compass, and wires intact.
+     - Rebuilt the distorted twin black side-rail cables on both rails (`3,892` tris replaced) and the distorted left canopy grab handle (`1,964` tris replaced) with zero-twist Bishop-frame tubes; replaced 12 P-clip screws flush atop the cream tabs and removed 6 half-buried side-rail rivets (`tile [1,0]`) on both sides.
+     - Added 4 raycast-positioned surface-mounted machined chrome wire pass-through grommets (collar + recessed black hole) on both elbows with arch cable tails tucked `-7 mm` behind the holes so zero black tips protrude below the collars.
+     - In `M59`: removed 2 stray gap screws (`344` tris) between the throttle quadrant and `ENG` panel (`Y = 0.783`), and shifted the clipping right-rail vertical grey block (`72` verts, `BU_LOD_100`) `-13 mm` X / `-5 mm` Z flush inward.
+     - Straightened and centered the right-rail latch-box cover plate + corner screws, and added inward-facing textured quads for the Embraer `CAUTION — CANOPY LOCK SYSTEM` placard and `CANOPY LATCH GUIDE • INSP 200 HRS` recessed mechanical track.
+- **Verification:** `ALL_V13_EDM_SELF_CHECKS_PASSED`, ModelViewer2 loaded cleanly with all textures mounted, and full in-game DCS World test approved by the owner (21 Dec 2026).

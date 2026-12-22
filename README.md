@@ -10,7 +10,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.0.2`](https://github.com/peniku/a-29b-BR/releases/tag/v1.0.2) — Download `A-29B-v1.0.2.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.1.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.1.0) — Download `A-29B-v1.1.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -48,6 +48,7 @@
 | **Autopilot `NAV` (`PNT_435`) & ILS `APR`/`GS` (`PNT_436`, `PNT_437`)** tracking UFCP/CMFD waypoints and ILS localizer/glideslope | `v0.9.1` |
 | **Landing Gear & Flaps Warnings:** airborne low-throttle `LDG GEAR` warning + functional `BEEP SUPPRESS`, plus on-screen messages & **Master Warning** on gear/flaps overspeed damage | `v0.9.1` |
 | **Built-in 3-page Kneeboard (`RShift + K`)** with Checklists, V-Speeds/G-Limits/PT6A-68C Envelope, and Autopilot/Controls/Weapons Guide | `v0.9.1` |
+| **Working digital clock / chronometer** on the front panel: mission time, elapsed time, time setting, display test and 60-segment seconds ring, with clickable and bindable `SEL` / `CTRL` buttons | `v1.1.0` |
 
 ### Stability (DCS 2.9 Multi-Threading)
 | Improvement | Version |
@@ -69,6 +70,7 @@
 | **Cockpit v12 movable canopy bow & interior hardware rebuild ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** 3-step steel canopy bow and rigid side rails with continuous outer fin, straight windshield seam (`±0.5 mm`), slim tapered side fairing, symmetric clickable rearview mirrors, functional 360° backlit standby magnetic compass (`arg 757`), Embraer wire harness with markers & subtle G-load flex (`arg 758`), canopy breaker grip, rounded left grab handle, utility spotlights, and side-rail lock hardware bound to the movable canopy (`arg 26`) | `v1.0.1` |
 | **Straight solid-metal canopy side rails ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** both rails now run as one straight block from the rear splice to the front elbow, with rivets, wire loom, clips and lock hardware re-seated on the new surface | `v1.0.2` |
 | **4K Liveries Pack Expansion:** refreshed **4K EDA** livery (`4096×4096` DXT5, 13 mipmaps) and two new **4K Afghan Air Force** liveries — **`Afghan Air Force (YA-1408)`** and **`Afghan Air Force / USAF FMS (13-2006)`** using shared 4K `a29b_01_RoughMet` | `v1.0.2` |
+| **Cockpit v13 Throttle, Left Console, Floor Wear & Canopy Polish ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** sculpted satin-black Embraer L-head throttle grip + billet CNC mount, braided HOTAS wire loom, pleated gaiter, red idle/cutoff trigger, detent gate, 17 animated chrome left-console toggles, dual-tone red/hazard MIL-SPEC shutoff guard, coiled ICS cable, centered smooth `SALVO` collar & concave button, 3 MIL-SPEC green gear lamps (`DIM → / PRESS TO TEST` non-glowing bezel + glowing concave scratched emerald lens), F-5E-inspired weathered side plates, black rubber heel-scuff wear on both rudder floor tracks, closed canopy glass seam (`M43`), smooth circular canopy bow arch, Bishop-frame rail cables & left grab handle, surface-mounted chrome wire grommets, Embraer canopy lock placard & mechanical latch guide | `v1.1.0` |
 
 ### External Lights & Weapons
 | Improvement | Version |
@@ -135,6 +137,24 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.1.0 (by Pipo) - 21 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.1.0.md`](./RELEASE_NOTES_v1.1.0.md).
+
+### Added
+- **Digital clock / chronometer:** the front-panel clock now works. `SEL` switches between clock (`C`) and elapsed time (`ET`); `CTRL` starts, stops and resets the elapsed time. Includes time setting, display test and `Clock SEL` / `Clock CTRL` bindings.
+- **Cockpit v13 Throttle & Left Console 3D/PBR Overhaul (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Textures/a29b_throttle_v13*.png`, `Textures/a29b_gear_lamp_v13*.png`, `Textures/a29b_plates_v13*.png`):**
+  - Sculpted Embraer A-29B L-head throttle grip with seamless cylindrical satin-black PBR finish, CNC billet mount, Allen clamp bolts, stainless torsion spring, parallel-transport braided HOTAS wire loom, rubber accordion gaiter, ribbed red idle/cutoff trigger (`arg 50`), stepped stainless detent guide, weathered slate graduation deck (`MAX/IDLE/ST/CUT OFF`, `FRICTION`, `FLAP UP/DN`), matte friction wheel, dark-slate Flaps wedge (`arg 912`), and all 8 animated HOTAS caps (`args 32, 40, 60, 61, 63, 90, 100, 300`).
+  - Left console 3D overhaul: 17 animated chrome lathe-revolved toggle switches + hex locknuts (preserving the v10 `LDG` T-cap `arg 938`), dual-tone red + yellow/black hazard MIL-SPEC Fuel/Hydr/Bleed Shutoff safety guard (`arg 871`), and coiled black ICS headset cable.
+  - **Centered smooth `SALVO` assembly (`arg 811`):** 48-segment machined guard collar and 40-segment concave red pushbutton aligned dead-center (`+6.05 mm` Z fix) on the hazard plate.
+  - **3 MIL-SPEC green landing gear indicator lamps (`args 209–211`):** refined `7.8 mm` diameter with 32-flute knurled dark barrels, non-glowing engraved gunmetal `DIM → / PRESS TO TEST` bezels, and recessed concave emerald glass lenses with unique micro-scratches that illuminate only inside the lens.
+  - **Weathered cockpit surfaces:** F-5E-inspired operational wear on `a29b_plates_v13` side plates, plus dedicated 2K PBR black rubber combat-boot heel-scuff wear & bare-aluminum rub tracks on both left and right perforated rudder floor plates.
+
+### Changed / Fixed
+- **Canopy arch, glass seam & side-rail hardware polish (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Textures/a29b_canopy_v12*.png` — #28):**
+  - Closed the `2–7.3 mm` translucent white glass gap above the canopy bow by extending the `M43` bubble canopy front boundary cleanly inside the metal bow channel, and faired the `M57` outer fin into a continuous `C²` circular arch.
+  - Rebuilt both side-rail twin black cable looms and the left canopy grab handle with zero-twist Bishop-frame tubes seated cleanly inside all 6 cream P-clips, removed 6 half-buried side-rail rivets and 2 stray console-gap screws, added 4 surface-mounted machined chrome wire pass-through grommets on both elbows, moved the clipping right-rail vertical block flush inward, straightened and centered the right latch-box cover plate, and added authentic Embraer `CAUTION — CANOPY LOCK SYSTEM` placard and `CANOPY LATCH GUIDE` mechanical track textures.
 
 ## Version 1.0.2 (by Pipo) - 21 Dec 2026
 
@@ -796,9 +816,9 @@ Full notes in [`RELEASE_NOTES_v0.8.3.md`](./RELEASE_NOTES_v0.8.3.md).
     - Fuel;
     - Avionics;
     - BFI;
+    - Clock;
 - All other switches and indicator are only cosmetic at the time:
     - Late Arm / Mass;
-    - Clock;
     - Salvo;
     - ELT / PICNAV;
     - GPS;
