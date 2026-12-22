@@ -708,8 +708,73 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Recommendation:** rivets and panel lines in the normal map (plus light AO / roughness in `_RoughMet`); real geometry only for openings with visible depth. The model has about 109,000 triangles; thousands of modelled rivets could double that.
 - **Caution:** the airframe is split for the damage model, and the debris files use the same shapes. Cutting openings must keep the splits, node bindings and debris consistent.
 
+---
+
+### Execution — Canopy v15 and one-piece glareshield (Issue #28)
+- **Date:** 2026-12-22 (on top of `v1.1.3`, branch `pipo/canopy-v15`)
+- **Status:** `APPROVED BY USER IN DCS WORLD (2026-12-22)`, released in `v1.2.0`. Rollback kept locally: `Dev/canopy_v15/voltar_para_v1.1.3.ps1` (run with DCS closed).
+- **User request:** find and fix every defect of the rebuilt canopy, then check the whole cockpit, mainly the glareshield with open joints.
+- **Canopy (`M40`, `M57`, `M59`):**
+  - The bow was interpolated linearly every 10 degrees and the outer fin fairing ended abruptly at 60-72 degrees, which made facets and two shoulder kinks. The bow was refined (4,858 -> 9,074 triangles) and smoothed: largest turn of the outer fin per 17 mm went from 11.2 to 2.6 degrees. It moved by up to 4.6 mm, at the elbows.
+  - The 12 o'clock joint is now only a thin line on the inner faces. The windshield frame inner lip was subdivided and smoothed.
+  - The mirror brackets reach the bow (gaps of 10 to 24 mm closed) and the ceiling strip reaches it too (21 mm -> 1.3 mm). Mirrors did not move. The right grey rail block is slimmer.
+  - `a29b_canopy_v12*.png`: paint baked again for the new shape, without the dark halos around the rivets.
+- **Glareshield (`M55`):** each side was several loosely touching pieces, with a see-through hole where the tab met the cover. They were replaced by one closed 2.4 mm sheet per side with rounded edges, ending under the existing screw, plus a black rubber bead on the seam as in the reference photo. The main hood behind it is unchanged. New matt black paint in areas of `A29_frontal_panel*.png` used only by the old pieces.
+- **Other defects fixed (`M56`):** both air ducts beside the CMFDs had outer faces only, so they were see-through from inside; they now have inner faces. Two small light leaks between the windshield frame and the nose were closed with dark plates.
+- **Checked and left alone:** front consoles, panel, stick and pedals. The rear cockpit panel and consoles are visibly blurry (candidate for a separate task).
+- **Size:** `M55` 14,678 -> 30,946, `M56` 61,380 -> 62,501, `M57` 45,487 -> 49,703, `M40` 9,612 -> 15,142 triangles; all below 65,535 vertices, `itype` unchanged. EDM 17,539,115 -> 18,748,193 bytes.
+- **Pipeline (local):** `Dev/canopy_v15/` (`geom.py`, `unwrap.py`, `bake.py`, `patch.py`), then `Dev/glareshield_v1/` (`hood.py`, `build.py -t`).
+- **Verification:** file read back, other meshes identical, no degenerate or newly inverted faces, no new gaps in the compared views, bow, glass and rear canopy move together when opened. ModelViewer2 loaded it and was responding after 18 s. Watch `Spawn Objects` and FPS in DCS.
+
+---
+
+### Diagnosis — Throttle grip and quadrant base v2
+- **Date:** 2026-12-22 (branch `pipo/canopy-v15`)
+- **Status:** `DONE IN A SEPARATE COPY — see next section`
+- **User request:** the throttle and its base look too square and low resolution.
+- **Reference:** `Referencias/Imagens/Cockpit-1-ST-scaled.jpg` (throttle area is about 460 × 430 px). `JPM7650` shows only the grip shape. A web search found no better photo.
+- **Findings (`M50`, `A29B_throttle_v13`):**
+  - Median texture density is about 1.4 px/mm. The parts share generic colour swatches; there is no unique unwrap, baked ambient occlusion or normal map.
+  - The grip main shell has 2,104 triangles and samples a single swatch. The grey/black split seen in DCS is not in the texture; it is probably sunlight against shadow (not confirmed).
+  - The inboard cover is a box with hard edges and a vertical rear face. On the arc edge a few triangles sample a different swatch and show as small rectangles.
+  - On the deck, `CUT OFF` and `UP` overlap. The photo shows brackets joining `UP / FLAP / DN`, and no overlap.
+  - HOTAS caps, friction wheel and flap lever have hard, unbevelled edges.
+- **Constraints:** keep all node slots and animation arguments, the lever travel and the clickable positions.
+
+---
+
+### Build — Throttle grip and quadrant base v2
+- **Date:** 2026-12-22 (branch `pipo/canopy-v15`)
+- **Status:** `LOADED IN DCS WORLD, NOT APPROVED — SUPERSEDED BY REVISION B`. Rollback kept locally: `Dev/throttle_v2/voltar_throttle_antigo.ps1` (run with DCS closed; keeps canopy v15)
+- **Geometry (`M50`):** 17,236 old triangles removed, 40,504 new; mesh 40,726 → 63,994 triangles, 45,318 → about 55,400 vertices (`uint16`, `itype` unchanged). All other meshes are identical. Node slots, animation arguments and clickable positions are unchanged.
+  - Grip solved as one smooth blended surface; bevelled HOTAS caps, sockets, latch, flap lever; folded-sheet covers with rounded edges; deck plate with a real slot; real screw recesses; shutter that closes the slot under the lever.
+  - Friction wheel moved outboard of the deck, as in the reference photo. The control face and the aft/inboard side are not visible in any photo and keep the previous arrangement.
+- **Scale:** `MAX / IDLE / ST / CUT OFF` marks now sit where the lever is for argument 80 = 1 / 0 / -0.5 / -1. `UP / FLAP / DN` bracket copied from the photo.
+- **Textures:** new `a29b_throttle_v14{,_RoughMet,_nml,_lm}.png`, 4096 × 4096. The top half is the old v13 atlas (cable, toggles, floor, lamps); the bottom half is unique to the new parts, 4 to 7.5 px/mm (was 1.4), with baked ambient occlusion and edge wear.
+- **Material:** the `A29B_throttle_v13` record is now a copy of the `A29_frontal_panel` record (stride 15, normal map in slot 1) with the old shading uniforms and `normalMapValue = 1`.
+- **Checks:** no degenerate faces; almost no back faces visible in about 86,000 rays (3 on the forward push-button); lever and flap swept over their full travel; ModelViewer2 loads the file (without textures).
+- **Known, unchanged:** at full `MAX` the grip covers and touches the `ENG` switches, exactly as before, because the lever travel was not changed.
+
+#### Revision B — grip finish, flap lever and button wear (2026-12-22)
+- **Status:** `REVIEWED BY THE USER` (button wear approved; only the flap knob was still wrong, see Revision C). The first build is kept in `Dev/throttle_v2/v14_a/`.
+- **User feedback in DCS (first build):** the cockpit loaded, but the grip showed grey and black patches, and the flap lever position looked wrong.
+- **Grip patches:** the colour map is uniform there, so they come from shading. Probable cause (not confirmed): sky reflection on a finish that was too smooth, with uneven roughness. Grip roughness 0.43 -> 0.78, black parts 0.50 -> 0.78 and flap knob 0.48 -> 0.74, no metallic on the black parts and flap knob, roughness noise cut to 25 %, and a lower occlusion value (red channel) to weaken ambient reflection.
+- **Flap lever:** argument 912 (0 = UP, 1 = DN) and the 45 degree travel are unchanged. The lever sat forward of its marks, so it was leaned 5 degrees aft; it now lines up with `UP` and `DN`.
+- **Button wear (user request):** light caps with grime, fine scratches and paint rubbed to metal on edges and ribs; black caps, friction wheel and red latch with light edge wear.
+- **Checks:** build checks OK, 63,994 triangles, 0 degenerate; back-face result unchanged; lever and flap sweeps repeated. This revision was not opened in ModelViewer2.
+
+#### Revision C — upright flap knob and stick button wear (2026-12-22)
+- **Status:** `RELEASED IN v1.2.0`, not tested in DCS World before the release (the user said no DCS test was needed for the knob). Rollback: `Dev/throttle_v2/voltar_revisao_b.ps1` (local, git-ignored, not yet run).
+- **Flap knob (user request, from a reference photo at `DN`):** the knob is now an upright paddle with a thick top rim, a flat face and a tapered foot. It was lying flat.
+- **Flap animation (node 798, argument 912):** pivot lowered to y 0.6013, z 0.1985 (radius about 80 mm, was 40 mm) and travel cut from 45 to 16 degrees, so the knob stays close to vertical at both ends and lines up with `UP` and `DN`. Argument values are unchanged. The `PNT_912` connector was compensated and stays at the same `UP` position.
+- **Stick button wear (user request):** same recipe as the throttle buttons on the 8 moving buttons of mesh 46: grime, fine scratches and metal on edges and ribs for the light ones, light edge wear for the red and black ones. Geometry unchanged.
+- **Textures:** `Textures/a29b_02.dds` and `a29b_02_RoughMet.dds`; only the DXT1 blocks holding button texels changed (11,828 and 2,399 blocks, all needed mip levels). The rest of both files is byte-identical.
+- **Checks:** build checks OK, 63,894 triangles, 0 degenerate, back-face result unchanged, flap sweep touches only the slot; ModelViewer2 loads the file (without textures).
+
+---
+
 ### Execution — New propeller blades, spinning and parked (Issue #25)
-- **Date:** 2026-12-22, branch `fellomega/propeller-v2` (on top of `v1.1.3`). Not released.
+- **Date:** 2026-12-22, branch `fellomega/propeller-v2` (on top of `v1.1.3`). Merged in PR #30, released in `v1.2.0`.
 - **Spinning blade:** new `Shapes/a29b_blade.FBX` (one blade, blurred by DCS through `3ARG_PROC_BLUR`) and three new textures: `Textures/a29b_prop_blade.dds`, `_nrm.dds`, `_RoughMet.dds`. Shape and paint were estimated from photos and drawn by script; no photo is used in the textures. The maker's decal is a plain oval because the real text is not readable.
 - **Parked blades:** in `Shapes/a-29b.EDM` only mesh 12 (the old parked blades) was replaced, with the new blades feathered at 80 degrees (4,670 triangles, one added material). The upper limit of `arg 475` on node 120 went from 0.01 to 0.5, with no visible effect in DCS. Every other mesh was read back identical.
 - **`A-29B.lua`:** added `propellorShapeBlurX = 0.6`.

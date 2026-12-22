@@ -457,7 +457,7 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Rollback (DCS closed):** `Dev/prop_strike_v1/voltar_sem_dano_helice.ps1`.
 
 ### 2026-12-22 — Propeller feathering, coast-down and blur speed (Issue #25)
-- **Branch:** `fellomega/propeller-v2` (on top of `v1.1.3`). Not released.
+- **Branch:** `fellomega/propeller-v2` (on top of `v1.1.3`). Merged in PR #30, released in `v1.2.0`.
 - **Feathering:** the blade pitch sent to DCS goes to 80 degrees in 5 s at shutdown and back in 3 s once the engine runs. Cold start begins feathered, hot starts do not. This is visual only; forces do not use it.
 - **Coast-down:** below 500 RPM with the engine off, the propeller slows down on its own inertia and stops about 28 s after cutoff.
 - **Blur problem:** on engine start the propeller jumped straight to full blur.
@@ -469,7 +469,7 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Open question for Pipo, nothing changed:** the EICAS NP value is calculated from Ng, not from the propeller. At ground idle it shows about 49 %, while the EFM propeller is at 1200 RPM (60 %). Showing the real value alone would trigger the red NP range (52 to 68 % on the ground) at every idle, so the idle propeller speed would have to change too.
 
 ### 2026-12-22 — Automatic engine start and shutdown (Win+Home / Win+End)
-- **Branch:** `fellomega/propeller-v2`. Not released.
+- **Branch:** `fellomega/propeller-v2`. Merged in PR #30, released in `v1.2.0`.
 - **What it does:** `Cockpit/Scripts/Systems/autostart.lua` (new device `AUTOSTART`) moves the real cockpit switches in order and waits for the real Ng. A cold start takes about 30 s and a shutdown about 12 s. Both are also in the joystick list, unbound.
 - **Why not `Macro_sequencies.lua`:** `engine.lua` already sends `iCommandEnginesStart` and `iCommandEnginesStop` from the starter switch and the cutoff, so the usual macros would start again by themselves.
 - **Rules:** the throttle must be at idle. Shutdown works only on the ground. Starting one sequence cancels the other. The parking brake is left ON after a start.

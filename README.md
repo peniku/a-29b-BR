@@ -10,7 +10,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.1.3`](https://github.com/peniku/a-29b-BR/releases/tag/v1.1.3) — Download `A-29B-v1.1.3.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.2.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.2.0) — Download `A-29B-v1.2.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -29,6 +29,7 @@
 | **Progressive hydraulic wheel brake curve** (`0.15x + 0.85x^2.2`) & calibrated brake torque (`4,800 N·m` per wheel) for smooth taxi modulation | `v0.9.1-hotfix1` |
 | **Working landing gear struts & brake torque fix ([#7](https://github.com/peniku/a-29b-BR/issues/7)):** the gear settings are now part of the flight model table, with springs, damping and strut travel (`15 cm`) set for the real weight, true wheel radii and brake torque recalculated for them (`2,400 N·m` per wheel, `~0.45 G` target) | `v1.1.2` |
 | **Stall & high-alpha drag calibrated on a published EMB-314 flight test:** stall speeds, buffet warning and gentle wing rock follow the real aircraft, and pulling full aft stick in a turn now costs speed | `v1.1.3` |
+| **Propeller feathering, coast-down and real propeller speed for the blur ([#25](https://github.com/peniku/a-29b-BR/issues/25)):** the blades feather at shutdown, stop after about 28 s and start turning before they blur (by FellOmega-Rep) | `v1.2.0` |
 
 ### Damage Model
 | Improvement | Version |
@@ -52,6 +53,7 @@
 | **Landing Gear & Flaps Warnings:** airborne low-throttle `LDG GEAR` warning + functional `BEEP SUPPRESS`, plus on-screen messages & **Master Warning** on gear/flaps overspeed damage | `v0.9.1` |
 | **Built-in 3-page Kneeboard (`RShift + K`)** with Checklists, V-Speeds/G-Limits/PT6A-68C Envelope, and Autopilot/Controls/Weapons Guide | `v0.9.1` |
 | **Working digital clock / chronometer** on the front panel: mission time, elapsed time, time setting, display test and 60-segment seconds ring, with clickable and bindable `SEL` / `CTRL` buttons | `v1.1.0` |
+| **Automatic engine start (`Win+Home`) and shutdown (`Win+End`)** moving the real cockpit switches and waiting for the real engine speed (by FellOmega-Rep) | `v1.2.0` |
 
 ### Stability (DCS 2.9 Multi-Threading)
 | Improvement | Version |
@@ -75,6 +77,8 @@
 | **4K Liveries Pack Expansion:** refreshed **4K EDA** livery (`4096×4096` DXT5, 13 mipmaps) and two new **4K Afghan Air Force** liveries — **`Afghan Air Force (YA-1408)`** and **`Afghan Air Force / USAF FMS (13-2006)`** using shared 4K `a29b_01_RoughMet` | `v1.0.2` |
 | **Cockpit v13 Throttle, Left Console, Floor Wear & Canopy Polish ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** sculpted satin-black Embraer L-head throttle grip + billet CNC mount, braided HOTAS wire loom, pleated gaiter, red idle/cutoff trigger, detent gate, 17 animated chrome left-console toggles, dual-tone red/hazard MIL-SPEC shutoff guard, coiled ICS cable, centered smooth `SALVO` collar & concave button, 3 MIL-SPEC green gear lamps (`DIM → / PRESS TO TEST` non-glowing bezel + glowing concave scratched emerald lens), F-5E-inspired weathered side plates, black rubber heel-scuff wear on both rudder floor tracks, closed canopy glass seam (`M43`), smooth circular canopy bow arch, Bishop-frame rail cables & left grab handle, surface-mounted chrome wire grommets, Embraer canopy lock placard & mechanical latch guide | `v1.1.0` |
 | **Canopy arch & side-rail matched paint ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** replaced flat single-colour arch/rail paint with a seamless 3D-baked `4096×2048` painted PBR surface matching the neighbouring cockpit frame grey, with soft tonal variation, fine speckle, light edge wear, and subtle dirt around rivets/cables, plus a `≤ 1 mm` tilt fix eliminating skin clipping on the right lock plate | `v1.1.1` |
+| **Smooth canopy bow and one-piece glareshield ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** no facets or shoulder kinks, closed gaps, sealed glareshield sheets, and air ducts that are no longer see-through | `v1.2.0` |
+| **Throttle grip and left quadrant rebuilt:** rounded grip, buttons, covers and deck plate with `4096×4096` textures and normal map, scale marks matched to the lever, upright flap paddle, and worn throttle and stick buttons | `v1.2.0` |
 
 ### External Lights & Weapons
 | Improvement | Version |
@@ -89,7 +93,6 @@
 Remaining items, tracked in **[Issue #22](https://github.com/peniku/a-29b-BR/issues/22)**:
 
 - **Damage Model:** bullet-hole visuals on the nose and fuselage, a separating canopy, and hit-point tuning from flight feedback.
-- **New Propeller ([#25](https://github.com/peniku/a-29b-BR/issues/25)):** high-detail 5-blade Hartzell model with dedicated PBR textures and a realistic spinning blur.
 - **Audio Warnings:** stall horn and `Vne` warning.
 - **Cold Start & Quality of Life:** full cockpit Cold Start audit with `A29B_EFM.dll`, and more ready-to-fly Caucasus QuickStart missions.
 - **Visuals & Night Ops:** Night/NVG cockpit & external lighting audit, plus remaining 3D/PBR cockpit upgrades (left console & Martin-Baker Mk.10LCX seat).
@@ -141,6 +144,24 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.2.0 (by Pipo) - 22 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.2.0.md`](./RELEASE_NOTES_v1.2.0.md).
+
+### Added
+- **New propeller (`Shapes/a29b_blade.FBX`, `Shapes/a-29b.EDM`, `Textures/a29b_prop_blade*.dds` — #25):** new spinning and parked blades, feathering at shutdown and a slow coast-down. By FellOmega-Rep.
+- **Automatic engine start and shutdown (`Cockpit/Scripts/Systems/autostart.lua`):** `Win+Home` and `Win+End`, also bindable to a joystick. By FellOmega-Rep.
+- **Wear on the throttle and stick buttons.**
+
+### Changed
+- **Throttle grip and left quadrant (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Textures/a29b_throttle_v14*.png`):** rebuilt with rounded shapes and sharper textures; scale marks match the lever.
+- **Flap lever:** upright paddle with a shorter swing, aligned with `UP` and `DN`.
+- **Canopy bow and glareshield (#28):** smoother bow and one-piece glareshield sides.
+
+### Fixed
+- **Propeller blur on engine start (`bin/A29B_EFM.dll` — #25):** DCS now receives the propeller speed instead of the engine speed.
+- **See-through air ducts, glareshield holes and light leaks in the cockpit (#28).**
 
 ## Version 1.1.3 (by Pipo) - 22 Dec 2026
 
