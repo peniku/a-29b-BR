@@ -335,6 +335,7 @@ A_29B =  {
 				},
 				{
 					{ CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" }, -- AIM-9P
+					{ CLSID = "{A29B_MAA1B}" }, 						  -- MAA-1B Piranha
 								
 					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}" }, -- Mk-20 Rockeye
 					{ CLSID = "{90321C8E-7ED1-47D4-A160-E074D5ABD902}" }, -- Mk-81
@@ -348,6 +349,8 @@ A_29B =  {
 					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}" }, -- LAU68-MK156
 					{ CLSID = "{FD90A1DC-9147-49FA-BF56-CB83EF0BD32B}" }, -- LAU-61 - 19
 	                { CLSID = "{A021F29D-18AB-4d3e-985C-FC9C60E35E9E}" }, -- LAU-68-M151 High Explosive *7
+					{ CLSID = "{LAU-131 - 7 AGR-20A}" }, 					  -- LAU-131 - 7 APKWS M151 (laser guided)
+					{ CLSID = "{LAU-131 - 7 AGR-20 M282}" }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
 
 					-- { CLSID = "{CBU_105}" ,arg_increment = 0.0}, 		-- CBU-105	
 					-- { CLSID	= "AGM114x2_OH_58" }, 						--"AGM-114K * 2"
@@ -376,6 +379,8 @@ A_29B =  {
 					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}" }, -- LAU68-MK156
 					{ CLSID = "{FD90A1DC-9147-49FA-BF56-CB83EF0BD32B}" }, -- LAU-61 - 19
 	                { CLSID = "{A021F29D-18AB-4d3e-985C-FC9C60E35E9E}" }, -- LAU-68-M151 High Explosive *7
+					{ CLSID = "{LAU-131 - 7 AGR-20A}" }, 					  -- LAU-131 - 7 APKWS M151 (laser guided)
+					{ CLSID = "{LAU-131 - 7 AGR-20 M282}" }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
 
 					-- { CLSID = "{CBU_105}" ,arg_increment = 0.0}, 		-- CBU-105	
 					-- { CLSID	= "AGM114x2_OH_58" }, 						--"AGM-114K * 2"
@@ -425,6 +430,8 @@ A_29B =  {
 					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}" }, --LAU68-MK156
 					{ CLSID = "{FD90A1DC-9147-49FA-BF56-CB83EF0BD32B}" }, -- LAU-61 - 19
 	                { CLSID = "{A021F29D-18AB-4d3e-985C-FC9C60E35E9E}" }, -- LAU-68-M151 High Explosive *7
+					{ CLSID = "{LAU-131 - 7 AGR-20A}" }, 					  -- LAU-131 - 7 APKWS M151 (laser guided)
+					{ CLSID = "{LAU-131 - 7 AGR-20 M282}" }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
 
 					-- { CLSID = "{CBU_105}" ,arg_increment = 0.0}, 		-- CBU-105	
 					-- { CLSID	= "AGM114x2_OH_58" }, 						--"AGM-114K * 2"
@@ -440,6 +447,7 @@ A_29B =  {
 				 },
 				{
 					{ CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" }, -- AIM-9P
+					{ CLSID = "{A29B_MAA1B}" }, 						  -- MAA-1B Piranha
 	
 					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}" }, -- Mk-20 Rockeye
 					{ CLSID = "{90321C8E-7ED1-47D4-A160-E074D5ABD902}" }, -- Mk-81
@@ -453,6 +461,8 @@ A_29B =  {
 					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}" }, --LAU68-MK156
 					{ CLSID = "{FD90A1DC-9147-49FA-BF56-CB83EF0BD32B}" }, -- LAU-61 - 19
 	                { CLSID = "{A021F29D-18AB-4d3e-985C-FC9C60E35E9E}" }, -- LAU-68-M151 High Explosive *7
+					{ CLSID = "{LAU-131 - 7 AGR-20A}" }, 					  -- LAU-131 - 7 APKWS M151 (laser guided)
+					{ CLSID = "{LAU-131 - 7 AGR-20 M282}" }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
 
 					-- { CLSID = "{CBU_105}" ,arg_increment = 0.0}, 		-- CBU-105	
 					-- { CLSID	= "AGM114x2_OH_58" }, 						--"AGM-114K * 2"
