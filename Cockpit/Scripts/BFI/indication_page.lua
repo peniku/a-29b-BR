@@ -133,7 +133,7 @@ local top=GetHalfHeight()
 
 local BFI_Horiz_origin          = CreateElement "ceMeshPoly"
 BFI_Horiz_origin.name 			= "BFI_Horiz_origin"
-BFI_Horiz_origin.init_pos   	= {-0.0625*GetHalfWidth(),0} 
+BFI_Horiz_origin.init_pos   	= {-0.067*GetHalfWidth(),0} -- centre of the attitude window
 BFI_Horiz_origin.element_params  = {"BFI","BFI_ROLL"} 
 BFI_Horiz_origin.controllers 	 = {{"parameter_in_range",0,0.95,1.05},{"rotate_using_parameter",1, 1 }}
 BFI_Horiz_origin.parent_element 	= "BFI_origin"
@@ -147,14 +147,14 @@ Add(BFI_Horiz_origin)
 local BFIhorizon	    	= CreateElement "ceTexPoly"
 BFIhorizon.name 			= "BFIhorizon"
 BFIhorizon.material   		= "BFI_Horizon"
-BFIhorizon.vertices 		= {{-GetHalfWidth(), 5*GetHalfHeight()}, { GetHalfWidth(), 5*GetHalfHeight()}, { GetHalfWidth(),-5*GetHalfHeight()}, {-GetHalfWidth(),-5*GetHalfHeight()}}
+BFIhorizon.vertices 		= {{-1.5*GetHalfWidth(), 5*GetHalfHeight()}, { 1.5*GetHalfWidth(), 5*GetHalfHeight()}, { 1.5*GetHalfWidth(),-5*GetHalfHeight()}, {-1.5*GetHalfWidth(),-5*GetHalfHeight()}}
 BFIhorizon.indices			= default_box_indices	
 BFIhorizon.tex_coords 		= {{0,0},{1,0},{1,1},{0,1}}
 BFIhorizon.init_pos   		= {0,0} 
 -- BFIhorizon.blend_mode 		= blend_mode.IBM_NO_WRITECOLOR
 BFIhorizon.parent_element 	= "BFI_Horiz_origin"
 BFIhorizon.element_params 	= {"BFI_brightness", "BFI_PITCH"}
-BFIhorizon.controllers 		= {{"opacity_using_parameter", 0}, {"move_up_down_using_parameter",1,-1.5*5*GetHalfHeight()/math.pi}}
+BFIhorizon.controllers 		= {{"opacity_using_parameter", 0}, {"move_up_down_using_parameter",1,-0.0291910*GetHalfHeight()*180/math.pi}}
 BFIhorizon.use_mipfilter    = true
 BFIhorizon.additive_alpha   = true
 BFIhorizon.h_clip_relation = h_clip_relations.COMPARE
@@ -163,29 +163,10 @@ BFIhorizon.level			= DISPLAY_DEFAULT_LEVEL+1
 BFIhorizon.collimated 		= true
 Add(BFIhorizon)
 
-local BFIias	    	= CreateElement "ceTexPoly"
-BFIias.name 			= "BFIias"
-BFIias.material   		= "BFI_Ias"   
-BFIias.vertices 		= {{-GetHalfWidth(), 5*GetHalfHeight()}, { -GetHalfWidth()+24/80*GetHalfWidth(), 5*GetHalfHeight()}, { -GetHalfWidth()+24/80*GetHalfWidth(),0}, {-GetHalfWidth(),0}}
-BFIias.indices			= default_box_indices	
-BFIias.tex_coords 		= {{0,0},{1,0},{1,1},{0,1}}
-BFIias.init_pos   		= {0,0} 
--- BFIias.blend_mode 		= blend_mode.IBM_NO_WRITECOLOR
-BFIias.parent_element 	= "HDD001_PFD"
-BFIias.element_params 	= {"BFI_brightness", "IAS"}
-BFIias.controllers 		= {{"opacity_using_parameter", 0},{"move_up_down_using_parameter",1,-1*5*GetHalfHeight()/400}}
-BFIias.use_mipfilter    = true
-BFIias.additive_alpha   = true
-BFIias.h_clip_relation = h_clip_relations.COMPARE
-BFIias.level			= DISPLAY_DEFAULT_LEVEL
--- BFIias.blend_mode 		= blend_mode.IBM_REGULAR
-BFIias.collimated 		= true
---Add(BFIias)
-
 local BFIbank	    	= CreateElement "ceTexPoly"
 BFIbank.name 			= "BFIbank"
 BFIbank.material   		= "BFI_Bank"   
-BFIbank.vertices 		= {{-GetHalfWidth()+0.0625*GetHalfWidth(), GetHalfHeight()}, { GetHalfWidth()+0.0625*GetHalfWidth(), GetHalfHeight()}, { GetHalfWidth()+0.0625*GetHalfWidth(),-GetHalfHeight()}, {-GetHalfWidth()+0.0625*GetHalfWidth(),-GetHalfHeight()}}
+BFIbank.vertices 		= {{-GetHalfWidth(), GetHalfHeight()}, { GetHalfWidth(), GetHalfHeight()}, { GetHalfWidth(),-GetHalfHeight()}, {-GetHalfWidth(),-GetHalfHeight()}}
 BFIbank.indices			= default_box_indices	
 BFIbank.tex_coords 		= {{0,0},{1,0},{1,1},{0,1}}
 BFIbank.init_pos   		= {0,0} 
@@ -216,6 +197,59 @@ HDD001_PFD.element_params 	= {"BFI_brightness"}
 --HDD001_PFD.controllers 		= {{"opacity_using_parameter", 0}}
 HDD001_PFD.use_mipfilter    = true
 Add(HDD001_PFD)
+
+-- Moving airspeed and altitude tapes. Drawn over the black side bands and under the fixed symbols,
+-- which hide them on the top and bottom strips and behind the read-out boxes.
+local tapeStep = 0.33361*GetHalfHeight()	-- one label step (20 kt / 200 ft)
+local tapeHalf = 4*tapeStep
+
+local function Add_BFI_Tape(name, material, x0, x1, ofs)
+	local tape				= CreateElement "ceTexPoly"
+	tape.name				= name
+	tape.material			= material
+	tape.vertices			= {{x0, tapeHalf}, {x1, tapeHalf}, {x1,-tapeHalf}, {x0,-tapeHalf}}
+	tape.indices			= default_box_indices
+	tape.tex_coords			= {{0,0},{1,0},{1,1},{0,1}}
+	tape.init_pos			= {0,0}
+	tape.parent_element		= "BFI_origin"
+	tape.element_params		= {"BFI_brightness", ofs}
+	tape.controllers		= {{"opacity_using_parameter",0},{"move_up_down_using_parameter",1,-tapeStep}}
+	tape.level				= DISPLAY_DEFAULT_LEVEL
+	tape.h_clip_relation	= h_clip_relations.COMPARE
+	tape.use_mipfilter		= true
+	Add(tape)
+end
+
+local function Add_BFI_Tape_Labels(prefix, x, height, width)
+	for i = 1, 7 do
+		local label				= CreateElement "ceStringPoly"
+		label.name				= prefix.."_LABEL_"..i
+		label.material			= "font_Arial_white"
+		label.alignment			= "RightCenter"
+		label.formats			= {"%.0f"}
+		label.stringdefs		= {height, width, -width/2.0, 0}
+		label.init_pos			= {x - width/2.0, (i-3)*tapeStep}
+		label.parent_element	= "BFI_origin"
+		label.element_params	= {"BFI_brightness", prefix.."_L"..i, prefix.."_OFS"}
+		label.controllers		= {
+			{"opacity_using_parameter",0},
+			{"text_using_parameter",1,0},
+			{"parameter_in_range",1,-0.5,99999},
+			{"move_up_down_using_parameter",2,-tapeStep},
+		}
+		label.level				= DISPLAY_DEFAULT_LEVEL
+		label.h_clip_relation	= h_clip_relations.COMPARE
+		label.use_mipfilter		= true
+		label.additive_alpha	= true
+		label.collimated		= false
+		Add(label)
+	end
+end
+
+Add_BFI_Tape("BFI_IAS_TAPE", "BFI_Ias", -0.7808*GetHalfWidth(), -0.6782*GetHalfWidth(), "BFI_IAS_OFS")
+Add_BFI_Tape("BFI_ALT_TAPE", "BFI_Alt",  0.5442*GetHalfWidth(),  0.6467*GetHalfWidth(), "BFI_ALT_OFS")
+Add_BFI_Tape_Labels("BFI_IAS", -0.79*GetHalfWidth(), GetHalfHeight()*0.15, GetHalfWidth()*0.105)
+Add_BFI_Tape_Labels("BFI_ALT",  0.98*GetHalfWidth(), GetHalfHeight()*0.15, GetHalfWidth()*0.105)
 
 HDD001_PFD	    = CreateElement "ceTexPoly"
 HDD001_PFD.name 		= "BFIbase"
@@ -291,8 +325,8 @@ Add_Object_Text_(IAS, "IAS", BFI_origin.name,
 "font_Bold_Arial_white",--objectmaterial
 "RightCenter",--objectalignment
 {"%03.0f"},--format_value
-{fontHeight,fontWidth,  fontSpacing, 0},--stringdefs_value
-4*(fontWidth+fontSpacing)-GetHalfWidth(),--initpixelposx
+{fontHeight*0.8,fontWidth*0.8,  fontSpacing*0.8, 0},--stringdefs_value
+-0.70*GetHalfWidth(),--initpixelposx
 0,--initpixelposy
 {--params
 	"BFI_brightness",
@@ -308,7 +342,7 @@ Add_Object_Text_(ALT, "ALT", BFI_origin.name,
 "font_Bold_Arial_white",--objectmaterial
 "RightCenter",--objectalignment
 {"%04.0f"},--format_value
-{fontHeight, fontWidth,  fontSpacing, 0},--stringdefs_value
+{fontHeight*0.7,fontWidth*0.7,  fontSpacing*0.7, 0},--stringdefs_value
 GetHalfWidth(),--initpixelposx
 0,--initpixelposy
 {--params
