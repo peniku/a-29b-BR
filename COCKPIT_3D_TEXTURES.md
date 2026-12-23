@@ -781,3 +781,39 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Verification:** ModelViewer2 loaded the EDM without a crash (textures were not mounted there). In DCS the owner of the branch saw the blur, the feathering and the parked blades.
 - **Open points:** the DCS log reports `texture 'a29b_prop_blade_flir' not found`. Full power views and a close look at the parked blades are still to be checked.
 - **Caution:** `a-29b.EDM` is binary and cannot be merged by Git. Do not edit it in another branch while this one is open.
+
+---
+
+### Execution — Landing gear: tires, legs, bays, nose doors, lights and folding braces
+- **Date:** 2026-12-22, branch `fellomega/landing-gear` (on top of `v1.2.0`), by FellOmega-Rep. Not merged yet.
+- **Files:** `Shapes/a-29b.EDM` and eleven new textures: `Textures/a29b_main_gear`, `a29b_nose_gear` and `a29b_gear_bay` (each with `_nrm` and `_RoughMet`), `a29b_nose_text.dds` and `a29b_nose_lamp.dds`.
+- **Needs the DLL and `FM/config.lua` of the same branch**, see "Drawn landing gear struts without shaking" in `FM_INVESTIGATION.md`.
+
+#### What changed
+- **Tires:** they flatten at the ground and bulge to the sides under load, following the strut args (nose 1, left 6, right 4). Before, the round wheel sank into the ground. The tread now has grooves.
+- **Main legs:** new upper cylinder, piston, swan-neck arm, torque links, side brace, brake housing and wheel. The brake hoses bend with the strut.
+- **Nose leg:** new cylinder, piston, fork, torque links, drag brace, wheel, and steering cylinder with its hoses.
+- **Bays:** new texture for the main and nose bays. Loose hoses and a stick were removed from the main bays.
+- **Nose lights:** round housings with reflector, bulb and glass. The light sources and connectors were not moved, and the lens glow still uses `arg 208`.
+- **Nose doors:** ribs, frames and hinge arms inside, and sharp warning text on the long door. The outer skin still uses `a29b_01`, so the doors follow the livery. The text is a separate decal (`a29b_nose_text`), the same for all liveries, and the old blurred text is no longer shown.
+
+#### Folding braces: the pin was not centered
+- **Report:** while the gear moves, the pin that joins the two bars of each brace is off center, on all three legs.
+- **Cause (already in `v1.2.0`):** each bar was animated on its own with 3 or 4 keys, and nothing tied the two bars together. Largest distance between the bars at the pin: nose 222 mm, left 56 mm, right 26 mm. The right brace was also about 17 mm out of line with the gear down.
+- **Change:** both bars now follow the solved pin position, with 72 to 78 keys per leg (nodes 4, 32, 274, 288, 203 and 221). The right brace is a mirror of the left one. On the main legs the pin moved 2 to 3.5 mm along the brace.
+- **Now:** at most 0.2 mm at the shared pin over 1,060 gear positions per leg.
+- **Accepted limits, near gear up:** the end pins of the main braces are off by up to 4.2 mm, otherwise the brace would go through the leg tube or the wing skin. The folded nose brace goes 35 mm above the bay ceiling, inside the fuselage.
+- Leg, wheel and door movement were not changed.
+
+#### Checks
+- **Offline:** drawn tires match the approved ones; torque links, fork, steering cylinder and doors checked for contact through strut travel, steering and folding; door frames stay behind the painted skin; ModelViewer2 loads the file without a crash (textures were not mounted there).
+- **In DCS:** the owner of the branch reviewed the tires, legs, bays, nose gear and braces, and approved the result.
+- **Not confirmed in DCS yet:**
+  - nose lights with the taxi and landing lights on, by day and at night
+  - nose door text with each livery
+  - wing upper skin and cockpit floor with the gear up
+
+#### Known, not changed
+- The warning text on the main gear doors is still blurred.
+- Faint thin dark lines are visible on the nose piston from very close.
+- **Caution:** `a-29b.EDM` is binary and cannot be merged by Git. Do not edit it in another branch while this one is open.

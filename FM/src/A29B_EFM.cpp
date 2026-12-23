@@ -133,7 +133,8 @@ enum DCSCommand {
     CMD_AXIS_BRAKE_LEFT    = 2112,
     CMD_AXIS_BRAKE_RIGHT   = 2113,
     CMD_AXIS_AIRBRAKE_A29  = 10025,
-    CMD_PROP_REVERSE       = 10026
+    CMD_PROP_REVERSE       = 10026,
+    CMD_AXIS_THROTTLE_RATE = 10043 // Keys.ThrottleRate
 };
 
 inline double clamp(double v, double lo, double hi) {
@@ -271,6 +272,7 @@ struct A29BState {
     int    key_roll         = 0;   // -1 left, +1 right
     int    key_rudder       = 0;   // -1 left, +1 right
     int    key_throttle     = 0;   // -1 dec, +1 inc
+    double throttle_rate    = 0.0; // -1..+1, self-centering stick: moves the throttle while it is held
     int    key_trim_pitch   = 0;
     int    key_trim_roll    = 0;
     int    key_trim_rudder  = 0;
@@ -475,6 +477,7 @@ void reset_common_state() {
     S.key_roll         = 0;
     S.key_rudder       = 0;
     S.key_throttle     = 0;
+    S.throttle_rate    = 0.0;
     S.key_trim_pitch   = 0;
     S.key_trim_roll    = 0;
     S.key_trim_rudder  = 0;
@@ -770,6 +773,8 @@ void update_controls(double dt) {
 
     if (S.key_throttle != 0) {
         S.throttle_cmd = clamp(S.throttle_cmd + S.key_throttle * 0.45 * dt, 0.0, 1.0);
+    } else if (std::fabs(S.throttle_rate) > 0.02) {
+        S.throttle_cmd = clamp(S.throttle_cmd + S.throttle_rate * 0.45 * dt, 0.0, 1.0);
     }
 
     // Trim integration
@@ -1299,6 +1304,10 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_command(int command, float value) {
             // DCS throttle axis: +1 = idle, -1 = full power
             S.throttle_cmd = clamp(0.5 * (-static_cast<double>(value) + 1.0), 0.0, 1.0);
             break;
+        case CMD_AXIS_THROTTLE_RATE:
+            // Stick forward (-1) = more power, centered = keep the throttle where it is
+            S.throttle_rate = clamp(-static_cast<double>(value), -1.0, 1.0);
+            break;
 
         // Wheel brake axes (-1..+1 -> 0..1)
         case CMD_AXIS_BRAKE_BOTH:
@@ -1459,8 +1468,27 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_refueling_add_fuel(double fuel) {
     S.internal_fuel = clamp(S.internal_fuel + fuel, 0.0, MAX_INT_FUEL);
 }
 
+// Strut positions for drawing only (args 1 nose, 6 left, 4 right). On the ground the DCS suspension moves
+// them by +-0.015 (2 mm) many times per second; the drawn strut only follows when it leaves that band.
+// Shapes/a-29b.EDM places the wheels and tires from these args. The suspension itself is not changed.
+// DCS overwrites the arg named by arg_amortizer after this DLL sets it, so FM/config.lua gives DCS the
+// unused args 901 / 906 / 904 and this DLL alone writes 1 / 6 / 4.
+static float strut_raw[3] = {-1.0f, -1.0f, -1.0f}; // nose, left, right; -1 = no suspension data yet
+static float steady_strut(int leg, float raw) {
+    static const float STRUT_STEADY = 0.016f;
+    static float drawn[3] = {};
+    if (raw <= 0.0005f) drawn[leg] = 0.0f;
+    else drawn[leg] = std::min(std::max(drawn[leg], raw - STRUT_STEADY), raw + STRUT_STEADY);
+    return drawn[leg];
+}
+
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args_v2(float* array, size_t size) {
     if (!array) return;
+    if (size > 6) {
+        if (strut_raw[0] >= 0.0f) array[1] = steady_strut(0, strut_raw[0]);
+        if (strut_raw[1] >= 0.0f) array[6] = steady_strut(1, strut_raw[1]);
+        if (strut_raw[2] >= 0.0f) array[4] = steady_strut(2, strut_raw[2]);
+    }
     // Landing gear posts
     if (size > 5) {
         array[0] = static_cast<float>(S.gear_pos); // nose gear
@@ -1764,6 +1792,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_property_string(const char*, const char*
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_suspension_feedback(int idx, const ed_fm_suspension_info* info) {
     if (!info) return;
     bool on_ground = (info->struct_compression > 0.001);
+    if (idx >= 0 && idx < 3) strut_raw[idx] = static_cast<float>(clamp(info->struct_compression, 0.0, 1.0));
     if (idx == 0) S.wow_nose  = on_ground;
     if (idx == 1) S.wow_left  = on_ground;
     if (idx == 2) S.wow_right = on_ground;

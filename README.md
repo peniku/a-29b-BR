@@ -145,6 +145,17 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 
 # Changelog
 
+## Unreleased (branch `fellomega/landing-gear`)
+
+### Added
+- **New landing gear (`Shapes/a-29b.EDM`, `Textures/a29b_main_gear*.dds`, `a29b_nose_gear*.dds`, `a29b_gear_bay*.dds`):** remodeled legs and wheels, tires that bulge under load, and new bay textures. By FellOmega-Rep.
+- **New nose lights and nose doors (`Shapes/a-29b.EDM`, `Textures/a29b_nose_lamp.dds`, `a29b_nose_text.dds`):** round lamps with reflector and bulb, door ribs and sharp warning text. By FellOmega-Rep.
+- **Throttle axis for self-centering sticks (`bin/A29B_EFM.dll`):** for gamepads; the throttle stays where the stick is released. By FellOmega-Rep.
+
+### Fixed
+- **Shaking landing gear when parked (`bin/A29B_EFM.dll`, `FM/config.lua`):** visual only, the suspension is unchanged.
+- **Folding braces (`Shapes/a-29b.EDM`):** both bars stay on the shared pin while the gear moves, on all three legs.
+
 ## Version 1.2.0 (by Pipo) - 22 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.2.0.md`](./RELEASE_NOTES_v1.2.0.md).
