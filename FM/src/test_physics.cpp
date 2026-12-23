@@ -468,7 +468,7 @@ int main() {
 
         ed_fm_hot_start_in_air(); roll_on(20.0, 0.0, 60.0, 0.6, false, 5.0); roll_on(1.2, 0.0, 55.0, 0.6, false, 0.1);
         const double shake_h = S.shake_amp; roll_on(1.2, 0.0, 40.0, 0.6, false, 3.0);
-        const bool dead = !S.engine_running && S.prop_health == 0.0 && S.np_rpm < 10.0 && S.thrust_n == 0.0 && S.torque_rel < 0.01;
+        const bool dead = !S.engine_running && S.prop_health == 0.0 && S.np_rpm < 10.0 && S.thrust_n < 0.0 && S.torque_rel < 0.01;
         ed_fm_set_command(CMD_ENGINES_START, 1.0f); roll_on(1.2, 0.0, 0.0, 0.0, false, 5.0);
         const bool no_restart = !S.engine_running && S.ng_rel < 0.35, need = ed_fm_need_to_be_repaired();
         ed_fm_repair(); const bool rep = !ed_fm_need_to_be_repaired() && ed_fm_get_param(ED_FM_PROPELLER_1_INTEGRITY_FACTOR) == 1.0;
@@ -550,6 +550,41 @@ int main() {
         strut(2, 0.0);
         std::printf("Drawn strut: parked %.4f..%.4f, hit 0.60 -> %.3f, air %.3f\n", lo, hi, hit, a[4]);
         ok &= check(untouched && legs && hi - lo < 1e-6f && std::fabs(hit - 0.60f) < 0.017f && a[4] == 0.0f, "Drawn strut is steady when parked and follows the landing");
+    }
+
+    // Propeller drag: idle, feathered and broken all slow the aircraft
+    {
+        ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(true);
+        ed_fm_set_atmosphere(300.0, 286.2, 339.1, 1.19, 97773.0, 0, 0, 0); ed_fm_set_surface(-3000, -3000, 0, 0, 1, 0);
+        ed_fm_set_current_state(0, 0, 0, 100, 0, 0, 0, 300, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+        ed_fm_set_current_state_body_axis(0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        S.throttle_cmd = 0.0;
+        auto area = [&]() { for (int i = 0; i < 5000; ++i) ed_fm_simulate(0.006); return -S.thrust_n / (0.5 * S.rho * 100.0 * 100.0); };
+        const double idle = area();
+        S.engine_running = false; S.engine_starting = false; const double feathered = area();
+        S.prop_health = 0.0; const double broken = area();
+        std::printf("Propeller drag area: idle %.2f feathered %.2f broken %.2f m2\n", idle, feathered, broken);
+        ok &= check(std::fabs(idle - DQ_PROP_IDLE) < 0.03 && std::fabs(feathered - DQ_PROP_FEATH) < 0.01 && std::fabs(broken - DQ_PROP_BROKEN) < 0.01 && broken > feathered,
+                    "Idle, feathered and broken propellers cause drag");
+        ed_fm_repair();
+    }
+
+    // Knife edge: top rudder at a steady sideslip carries the weight at 250 kt but not at 170 kt
+    {
+        ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(true);
+        ed_fm_set_atmosphere(300.0, 286.2, 339.1, 1.19, 97773.0, 0, 0, 0); ed_fm_set_surface(-3000, -3000, 0, 0, 1, 0);
+        ed_fm_set_current_mass_state(3900, -0.4697, -0.552, 0, 5800, 14500, 11500);
+        auto side = [&](double kt) { // left bank, right (top) rudder: +Z is up. Returns lift/weight at the sideslip where yaw balances
+            const double v = kt / MPS2KT; S.axis_rudder = 1.0; S.throttle_cmd = 1.0; double lo = 0.0, hi = 30.0 * DEG2RAD;
+            for (int k = 0; k < 30; ++k) { const double b = 0.5 * (lo + hi);
+                ed_fm_set_current_state_body_axis(0, 0, 0, v * std::cos(b), 0, -v * std::sin(b), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                for (int i = 0; i < 400; ++i) ed_fm_simulate(0.006);
+                if (S.moment_body.y < 0.0) lo = b; else hi = b; }
+            return (S.force_body.z * std::cos(lo) + S.force_body.x * std::sin(lo)) / (3900.0 * 9.80665); };
+        const double fast = side(250.0), slow = side(170.0);
+        std::printf("Knife edge: side lift / weight %.2f at 250 kt, %.2f at 170 kt\n", fast, slow);
+        ok &= check(fast > 0.95 && fast < 1.35 && slow < 0.85, "Full top rudder holds knife edge at 250 kt but not at 170 kt");
+        S.axis_rudder = 0.0; ed_fm_repair();
     }
 
     return ok ? 0 : 1;

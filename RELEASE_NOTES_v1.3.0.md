@@ -27,6 +27,11 @@
 ### Throttle Axis for Self-Centering Sticks — by FellOmega-Rep
 - New joystick axis `Throttle Rate (self-centering stick)`, for gamepads: the throttle stays where you release the stick. It is unbound by default, and the normal `Thrust` axis works as before.
 
+### Knife-Edge Flight and Speed Loss
+- **Knife edge:** with full power and full top rudder, the aircraft now holds knife-edge flight from about 230 kt while losing speed. Slower, or with half rudder, the nose drops ([#24](https://github.com/peniku/a-29b-BR/issues/24)).
+- **Propeller drag:** an idling, feathered or broken propeller now slows the aircraft. Before, it lost speed more slowly without a propeller than at idle.
+- The rudder is stronger at high speed, so sideslips need more bank.
+
 ## Fixes
 - **Mirrors without an image:** they now work with every livery. Four missions that used liveries missing from the mod were corrected too.
 - **Gear lights:** the three greens and the gear handle light are much brighter when on and dark when off.
@@ -37,10 +42,11 @@
 - The warning text on the main gear doors is still blurred.
 - The rear cockpit panel and consoles still use the old textures.
 - The propeller speed (NP) on the EICAS page is still calculated from engine speed, so it reads about 49 % at ground idle instead of 60 %.
-- The nose drops in knife-edge flight ([#24](https://github.com/peniku/a-29b-BR/issues/24)).
 
 ## Installation
 1. Download **`A-29B-v1.3.0.zip`** below.
 2. Delete any previous `A-29B` folder, then extract the new one into `Saved Games\DCS\Mods\aircraft\`.
 
-*The cockpit and the landing gear were tried together in DCS World before this release. The self-centering throttle axis and the nose door text with each livery have not been confirmed in the game yet. All 30 offline flight model checks passed.*
+*The cockpit and the landing gear were tried together in DCS World before this release. The self-centering throttle axis and the nose door text with each livery have not been confirmed in the game yet. All 32 offline flight model checks passed.*
+
+> **Updated on 22 Dec 2026:** `A-29B-v1.3.0.zip` was replaced to add the knife-edge and propeller drag changes. If you downloaded it before this update, download it again.

@@ -495,3 +495,32 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Files:** `Cockpit/Scripts/command_defs.lua`, `Input/A-29B/joystick/default.lua`, `FM/src/A29B_EFM.cpp`.
 - **Caution:** the DLL reads this axis as command 10043, and the ids follow the order in `command_defs.lua`. Add new keys after `ThrottleRate`, not before it.
 - **Tests:** 1 new check in `test_physics.cpp`. **Not confirmed in DCS yet.**
+
+### 2026-12-22 — Propeller drag and knife-edge flight (Issue #24)
+- **Branch:** `pipo/knife-edge-prop-drag`, from `main` at the first `v1.3.0` build. Released in the updated `v1.3.0` package.
+- **Result:** tested in DCS by Pipo and approved. The separate checks listed at the end were not reported one by one.
+- **Report:** the aircraft kept its speed too easily at idle and after losing the propeller. Knife edge could not be held (Issue #24).
+- **Causes:**
+  - A stopped or broken propeller caused no drag at all, so the aircraft lost speed more slowly without a propeller than at idle.
+  - In knife edge, the rudder side force (`-0.16 * rudder_tot`) was larger than the side force of the fuselage from about 230 kt, and it ignored the high-speed rudder limit.
+- **Change, `FM/src/A29B_EFM.cpp` only (constants at the top of the file):**
+  - Propeller drag area: idle 0.28 -> 0.50 m2, feathered 0 -> 0.30 m2, broken 0 -> 0.60 m2. Airframe drag is unchanged.
+  - Side force `CY`: -0.68 -> -(0.95 + 0.80 |sin b|) per unit of sin b; rudder part is now -0.18 per radian of real deflection.
+  - Rudder power `Cn_dr` 0.068 -> 0.085; rudder throw lost at high speed 45 % -> 20 %.
+- **Reference:** a forum post by T-6B pilots quotes 1,350-1,500 ft/min at 125 KIAS (https://www.airwarriors.com/community/threads/naval-aircraft-and-aoa.47640/page-3#post-1000644). It only supports the feathered value and is not the manual itself. The idle and broken values and the knife-edge behaviour are estimates; no A-29 data was found.
+- **Offline results (real EFM code, 3,900 kg):**
+
+| Check | v1.3.0 | New |
+|---|---|---|
+| Glide at 125 KIAS, feathered | 1,057 ft/min | 1,322 ft/min |
+| Descent at 125 KIAS, idle | 1,292 ft/min | 1,475 ft/min |
+| Level 250 -> 150 kt, idle / feathered / broken | 39 / 57 / 57 s | 31 / 38 / 28 s |
+| Knife edge 250 kt, full top rudder: side force / weight | -0.11 | 1.11 |
+| Knife edge 250 kt: height after 10 s | -569 m | -1 m (211 kt) |
+| Knife edge 230 kt: height after 10 s | -522 m | -33 m (202 kt) |
+| Knife edge 200 kt: height after 10 s | -470 m | -83 m |
+| Full rudder sideslip at 200 kt, held straight | 11 deg, 5 deg bank | 14 deg, 35 deg bank |
+
+- With half rudder, or slower than about 200 kt, the nose drops in knife edge. Turns, stall speeds and loops are nearly unchanged.
+- **Tests:** 2 new checks in `test_physics.cpp`; the belly-landing check now expects drag instead of zero thrust. 32 of 32 pass.
+- **To check in DCS:** knife edge to both sides from 250 kt, sideslips, crosswind landing, takeoff yaw, and speed loss at idle, with the engine off and after a propeller strike.
