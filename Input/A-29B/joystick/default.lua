@@ -276,6 +276,7 @@ join(res.axisCommands,{
     {                                               action = iCommandPlanePitch,		name = _('Pitch')},
     {                                               action = iCommandPlaneRudder,		name = _('Rudder')},
     {                                               action = iCommandPlaneThrustCommon, name = _('Thrust')},
+    {                                               action = Keys.ThrottleRate,         name = _('Throttle Rate (self-centering stick)')},
     {                                               action = Keys.AirBrake,             name = _('Airbrake')},
     {                                               action = iCommandWheelBrake,		name = _('Wheel Brake'),		category = {_('Systems')}},
     {												action = iCommandLeftWheelBrake,	name = _('Wheel Brake Left'),	category = {_('Systems')}},

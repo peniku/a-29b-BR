@@ -132,6 +132,7 @@ Keys =
     -- Automatic start and shutdown (Systems/autostart.lua). Keep at the end: the ids follow the order
     AutoStart                = __custom_counter(),
     AutoStop                 = __custom_counter(),
+    ThrottleRate             = __custom_counter(), -- axis read by FM/src/A29B_EFM.cpp (10043)
 
 }
 
