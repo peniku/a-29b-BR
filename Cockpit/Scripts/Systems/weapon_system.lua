@@ -161,6 +161,8 @@ local function update_storages()
         
         if station_info.weapon.level2 == wsType_NURS then 
             wpn_sto_type[i+1] = WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_ROCKET
+        elseif is_wpn_laser_rocket(wname) then
+            wpn_sto_type[i+1] = WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_ROCKET
         elseif station_info.weapon.level2 == wsType_Bomb then
             wpn_sto_type[i+1] = WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_BOMB
         elseif station_info.weapon.level3 == wsType_AA_Missile then
@@ -508,6 +510,47 @@ local function  update_ccip_delayed()
     end
 end
 
+-- Aiming point of the APKWS laser rocket. CalculateRocket() (avSimplest.dll) only knows real rockets.
+-- Motor and mass come from DCS's AGR_20A; the drag is approximate, the seeker (40 deg field of view) corrects the rest.
+local function calculate_laser_rocket(h0, x, y, z, p_pitch, p_roll, vx, vy, vz)
+    local p_hdg = 2*math.pi - sensor_data:getHeading()
+    local ux, uy, uz = math.cos(p_pitch) * math.cos(p_hdg), math.sin(p_pitch), math.cos(p_pitch) * math.sin(p_hdg)
+    local rx, ry, rz = x, y, z
+    local t = 0
+    if y <= h0 then return 0, 0, 0, -1, -1 end
+    while t < 30 do
+        local dt = t < 2 and 0.05 or 0.1
+        local v = math.sqrt(vx * vx + vy * vy + vz * vz)
+        local burn = t < 1.1
+        local mass = burn and (15 - 3.175 * t / 1.1) or 11.825
+        -- the fins turn the rocket from the aircraft axis into the airflow
+        if v > 1 then
+            local k = math.min(1, dt / 0.2)
+            ux, uy, uz = ux + (vx / v - ux) * k, uy + (vy / v - uy) * k, uz + (vz / v - uz) * k
+        end
+        local thrust = burn and 5946 / mass or 0                                -- 3.175 kg * 210 s * 9.81 / 1.1 s
+        local cd = v > 340 and 1.1 or 0.7
+        local drag = 0.5 * 1.225 * math.exp(-ry / 9000) * cd * 0.00385 * v / mass
+        vx = vx + (ux * thrust - vx * drag) * dt
+        vy = vy + (uy * thrust - vy * drag - 9.81) * dt
+        vz = vz + (uz * thrust - vz * drag) * dt
+        local ny = ry + vy * dt
+        if ny <= h0 then
+            local f = (ry - h0) / (ry - ny)
+            rx, rz, t = rx + vx * dt * f, rz + vz * dt * f, t + dt * f
+            local dx, dz = rx - x, rz - z
+            local dist = math.sqrt(dx * dx + dz * dz)
+            local dif_hdg = (math.atan2(dz, dx) - p_hdg) % (2*math.pi)
+            if dif_hdg > math.pi then dif_hdg = dif_hdg - 2 * math.pi end
+            local elev = math.atan2(h0 - y, dist)
+            local s, c = math.sin(p_roll), math.cos(p_roll)
+            return 1, dif_hdg * c - elev * s + p_pitch * s, elev * c + dif_hdg * s - p_pitch * c, dist, t
+        end
+        rx, ry, rz, t = rx + vx * dt, ny, rz + vz * dt, t + dt
+    end
+    return 0, 0, 0, -1, -1
+end
+
 local function  update_ccip()
     local valid = 0
     local az = 0
@@ -578,6 +621,8 @@ local function  update_ccip()
         elseif wpn_sto_type[wpn_ag_sel] == WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_BOMB then
             valid, az, el, travel_dist = Calculate()
             fly_time=travel_dist / gs
+        elseif is_wpn_laser_rocket(wpn_sto_name[wpn_ag_sel]) then
+            valid, az, el, travel_dist, fly_time = calculate_laser_rocket(h0, x, y, z, p_pitch, p_roll, Vx0, Vy0, Vz0)
         elseif wpn_sto_type[wpn_ag_sel] == WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_ROCKET then
             valid, az, el, travel_dist = CalculateRocket()
             fly_time=travel_dist / gs
@@ -1054,7 +1099,7 @@ function SetCommand(command,value)
             wpn_ripple_elapsed = 0
             if master_mode == AVIONICS_MASTER_MODE_ID.CCRP then
                 wpn_ripple_count = wpn_ripple_count + 1
-            elseif ((master_mode == AVIONICS_MASTER_MODE_ID.CCIP or master_mode == AVIONICS_MASTER_MODE_ID.CCIP_R) and get_param_handle("HUD_CCIP_PIPER_HIDDEN"):get() == 1) then
+            elseif ((master_mode == AVIONICS_MASTER_MODE_ID.CCIP or master_mode == AVIONICS_MASTER_MODE_ID.CCIP_R) and get_param_handle("HUD_CCIP_PIPER_HIDDEN"):get() == 1 and not is_wpn_laser_rocket(wpn_sto_name[wpn_ag_sel])) then
                 local slide = HUD.FPM_SLIDE:get()
                 local vert = HUD.FPM_VERT:get()
             
