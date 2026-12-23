@@ -31,6 +31,7 @@
 | **Stall & high-alpha drag calibrated on a published EMB-314 flight test:** stall speeds, buffet warning and gentle wing rock follow the real aircraft, and pulling full aft stick in a turn now costs speed | `v1.1.3` |
 | **Propeller feathering, coast-down and real propeller speed for the blur ([#25](https://github.com/peniku/a-29b-BR/issues/25)):** the blades feather at shutdown, stop after about 28 s and start turning before they blur (by FellOmega-Rep) | `v1.2.0` |
 | **Steady landing gear when parked:** the drawn struts no longer shake; suspension forces are unchanged (by FellOmega-Rep) | `v1.3.0` |
+| **Knife-edge flight and propeller drag ([#24](https://github.com/peniku/a-29b-BR/issues/24)):** full top rudder holds knife edge from about 230 kt while losing speed, and an idling, feathered or broken propeller now slows the aircraft | `v1.3.0` |
 
 ### Damage Model
 | Improvement | Version |
@@ -165,9 +166,11 @@ Full notes in [`RELEASE_NOTES_v1.3.0.md`](./RELEASE_NOTES_v1.3.0.md).
 - **Front panel (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Cockpit/Textures/a29b_*_v1*.png`):** rebuilt centre instruments, CMFD bezels, UFC, radio, GPS, ELT, FUEL and autopilot modules, panel plates and side sheets.
 - **Top display (`Cockpit/Scripts/BFI`):** redrawn pages with moving speed and altitude tapes.
 - **Gear lights:** the three greens and the handle light are brighter when on and dark when off.
+- **Rudder and side force (`bin/A29B_EFM.dll`):** full top rudder holds knife edge from about 230 kt, and sideslips at high speed need more bank.
 
 ### Fixed
 - **Shaking landing gear when parked (`bin/A29B_EFM.dll`, `FM/config.lua`):** visual only, the suspension is unchanged.
+- **Speed held too easily (`bin/A29B_EFM.dll`):** an idling, feathered or broken propeller now causes drag.
 - **Folding braces (`Shapes/a-29b.EDM`):** both bars stay on the shared pin while the gear moves, on all three legs.
 - **Mirrors without an image (`Liveries/Cockpit_A-29B`, four missions):** linked for every livery.
 - **Levers sinking into their base, and the FUEL/HYDR/BLEED switch passing through its guard (`Cockpit/Shape/Cockpit_A-29B.EDM`).**

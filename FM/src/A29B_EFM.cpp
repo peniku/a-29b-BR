@@ -52,6 +52,17 @@ constexpr double STALL_W        = 7.0;     // deg, width of the stall transition
 constexpr double CL_FLAPS       = 0.46;    // lift added by full flaps
 constexpr double CD_SEP         = 5.0;     // per rad^2 above 10 deg
 constexpr double ROCK           = 0.050;   // wing rock rolling moment coefficient
+// Propeller drag areas (D/q, m^2). Feathered gives the ~10:1 glide quoted for the T-6B (similar
+// wing and engine); idle and broken are estimates.
+constexpr double DQ_PROP_IDLE   = 0.50;    // engine idling, blades at low pitch
+constexpr double DQ_PROP_FEATH  = 0.30;    // engine stopped, blades feathered
+constexpr double DQ_PROP_BROKEN = 0.60;    // bent or broken blades, stopped
+// Knife-edge calibration: side force of the fuselage and fin, and rudder power
+constexpr double CY_BETA        = 0.95;    // per rad
+constexpr double CY_BETA2       = 0.80;    // cross-flow, per rad^2
+constexpr double CY_DR          = 0.18;    // per rad of rudder
+constexpr double CN_DR          = 0.085;   // per rad of rudder
+constexpr double RUD_Q_LIMIT    = 0.20;    // rudder throw lost at high speed
 constexpr double MAX_INT_FUEL   = 495.0;   // kg (usable internal fuel in A-29B.lua)
 
 // Physical control surface deflection limits (radians) — A-29B Super Tucano
@@ -312,7 +323,7 @@ struct A29BState {
     double ng_rel           = 0.646; // 0..1.02 (0.646 = idle, 0.84 = 10% TQ, 1.0 = 100% TQ)
     double np_rpm           = 1200.0; // 0..2000 RPM
     double prop_phase       = 0.0;   // 0..1 draw arg 407
-    double prop_feather     = 0.0;   // 0 = governed pitch, 1 = feathered (visual only, no effect on forces)
+    double prop_feather     = 0.0;   // 0 = governed pitch, 1 = feathered (blade angle and drag)
     double thrust_n         = 0.0;
     double torque_rel       = 0.0;   // 0..1.1
     double fuel_flow_kgps   = 0.0;
@@ -685,9 +696,10 @@ void update_engine(double dt, double u_air) {
     // 1,600 shp takeoff acceleration, still far below 1.0 so never hovers like a drone!)
     // Above ~120 kt: converges smoothly to P * eta / V (319 KTAS clean @ 10,000 ft).
     double v_fwd = std::max(u_air, 0.0);
+    const double blades = (S.prop_health > 0.0) ? (0.4 + 0.6 * S.prop_health) : 0.0; // bent or broken blades
     if (S.prop_reverse) {
         double rev_pwr = MAX_SHAFT_PWR * clamp(0.25 + 0.75 * S.throttle_cmd, 0.25, 1.0) * pwr_alt_factor * S.eng_health;
-        S.thrust_n = -0.45 * (rev_pwr * 0.84) / 62.0; // ~-3.5 kN idle beta to ~-7.3 kN full reverse
+        S.thrust_n = -0.45 * blades * (rev_pwr * 0.84) / 62.0; // ~-3.5 kN idle beta to ~-7.3 kN full reverse
     } else {
         double eta_prop = 0.84 * (1.0 - 0.20 * smoothstep(155.0, 205.0, v_fwd));
         double v_ind_low = 62.0 / (1.0 + (v_fwd / 35.0) * (v_fwd / 35.0));
@@ -696,15 +708,16 @@ void update_engine(double dt, double u_air) {
 
         // Slight ram/idle thrust + windmilling prop drag at high speed & idle
         double prop_idle_drag = 0.0;
-        if (v_fwd > 25.0 && S.torque_rel < 0.08 && S.np_rpm > 500.0) {
+        if (v_fwd > 25.0 && S.torque_rel < 0.08 && S.np_rpm > 500.0 && S.prop_health > 0.0) {
             double idle_factor = (0.08 - S.torque_rel) / 0.08;
-            prop_idle_drag = 0.5 * S.rho * v_fwd * v_fwd * 0.28 * idle_factor;
+            prop_idle_drag = 0.5 * S.rho * v_fwd * v_fwd * DQ_PROP_IDLE * idle_factor * (1.0 - S.prop_feather);
         }
-        S.thrust_n = thrust_raw - prop_idle_drag;
+        S.thrust_n = thrust_raw * blades - prop_idle_drag;
     }
 
-    // Bent or broken blades
-    S.thrust_n *= (S.prop_health > 0.0) ? (0.4 + 0.6 * S.prop_health) : 0.0;
+    // Drag of a propeller that no longer turns under power
+    if (S.prop_health <= 0.0)   S.thrust_n -= 0.5 * S.rho * v_fwd * v_fwd * DQ_PROP_BROKEN;
+    else if (!S.engine_running) S.thrust_n -= 0.5 * S.rho * v_fwd * v_fwd * DQ_PROP_FEATH * S.prop_feather;
 
     // Momentum theory slipstream velocity increment (bounded & physically accurate)
     double t_pos = std::max(S.thrust_n, 0.0);
@@ -967,7 +980,9 @@ void compute_aerodynamics(double dt) {
 
     // Side force coefficient (opposes rightward sideslip +w; right rudder pushes tail left -Fz)
     const double rudder_tot = clamp(S.rudder_input + S.trim_rudder, -1.2, 1.2);
-    const double CY = -0.68 * sin_b - 0.16 * rudder_tot;
+    const double q_limit_rud = 1.0 - RUD_Q_LIMIT * smoothstep(4500.0, 14500.0, q);
+    const double delta_r = rudder_tot * MAX_RUD_RAD * q_limit_rud * S.dmg.rudder_auth();
+    const double CY = -(CY_BETA + CY_BETA2 * std::fabs(sin_b)) * sin_b - CY_DR * delta_r;
 
     // Exact 3D wind-to-body force projection (continuous through V = 0 and all 360 deg!)
     const double Lift = q * WING_AREA * CL;
@@ -1005,13 +1020,11 @@ void compute_aerodynamics(double dt) {
     // Realistic mechanical stick-force / dynamic-pressure attenuation (q-limiting)
     // Above ~165 KCAS (q ~ 4500 Pa), manual elevator/rudder throw naturally stiffens
     const double q_limit_elev = 1.0 - 0.42 * smoothstep(4500.0, 14500.0, q);
-    const double q_limit_rud  = 1.0 - 0.45 * smoothstep(4500.0, 14500.0, q);
     const double q_limit_ail  = 1.0 - 0.25 * smoothstep(6000.0, 15000.0, q);
 
     // Physical control surface deflections in RADIANS (scaled by combat damage integrity)
     const double delta_e = elev_tot   * MAX_ELEV_RAD * q_limit_elev * S.dmg.elevator_auth();
     const double delta_a = ail_tot    * MAX_AIL_RAD  * q_limit_ail  * S.dmg.aileron_auth();
-    const double delta_r = rudder_tot * MAX_RUD_RAD  * q_limit_rud  * S.dmg.rudder_auth();
 
     // --- PITCH MOMENT (Mz: positive = nose UP) ---
     // Static stability Cm_alpha < 0 (nose down when alpha > 0).
@@ -1050,13 +1063,13 @@ void compute_aerodynamics(double dt) {
 
     // --- YAW MOMENT (Stability Axis My_stab: positive = nose LEFT, negative = nose RIGHT) ---
     // NOTE: In aerospace notation, Cn > 0 is nose RIGHT. In DCS (+Y up), My = -Cn * q * S * b!
-    // Cn_dr = 0.068/rad * 0.436 rad = 0.0297 -> clean ~12-16 deg sideslip at full pedal, crisp damping!
+    // Cn_dr = 0.085/rad * 0.436 rad = 0.037 -> ~12-18 deg sideslip at full pedal, crisp damping!
     const double fin_k   = S.dmg.fin_area();  // no fin -> slightly unstable in yaw, little damping
     const double cn_beta =  (0.155 * fin_k - 0.035 * (1.0 - fin_k)) * sin_b;
     const double cn_r    = -0.48  * r_hat * (0.15 + 0.85 * fin_k);
     const double cn_bdot =  0.08  * bdot_hat * fin_k; // opposes rapid sideslip build-up (A-4E-C style)
     const double cn_p    = -0.022 * p_hat;
-    const double cn_dr   =  0.068 * delta_r;
+    const double cn_dr   =  CN_DR * delta_r;
 
     // P-factor (high AoA) + spiraling prop slipstream (takeoff roll & low-speed climb -> gentle left yaw +My)
     const double p_factor_my   = 0.06 * S.thrust_n * clamp(sin_a, 0.0, 0.5) * 0.45;
