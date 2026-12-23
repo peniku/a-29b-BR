@@ -477,7 +477,7 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Tests:** all scenarios pass in a simulated cockpit outside DCS (start, stop, restart, cancel, no fuel, in the air). A full start and shutdown was recorded in DCS. A switch-by-switch check in DCS is still to be done.
 
 ### 2026-12-22 — Drawn landing gear struts without shaking
-- **Branch:** `fellomega/landing-gear` (on top of `v1.2.0`), by FellOmega-Rep. Not merged yet.
+- **Branch:** `fellomega/landing-gear` (on top of `v1.2.0`), by FellOmega-Rep. Released in `v1.3.0`.
 - **Report:** with the new tires the parked gear kept shaking on the 3D model.
 - **Cause:** on the ground DCS moves the strut args by about +-0.015 (2 mm) many times per second. DCS also overwrites the arg named in `arg_amortizer` after the DLL has set it, so filtering it in the DLL alone has no effect.
 - **Change:**
@@ -489,7 +489,7 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Result:** tested in DCS by the owner of the branch: the shaking is gone.
 
 ### 2026-12-22 — Throttle axis for self-centering sticks
-- **Branch:** `fellomega/landing-gear`. Not merged yet.
+- **Branch:** `fellomega/landing-gear`. Released in `v1.3.0`.
 - **Objective:** use the throttle with a gamepad stick, which returns to the center by itself.
 - **Change:** new joystick axis `Throttle Rate (self-centering stick)` (`Keys.ThrottleRate`). Forward adds power, back removes it (45 % per second at full deflection), and the throttle stays where the stick is released. It is unbound by default and the normal `Thrust` axis works as before.
 - **Files:** `Cockpit/Scripts/command_defs.lua`, `Input/A-29B/joystick/default.lua`, `FM/src/A29B_EFM.cpp`.

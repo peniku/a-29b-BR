@@ -10,7 +10,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.2.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.2.0) — Download `A-29B-v1.2.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.3.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.3.0) — Download `A-29B-v1.3.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -30,6 +30,7 @@
 | **Working landing gear struts & brake torque fix ([#7](https://github.com/peniku/a-29b-BR/issues/7)):** the gear settings are now part of the flight model table, with springs, damping and strut travel (`15 cm`) set for the real weight, true wheel radii and brake torque recalculated for them (`2,400 N·m` per wheel, `~0.45 G` target) | `v1.1.2` |
 | **Stall & high-alpha drag calibrated on a published EMB-314 flight test:** stall speeds, buffet warning and gentle wing rock follow the real aircraft, and pulling full aft stick in a turn now costs speed | `v1.1.3` |
 | **Propeller feathering, coast-down and real propeller speed for the blur ([#25](https://github.com/peniku/a-29b-BR/issues/25)):** the blades feather at shutdown, stop after about 28 s and start turning before they blur (by FellOmega-Rep) | `v1.2.0` |
+| **Steady landing gear when parked:** the drawn struts no longer shake; suspension forces are unchanged (by FellOmega-Rep) | `v1.3.0` |
 
 ### Damage Model
 | Improvement | Version |
@@ -54,6 +55,7 @@
 | **Built-in 3-page Kneeboard (`RShift + K`)** with Checklists, V-Speeds/G-Limits/PT6A-68C Envelope, and Autopilot/Controls/Weapons Guide | `v0.9.1` |
 | **Working digital clock / chronometer** on the front panel: mission time, elapsed time, time setting, display test and 60-segment seconds ring, with clickable and bindable `SEL` / `CTRL` buttons | `v1.1.0` |
 | **Automatic engine start (`Win+Home`) and shutdown (`Win+End`)** moving the real cockpit switches and waiting for the real engine speed (by FellOmega-Rep) | `v1.2.0` |
+| **Throttle axis for self-centering sticks**, for gamepads: the throttle stays where the stick is released (by FellOmega-Rep) | `v1.3.0` |
 
 ### Stability (DCS 2.9 Multi-Threading)
 | Improvement | Version |
@@ -79,6 +81,9 @@
 | **Canopy arch & side-rail matched paint ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** replaced flat single-colour arch/rail paint with a seamless 3D-baked `4096×2048` painted PBR surface matching the neighbouring cockpit frame grey, with soft tonal variation, fine speckle, light edge wear, and subtle dirt around rivets/cables, plus a `≤ 1 mm` tilt fix eliminating skin clipping on the right lock plate | `v1.1.1` |
 | **Smooth canopy bow and one-piece glareshield ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** no facets or shoulder kinks, closed gaps, sealed glareshield sheets, and air ducts that are no longer see-through | `v1.2.0` |
 | **Throttle grip and left quadrant rebuilt:** rounded grip, buttons, covers and deck plate with `4096×4096` textures and normal map, scale marks matched to the lever, upright flap paddle, and worn throttle and stick buttons | `v1.2.0` |
+| **Front panel rebuilt:** centre instruments, CMFD bezels, UFC, radio, GPS, ELT, FUEL and autopilot modules, thicker panel plates and side sheets, with `4096×4096` textures | `v1.3.0` |
+| **New seat cushions and harness**, front and rear | `v1.3.0` |
+| **Brighter gear lights and handle light, mirrors with an image in every livery**, levers that no longer sink into their base, and a new red guard on the FUEL/HYDR/BLEED switch | `v1.3.0` |
 
 ### External Lights & Weapons
 | Improvement | Version |
@@ -145,16 +150,29 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 
 # Changelog
 
-## Unreleased (branch `fellomega/landing-gear`)
+## Version 1.3.0 (by Pipo) - 22 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.3.0.md`](./RELEASE_NOTES_v1.3.0.md).
 
 ### Added
 - **New landing gear (`Shapes/a-29b.EDM`, `Textures/a29b_main_gear*.dds`, `a29b_nose_gear*.dds`, `a29b_gear_bay*.dds`):** remodeled legs and wheels, tires that bulge under load, and new bay textures. By FellOmega-Rep.
 - **New nose lights and nose doors (`Shapes/a-29b.EDM`, `Textures/a29b_nose_lamp.dds`, `a29b_nose_text.dds`):** round lamps with reflector and bulb, door ribs and sharp warning text. By FellOmega-Rep.
 - **Throttle axis for self-centering sticks (`bin/A29B_EFM.dll`):** for gamepads; the throttle stays where the stick is released. By FellOmega-Rep.
+- **Seat cushions and harness (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Cockpit/Textures/a29b_seat_v1*.png`):** front and rear.
+- **INOP tape** above the knob without a function, and a **red boot** on the TAXI switch.
+
+### Changed
+- **Front panel (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Cockpit/Textures/a29b_*_v1*.png`):** rebuilt centre instruments, CMFD bezels, UFC, radio, GPS, ELT, FUEL and autopilot modules, panel plates and side sheets.
+- **Top display (`Cockpit/Scripts/BFI`):** redrawn pages with moving speed and altitude tapes.
+- **Gear lights:** the three greens and the handle light are brighter when on and dark when off.
 
 ### Fixed
 - **Shaking landing gear when parked (`bin/A29B_EFM.dll`, `FM/config.lua`):** visual only, the suspension is unchanged.
 - **Folding braces (`Shapes/a-29b.EDM`):** both bars stay on the shared pin while the gear moves, on all three legs.
+- **Mirrors without an image (`Liveries/Cockpit_A-29B`, four missions):** linked for every livery.
+- **Levers sinking into their base, and the FUEL/HYDR/BLEED switch passing through its guard (`Cockpit/Shape/Cockpit_A-29B.EDM`).**
+- **Standby horizon OFF flag (`Cockpit/Scripts/mainpanel_init.lua`):** it showed with power on.
+- **Canopy cables (`Cockpit/Shape/Cockpit_A-29B.EDM`):** they now enter their eyelets.
 
 ## Version 1.2.0 (by Pipo) - 22 Dec 2026
 

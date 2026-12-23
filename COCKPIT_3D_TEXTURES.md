@@ -786,7 +786,7 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 
 ### Build — Centre panel instruments v1 and mirrors without an image
 - **Date:** 2026-12-22
-- **Status:** branch `pipo/instruments-v1`, by Pipo. Instruments, CMFDs, seats, modules, UFC and plates were tested in DCS World and approved by the user; the third and fourth rounds below still need a DCS test. Rollback: `Dev/instr_v1/voltar.ps1` (local, git-ignored).
+- **Status:** branch `pipo/instruments-v1`, by Pipo. Released in `v1.3.0`, after the user tried it in DCS World. Rollback: `Dev/instr_v1/voltar.ps1` (local, git-ignored).
 - **User requests:** make the instruments in the middle of the front panel as close to the real ones as possible; the mirrors toggle but show no image since the last update.
 
 #### Mirrors
@@ -836,18 +836,18 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **TAXI switch:** red boot instead of the metal nut, as in the reference photo.
 - **UFC side wheels:** panel shadow was baked into the wheel texture and turned with it. All rotating UFC, radio and fuel controls were re-baked alone.
 - **Canopy cable eyelets:** the cable crossed the rim and went on behind the ring; the last stretch now drops through the hole, both sides. The two rear eyelets are 22% larger so the twin cable clears the rim.
-- **Checks:** EDM read-back, back-face rays, levers rendered at both ends, ModelViewer2 load. DCS test pending.
+- **Checks:** EDM read-back, back-face rays, levers rendered at both ends, ModelViewer2 load.
 
 ### Fourth round: FUEL/HYDR/BLEED guard and gear lights off state
 - **Guard:** the lever of arg 871 went through the closed striped guard. The whole set (guard, base, lever) was replaced by the red one of the ELECTRICAL panel (arg 965), turned 180 degrees on the same hinge pin. Nodes, args and animation unchanged. Source: `Dev/inop_v1/build3.py`.
 - **Gear lights looked dimly lit when off (seen in DCS):** the additive layers kept the 0.1 off value copied from `A29_alarms`; the four now start at 0. The lens in `Textures/a29b_gear_lamp_v13.png` was also darkened to 22% (ring untouched).
 - **Handle:** the glow covers the whole plastic instead of stopping before the tip, and its red is deeper so it does not turn pink in sunlight.
-- **Checks:** EDM read-back, back-face rays, guard rendered shut/open/lever thrown, ModelViewer2 load. DCS test pending.
+- **Checks:** EDM read-back, back-face rays, guard rendered shut/open/lever thrown, ModelViewer2 load.
 
 ---
 
 ### Execution — Landing gear: tires, legs, bays, nose doors, lights and folding braces
-- **Date:** 2026-12-22, branch `fellomega/landing-gear` (on top of `v1.2.0`), by FellOmega-Rep. Not merged yet.
+- **Date:** 2026-12-22, branch `fellomega/landing-gear` (on top of `v1.2.0`), by FellOmega-Rep. Released in `v1.3.0`.
 - **Files:** `Shapes/a-29b.EDM` and eleven new textures: `Textures/a29b_main_gear`, `a29b_nose_gear` and `a29b_gear_bay` (each with `_nrm` and `_RoughMet`), `a29b_nose_text.dds` and `a29b_nose_lamp.dds`.
 - **Needs the DLL and `FM/config.lua` of the same branch**, see "Drawn landing gear struts without shaking" in `FM_INVESTIGATION.md`.
 
@@ -879,3 +879,12 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - The warning text on the main gear doors is still blurred.
 - Faint thin dark lines are visible on the nose piston from very close.
 - **Caution:** `a-29b.EDM` is binary and cannot be merged by Git. Do not edit it in another branch while this one is open.
+
+---
+
+### Fix — Nose lamps did not look lit after the new landing gear
+- **Date:** 2026-12-22, branch `pipo/instruments-v1`, by Pipo.
+- **Report:** in DCS the landing gear light does not turn on after merging `fellomega/landing-gear`.
+- **Finding:** light nodes, connectors and `lights_data` are the same as in v1.2.0. The new material `a29b_nose_lamp` kept `selfIlluminationValue = 50` (`arg 208`), but its texture has alpha 87 of 255 (`a29b_01` has 255). With `BLENDING = 1` the shader uses alpha twice, in the emissive value and in the blending, so the lamps were about 8.6 times dimmer.
+- **Change:** `Shapes/a-29b.EDM`, one float at `0x2AE4`: `50 -> 430`. Same file size, look of the unlit lamps unchanged.
+- **Checks:** ModelViewer2 loads the file. The user confirmed in DCS that the light works. Released in `v1.3.0`.
