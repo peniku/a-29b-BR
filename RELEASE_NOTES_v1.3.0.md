@@ -4,6 +4,20 @@
 >
 > Includes everything from [`v1.2.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.2.0) and earlier.
 
+## Screenshots
+
+*Taken in DCS World with `v1.3.0`.*
+
+![A-29B Super Tucano in Brazilian Air Force livery on the ground](https://raw.githubusercontent.com/peniku/a-29b-BR/main/docs/screenshots/v1.3.0-exterior.jpg)
+
+| | |
+| :---: | :---: |
+| ![Front panel with both large displays and the centre instruments](https://raw.githubusercontent.com/peniku/a-29b-BR/main/docs/screenshots/v1.3.0-front-panel.jpg)<br>**Front panel:** displays and centre instruments | ![UFC with its keys, knobs and display, above the top display](https://raw.githubusercontent.com/peniku/a-29b-BR/main/docs/screenshots/v1.3.0-ufc.jpg)<br>**UFC** and top display |
+| ![Left console switches for exterior lights and engine start](https://raw.githubusercontent.com/peniku/a-29b-BR/main/docs/screenshots/v1.3.0-left-panels.jpg)<br>**Left console:** exterior lights and engine start | ![Right console with switches, guards and circuit breakers](https://raw.githubusercontent.com/peniku/a-29b-BR/main/docs/screenshots/v1.3.0-right-console.jpg)<br>**Right console** and circuit breakers |
+
+![Nose and main landing gear with the nose lights on](https://raw.githubusercontent.com/peniku/a-29b-BR/main/docs/screenshots/v1.3.0-landing-gear.jpg)
+**New landing gear** by FellOmega-Rep
+
 ## Highlights
 
 ### Front Panel and Displays Rebuilt

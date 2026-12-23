@@ -8,6 +8,22 @@
 
 ---
 
+## Screenshots
+
+*Taken in DCS World with `v1.3.0`.*
+
+![A-29B Super Tucano in Brazilian Air Force livery on the ground](docs/screenshots/v1.3.0-exterior.jpg)
+
+| | |
+| :---: | :---: |
+| ![Front panel with both large displays and the centre instruments](docs/screenshots/v1.3.0-front-panel.jpg)<br>**Front panel:** displays and centre instruments | ![UFC with its keys, knobs and display, above the top display](docs/screenshots/v1.3.0-ufc.jpg)<br>**UFC** and top display |
+| ![Left console switches for exterior lights and engine start](docs/screenshots/v1.3.0-left-panels.jpg)<br>**Left console:** exterior lights and engine start | ![Right console with switches, guards and circuit breakers](docs/screenshots/v1.3.0-right-console.jpg)<br>**Right console** and circuit breakers |
+
+![Nose and main landing gear with the nose lights on](docs/screenshots/v1.3.0-landing-gear.jpg)
+**New landing gear** by FellOmega-Rep
+
+---
+
 ## Summary of Improvements (by Pipo)
 
 > **Latest Release:** [`v1.3.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.3.0) — Download `A-29B-v1.3.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
