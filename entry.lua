@@ -9,7 +9,7 @@ shortName		= "A-29B",
 state		 = "installed",
 developerName   = "Fight's On BR",
 info		 = _("A-29B Super Tucano is a turboprop light attack aircraft designed for counter-insurgency (COIN) operations, close air support, and aerial reconnaissance missions in low-threat environments. It is developed by the Brazilian aerospace company Embraer and has been widely used by various air forces around the world."),
-version		 = "1.2.0",
+version		 = "1.3.0",
 developerLink   = "https://github.com/luizrenault/a-29b-community",
 
 binaries 	 = 

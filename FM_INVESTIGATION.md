@@ -475,3 +475,23 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Rules:** the throttle must be at idle. Shutdown works only on the ground. Starting one sequence cancels the other. The parking brake is left ON after a start.
 - **Order matters:** the lever must leave cutoff before the starter, because `engine.lua` stops the engine at 15 % Ng while the lever is at cutoff.
 - **Tests:** all scenarios pass in a simulated cockpit outside DCS (start, stop, restart, cancel, no fuel, in the air). A full start and shutdown was recorded in DCS. A switch-by-switch check in DCS is still to be done.
+
+### 2026-12-22 — Drawn landing gear struts without shaking
+- **Branch:** `fellomega/landing-gear` (on top of `v1.2.0`), by FellOmega-Rep. Released in `v1.3.0`.
+- **Report:** with the new tires the parked gear kept shaking on the 3D model.
+- **Cause:** on the ground DCS moves the strut args by about +-0.015 (2 mm) many times per second. DCS also overwrites the arg named in `arg_amortizer` after the DLL has set it, so filtering it in the DLL alone has no effect.
+- **Change:**
+  - `FM/config.lua`: `arg_amortizer` now points to unused args: nose 1 -> 901, left 6 -> 906, right 4 -> 904.
+  - `FM/src/A29B_EFM.cpp`: the DLL alone writes args 1, 6 and 4 from `ed_fm_suspension_feedback`. The drawn strut only moves when the real one leaves a band of 0.016.
+- **Drawing only:** suspension forces, spring and damping are not changed.
+- **Rule:** the wheels and tires in `Shapes/a-29b.EDM` follow args 1, 6 and 4. Do not point `arg_amortizer` back to them, or the shaking returns.
+- **Tests:** 1 new check in `test_physics.cpp`; 30 of 30 pass, including the stick throttle check below. A fresh build of the source gives the same `bin/A29B_EFM.dll`, except for its build stamps.
+- **Result:** tested in DCS by the owner of the branch: the shaking is gone.
+
+### 2026-12-22 — Throttle axis for self-centering sticks
+- **Branch:** `fellomega/landing-gear`. Released in `v1.3.0`.
+- **Objective:** use the throttle with a gamepad stick, which returns to the center by itself.
+- **Change:** new joystick axis `Throttle Rate (self-centering stick)` (`Keys.ThrottleRate`). Forward adds power, back removes it (45 % per second at full deflection), and the throttle stays where the stick is released. It is unbound by default and the normal `Thrust` axis works as before.
+- **Files:** `Cockpit/Scripts/command_defs.lua`, `Input/A-29B/joystick/default.lua`, `FM/src/A29B_EFM.cpp`.
+- **Caution:** the DLL reads this axis as command 10043, and the ids follow the order in `command_defs.lua`. Add new keys after `ThrottleRate`, not before it.
+- **Tests:** 1 new check in `test_physics.cpp`. **Not confirmed in DCS yet.**

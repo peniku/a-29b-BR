@@ -520,5 +520,37 @@ int main() {
                     "Propeller feathers at shutdown while still turning and unfeathers after start, without jumps");
     }
 
+    // Self-centering stick throttle: moves while held, keeps its place when released
+    {
+        ed_fm_cold_start(); ed_fm_simulate(0.006);
+        auto hold = [&](float v, double sec) { ed_fm_set_command(CMD_AXIS_THROTTLE_RATE, v); for (int i = 0; i < static_cast<int>(sec / 0.006); ++i) ed_fm_simulate(0.006); };
+        const double t0 = S.throttle_cmd; hold(-1.0f, 1.0);
+        const double up = S.throttle_cmd; hold(0.0f, 1.0);
+        const double kept = S.throttle_cmd; hold(0.5f, 1.0);
+        const double down = S.throttle_cmd; hold(-1.0f, 5.0);
+        const double full = S.throttle_cmd; hold(1.0f, 5.0);
+        std::printf("Stick throttle: %.2f up %.2f kept %.2f half down %.2f full %.2f idle %.2f\n", t0, up, kept, down, full, S.throttle_cmd);
+        ok &= check(t0 == 0.0 && std::fabs(up - 0.45) < 0.01 && kept == up && std::fabs(up - down - 0.225) < 0.01 && full == 1.0 && S.throttle_cmd == 0.0,
+                    "Stick throttle moves while held and stays where it is released");
+        hold(0.0f, 0.1);
+    }
+
+    // Drawn strut: no buzz when parked, still follows a landing, zero in the air
+    {
+        static float a[200] = {};
+        a[1] = a[4] = a[6] = 0.33f; ed_fm_set_draw_args_v2(a, 200);
+        const bool untouched = (strut_raw[2] >= 0.0f) || a[4] == 0.33f; // no suspension data yet: keep the DCS value
+        auto strut = [&](int leg, double c) { ed_fm_suspension_info f = {}; f.struct_compression = c; ed_fm_suspension_feedback(leg, &f); ed_fm_set_draw_args_v2(a, 200); };
+        const double buzz[4] = {0.4291, 0.4468, 0.4466, 0.4199};
+        float lo = 1.0f, hi = 0.0f;
+        for (int i = 0; i < 400; ++i) { strut(2, buzz[i % 4]); if (i > 20) { lo = std::min(lo, a[4]); hi = std::max(hi, a[4]); } }
+        strut(0, 0.20); strut(1, 0.40);
+        const bool legs = std::fabs(a[1] - 0.20f) < 0.017f && std::fabs(a[6] - 0.40f) < 0.017f && a[4] == hi;
+        strut(2, 0.60); const float hit = a[4];
+        strut(2, 0.0);
+        std::printf("Drawn strut: parked %.4f..%.4f, hit 0.60 -> %.3f, air %.3f\n", lo, hi, hit, a[4]);
+        ok &= check(untouched && legs && hi - lo < 1e-6f && std::fabs(hit - 0.60f) < 0.017f && a[4] == 0.0f, "Drawn strut is steady when parked and follows the landing");
+    }
+
     return ok ? 0 : 1;
 }

@@ -32,6 +32,28 @@ local meters_to_feet = 3.2808399
 local BFI_BARO_param = get_param_handle("BFI_BARO")
 local BFI_MB_param = get_param_handle("BFI_MB")
 
+-- BFI moving tapes: ticks and labels slide by OFS (0..1 of one label step), labels carry the value of each step
+local BFI_TAPE_LABELS = 7
+local BFI_tapes = {
+	{source = IAS_param, step = 20,  ofs = get_param_handle("BFI_IAS_OFS"), labels = {}},
+	{source = ALT_param, step = 200, ofs = get_param_handle("BFI_ALT_OFS"), labels = {}},
+}
+for i = 1, BFI_TAPE_LABELS do
+	BFI_tapes[1].labels[i] = get_param_handle("BFI_IAS_L"..i)
+	BFI_tapes[2].labels[i] = get_param_handle("BFI_ALT_L"..i)
+end
+
+local function update_BFI_tapes()
+	for _, tape in ipairs(BFI_tapes) do
+		local value = math.max(tape.source:get(), 0)
+		local base = math.floor(value / tape.step)
+		tape.ofs:set(value / tape.step - base)
+		for i = 1, BFI_TAPE_LABELS do
+			tape.labels[i]:set((base + i - 3) * tape.step)
+		end
+	end
+end
+
 
 dev:listen_command(device_commands.AltPressureKnob)
 dev:listen_command(device_commands.AltPressureStd)
@@ -119,6 +141,7 @@ function update()
 	BFI_MB_param:set(BFI_BARO_param:get()*33.8639)
 
 	ALT_param:set(sensor_data.getBarometricAltitude() * meters_to_feet)
+	update_BFI_tapes()
 	-- ALT_param:set(sensor_data.getBarometricAltitude()*meters_to_feet+(BFI_BARO_param:get()-ALT_PRESSURE_STD)*1000)
 	
 	local propRPM = sensor_data.getEngineLeftRPM()*100 * propMaxRPM; --EICAS_NP:get() / 100 * propMaxRPM

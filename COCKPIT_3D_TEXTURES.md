@@ -781,3 +781,110 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Verification:** ModelViewer2 loaded the EDM without a crash (textures were not mounted there). In DCS the owner of the branch saw the blur, the feathering and the parked blades.
 - **Open points:** the DCS log reports `texture 'a29b_prop_blade_flir' not found`. Full power views and a close look at the parked blades are still to be checked.
 - **Caution:** `a-29b.EDM` is binary and cannot be merged by Git. Do not edit it in another branch while this one is open.
+
+---
+
+### Build — Centre panel instruments v1 and mirrors without an image
+- **Date:** 2026-12-22
+- **Status:** branch `pipo/instruments-v1`, by Pipo. Released in `v1.3.0`, after the user tried it in DCS World. Rollback: `Dev/instr_v1/voltar.ps1` (local, git-ignored).
+- **User requests:** make the instruments in the middle of the front panel as close to the real ones as possible; the mirrors toggle but show no image since the last update.
+
+#### Mirrors
+- **Finding:** mirror mesh, material and Lua are identical in v1.1.3 and v1.2.0. The rendered image is linked to `a29b_mirror` only by the `mirrors` line of the aircraft livery. The last mission flown used livery `g rn 800 sqn camo`, which does not exist in the mod, and `FAB 90MIL` has no such line. The DCS log also says `no livery for cockpit_a-29b , mirrors and MFDs can be broken`. Most likely cause, to be confirmed in DCS.
+- **Fix:** new `Liveries/Cockpit_A-29B/default/description.lua` (same scheme as the official F-5E and F/A-18C) links the mirrors for every aircraft livery; line added to `FAB 90MIL`; missing liveries replaced by `fab` in the two cold start missions, `ENTTO_CAS` and training M03 (only `livery_id` changed inside the `mission` file).
+
+#### Instruments
+- **References:** `embraer-super-tucano-007.jpg` (FAB-5900) and `images.jpg`.
+- **Geometry:** new render node `M60` (27k triangles) with standby attitude indicator, climb gauge, display bezel, buttons, knobs, screws and aircraft number plate. 11 nodes reused, all animation arguments and clickable positions unchanged. The old parts leave `M52` and the four round screws leave `M55`. The three glasses (`M27`) have a slight dome and use the CMFD glass material, because the old one had `reflectionValue = 0`.
+- **Textures:** `a29b_instr_v1{,_RoughMet,_nml,_lm}.png`, 4096 x 4096, 16 to 24 px/mm on the visible parts (was about 6.8), baked ambient occlusion and edge wear. The old number plate and the lighter rectangle were painted out of `A29_frontal_panel{,_RoughMet}.png`; the plate is now a real part.
+- **Material:** the unused record 22 (`Instrument Gray`) became `A29B_instr_v1`, a copy of the `A29_instruments` record, so night lighting (argument 201) is kept.
+- **Top display:** redrawn pages, kept in colour (the photo shows a green one); moving speed and altitude tapes, bank arc, pitch ladder numbered on both sides. `BFI/init.lua` was not touched. Pitch scale 0.70 mm per degree (was 1.0). The slip ball is still fixed, as before.
+- **OFF flag:** `ASIOff.output` inverted in `mainpanel_init.lua`. Before, the flag moved into the window when power was available.
+
+#### CMFDs (two large displays)
+- **References:** `embraer-super-tucano-007.jpg`, `images.jpg`, `Cockpit-1-ST-scaled.jpg`.
+- **Geometry:** `M53` rebuilt (15,036 -> 57,564 triangles, whole cockpit about 528k): rounded bezel with screw notches, sloped screen frame, captive mounting screws, finger ridges, concave keys, framed rockers, fluted mode knob. One unit is modelled and placed twice. Index type unchanged (`uint16`). All 28 keys, 3 rockers and the knob of each unit keep their nodes, animation arguments and positions; connectors, screen plane, glass and indicators were not touched.
+- **Textures:** `a29b_cmfd_v1{,_RoughMet,_nml,_lm}.png`, 4096 x 4096. Keys are now black with a white square, as in the FAB-5900 photo (were light grey). They replace `A29_CMFD*` in the material record used only by `M53`; night lighting (argument 201) kept.
+- **Checks:** all other meshes identical after read-back; 0 triangles against their normal; 0 back faces in 334,887 test rays, at rest and with controls moved; opens in ModelViewer2. Later approved in DCS.
+
+#### Seat cushions, harness and throttle finish (2026-12-22, second round)
+- **User requests:** use the stick finish on the throttle; improve any other weak 3D found.
+- **Seat (front and rear):** new render node `M61` (about 21k triangles per seat) replaces four pieces of `M56` (159 triangles per seat, with belts painted on a flat cushion). Two thigh pads, centre pad and quilted back rest with piping and stitching, webbing lap belts with adjusters and tongues, crotch strap, rotary release box and red strap. Reference: `JPM7650-678x1024.jpg`. The old shoulder straps, ejection handles and seat frame were kept.
+- **Seat material:** record 24 `A29B_seat_v1`, a copy of `A29B_instr_v1`, appended to the material list (24 -> 25). Textures `a29b_seat_v1{,_RoughMet,_nml,_lm}.png`, 4096 x 4096.
+- **Throttle finish (reverted, see "Throttle blotches" below):** grip and black parts of `a29b_throttle_v14{,_RoughMet,_nml}.png` now use the stick values: colour 33, roughness 0.44 (was 0.78), no roughness noise, full ambient light on the grip (red channel 138 -> 251). Material uniforms were already the same on both. **To watch:** the first throttle build had roughness 0.43 and showed grey and black patches in DCS (cause never confirmed).
+- **Left for later:** UFCP edges and keys; rear cockpit panel and consoles (still blurry painted textures).
+- **Checks (seat and throttle round):** read-back OK, other meshes identical; 0 triangles against their normal; back faces seen in 52 of 193,600 test rays around the two seats (16 before), all in the gaps between the pads; ModelViewer2 opens it as fast as the previous file (9 s). Whole cockpit about 570k triangles. Later approved in DCS.
+
+### Panel modules, UFC, raised console plates and side sheets
+
+**Goal:** second round of DCS feedback: throttle blotches, plain grey plates beside the main panel, old centre modules, old UFC, thin console plates.
+
+- **Raised plates** (EXT LT, ENG, ELECTRICAL, TRIMS, ICE/INTL LT, INRTL SEP/EXT LT, landing gear, MDP/ECS): the black plates now stand 4.7-5.3 mm proud with bevelled edges and counterbored switch holes. The black borders around EXT LT and ENG (two frames in M50) are gone.
+- **Side sheets** beside the main panel under the glareshield: pressed panels, bent edge and screws, mirrored left/right with shared UVs.
+- **Modules:** radio/audio, KLN 90B, ELT/PIC NAV, FUEL and autopilot rebuilt; every animated knob and button keeps its original node.
+- **UFC** rebuilt; keys keep small deliberate rotations (up to about 3 degrees).
+- **Materials:** `A29B_console_v1` (light 202), `A29B_console2_v1` (201), `A29B_modules_v1` (201), `A29B_ufc_v1` (489), sharing two 4096 atlases (`a29b_console_v1`, `a29b_modules_v1`). New render nodes M62-M65. Old pieces leave M48, M49, M50, M52 and M54 through their index buffers only. Cockpit triangles 569,922 -> 647,006.
+- **Throttle blotches:** they appeared only with the stick finish (roughness 0.44); grey areas follow the reflection direction, not the geometry. The previously approved finish (roughness 0.78) is back.
+- **Checks:** EDM read-back, back-face rays from five eye points, ModelViewer2 load. Approved by the user in DCS.
+
+### Third round: legends, INOP tape, gear lights, levers, eyelets
+- **DCS feedback on the previous round:** user approved it ("ficou tudo perfeito") and asked for the items below. Sources in `Dev/inop_v1/` (git-ignored); previous EDM kept as `Dev/instr_v1/base_panel.edm`.
+- **Autopilot legends:** each word centred, by its painted pixels, on its own half of the button; HDG and ALT moved to the upper half (they sat on the divider).
+- **INOP tape:** modelled masking tape with torn ends and handwriting, on the panel above the knob without function.
+- **Gear lights:** the three greens and the handle used opaque materials, whose emission DCS clamps at 0.1 (`deferred/GBuffer.hlsl`), so higher values add nothing. Additive layers (`A29B_glow_*`, args 209-212, same type as the autopilot legends) now sit over them.
+- **Levers:** on the left panels the pivot was 5 mm below the bushing top and the throw was 12/38 degrees, so the shaft came out of the bushing side. 37 levers on both sides now pivot at the bushing top, with a ball in the opening; left throws are even. Args unchanged; guarded levers 871 and 965 untouched.
+- **TAXI switch:** red boot instead of the metal nut, as in the reference photo.
+- **UFC side wheels:** panel shadow was baked into the wheel texture and turned with it. All rotating UFC, radio and fuel controls were re-baked alone.
+- **Canopy cable eyelets:** the cable crossed the rim and went on behind the ring; the last stretch now drops through the hole, both sides. The two rear eyelets are 22% larger so the twin cable clears the rim.
+- **Checks:** EDM read-back, back-face rays, levers rendered at both ends, ModelViewer2 load.
+
+### Fourth round: FUEL/HYDR/BLEED guard and gear lights off state
+- **Guard:** the lever of arg 871 went through the closed striped guard. The whole set (guard, base, lever) was replaced by the red one of the ELECTRICAL panel (arg 965), turned 180 degrees on the same hinge pin. Nodes, args and animation unchanged. Source: `Dev/inop_v1/build3.py`.
+- **Gear lights looked dimly lit when off (seen in DCS):** the additive layers kept the 0.1 off value copied from `A29_alarms`; the four now start at 0. The lens in `Textures/a29b_gear_lamp_v13.png` was also darkened to 22% (ring untouched).
+- **Handle:** the glow covers the whole plastic instead of stopping before the tip, and its red is deeper so it does not turn pink in sunlight.
+- **Checks:** EDM read-back, back-face rays, guard rendered shut/open/lever thrown, ModelViewer2 load.
+
+---
+
+### Execution — Landing gear: tires, legs, bays, nose doors, lights and folding braces
+- **Date:** 2026-12-22, branch `fellomega/landing-gear` (on top of `v1.2.0`), by FellOmega-Rep. Released in `v1.3.0`.
+- **Files:** `Shapes/a-29b.EDM` and eleven new textures: `Textures/a29b_main_gear`, `a29b_nose_gear` and `a29b_gear_bay` (each with `_nrm` and `_RoughMet`), `a29b_nose_text.dds` and `a29b_nose_lamp.dds`.
+- **Needs the DLL and `FM/config.lua` of the same branch**, see "Drawn landing gear struts without shaking" in `FM_INVESTIGATION.md`.
+
+#### What changed
+- **Tires:** they flatten at the ground and bulge to the sides under load, following the strut args (nose 1, left 6, right 4). Before, the round wheel sank into the ground. The tread now has grooves.
+- **Main legs:** new upper cylinder, piston, swan-neck arm, torque links, side brace, brake housing and wheel. The brake hoses bend with the strut.
+- **Nose leg:** new cylinder, piston, fork, torque links, drag brace, wheel, and steering cylinder with its hoses.
+- **Bays:** new texture for the main and nose bays. Loose hoses and a stick were removed from the main bays.
+- **Nose lights:** round housings with reflector, bulb and glass. The light sources and connectors were not moved, and the lens glow still uses `arg 208`.
+- **Nose doors:** ribs, frames and hinge arms inside, and sharp warning text on the long door. The outer skin still uses `a29b_01`, so the doors follow the livery. The text is a separate decal (`a29b_nose_text`), the same for all liveries, and the old blurred text is no longer shown.
+
+#### Folding braces: the pin was not centered
+- **Report:** while the gear moves, the pin that joins the two bars of each brace is off center, on all three legs.
+- **Cause (already in `v1.2.0`):** each bar was animated on its own with 3 or 4 keys, and nothing tied the two bars together. Largest distance between the bars at the pin: nose 222 mm, left 56 mm, right 26 mm. The right brace was also about 17 mm out of line with the gear down.
+- **Change:** both bars now follow the solved pin position, with 72 to 78 keys per leg (nodes 4, 32, 274, 288, 203 and 221). The right brace is a mirror of the left one. On the main legs the pin moved 2 to 3.5 mm along the brace.
+- **Now:** at most 0.2 mm at the shared pin over 1,060 gear positions per leg.
+- **Accepted limits, near gear up:** the end pins of the main braces are off by up to 4.2 mm, otherwise the brace would go through the leg tube or the wing skin. The folded nose brace goes 35 mm above the bay ceiling, inside the fuselage.
+- Leg, wheel and door movement were not changed.
+
+#### Checks
+- **Offline:** drawn tires match the approved ones; torque links, fork, steering cylinder and doors checked for contact through strut travel, steering and folding; door frames stay behind the painted skin; ModelViewer2 loads the file without a crash (textures were not mounted there).
+- **In DCS:** the owner of the branch reviewed the tires, legs, bays, nose gear and braces, and approved the result.
+- **Not confirmed in DCS yet:**
+  - nose lights with the taxi and landing lights on, by day and at night
+  - nose door text with each livery
+  - wing upper skin and cockpit floor with the gear up
+
+#### Known, not changed
+- The warning text on the main gear doors is still blurred.
+- Faint thin dark lines are visible on the nose piston from very close.
+- **Caution:** `a-29b.EDM` is binary and cannot be merged by Git. Do not edit it in another branch while this one is open.
+
+---
+
+### Fix — Nose lamps did not look lit after the new landing gear
+- **Date:** 2026-12-22, branch `pipo/instruments-v1`, by Pipo.
+- **Report:** in DCS the landing gear light does not turn on after merging `fellomega/landing-gear`.
+- **Finding:** light nodes, connectors and `lights_data` are the same as in v1.2.0. The new material `a29b_nose_lamp` kept `selfIlluminationValue = 50` (`arg 208`), but its texture has alpha 87 of 255 (`a29b_01` has 255). With `BLENDING = 1` the shader uses alpha twice, in the emissive value and in the blending, so the lamps were about 8.6 times dimmer.
+- **Change:** `Shapes/a-29b.EDM`, one float at `0x2AE4`: `50 -> 430`. Same file size, look of the unlit lamps unchanged.
+- **Checks:** ModelViewer2 loads the file. The user confirmed in DCS that the light works. Released in `v1.3.0`.

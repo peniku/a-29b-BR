@@ -121,7 +121,7 @@ ASIPitch.controller		= controllers.base_gauge_Pitch
 ASIOff                = CreateGauge("parameter")
 ASIOff.arg_number     = 754
 ASIOff.input          = {0, 1}
-ASIOff.output         = {0, 1}
+ASIOff.output         = {1, 0} -- 1 = OFF flag in the window, 0 = stowed
 ASIOff.parameter_name		= "ELEC_AVIONICS_OK"
 
 -- Canopy v12: Functional 360-deg Standby Magnetic Compass (Node 962, arg 757)
