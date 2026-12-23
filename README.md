@@ -10,6 +10,20 @@
 
 ## Screenshots
 
+### New in `v1.3.2`
+
+*Blender renders of the released cockpit and missile models, not in-game screenshots.*
+
+![Front cockpit seen from the pilot's head position](docs/screenshots/v1.3.2-cockpit.jpg)
+
+| | |
+| :---: | :---: |
+| ![Left wall with document pocket, cables, throttle and canopy rail](docs/screenshots/v1.3.2-left-side.jpg)<br>**Left side** | ![Canopy rail with bolts, latch bar, hooks, wiring and pull loop](docs/screenshots/v1.3.2-canopy-rail.jpg)<br>**Canopy rail** |
+| ![Canopy handle with ribbed grip and OPEN/LOCK placard, cables entering a flange below](docs/screenshots/v1.3.2-canopy-handle.jpg)<br>**Canopy handle** and cable entry | ![Ejection seat head with padded headrest, straps and red placards](docs/screenshots/v1.3.2-ejection-seat.jpg)<br>**Ejection seat** |
+| ![Stick tube with cable, collars and rubber boot, and the ribbed heel plates](docs/screenshots/v1.3.2-stick-floor.jpg)<br>**Stick and floor** | ![White MAA-1B missile on its rail under the wing](docs/screenshots/v1.3.2-piranha.jpg)<br>**MAA-1B Piranha** |
+
+### In game
+
 *Taken in DCS World with `v1.3.0`.*
 
 ![A-29B Super Tucano in Brazilian Air Force livery on the ground](docs/screenshots/v1.3.0-exterior.jpg)
@@ -26,7 +40,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.3.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.3.0) — Download `A-29B-v1.3.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.3.2`](https://github.com/peniku/a-29b-BR/releases/tag/v1.3.2) — Download `A-29B-v1.3.2.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -101,12 +115,18 @@
 | **Front panel rebuilt:** centre instruments, CMFD bezels, UFC, radio, GPS, ELT, FUEL and autopilot modules, thicker panel plates and side sheets, with `4096×4096` textures | `v1.3.0` |
 | **New seat cushions and harness**, front and rear | `v1.3.0` |
 | **Brighter gear lights and handle light, mirrors with an image in every livery**, levers that no longer sink into their base, and a new red guard on the FUEL/HYDR/BLEED switch | `v1.3.0` |
+| **Front cockpit detail pass:** ejection seat head with rails, harness, tubes and placards, new stick tube with rubber boot, ribbed heel plates, and side walls with cables, stiffeners and a document pocket | `v1.3.2` |
+| **Left canopy rail and handle rebuilt from Brazilian Air Force photos ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** bolted strip, latch bar with hooks, wiring, pull loop, safety pin, and a ribbed handle with an OPEN/LOCK placard | `v1.3.2` |
+| **Matte interior paint** without clouds or streaks, with small chips and scratches, and cream knobs that no longer turn white in sunlight | `v1.3.2` |
+| **Colombian Aerospace Force livery** (`FAC 3106`, [#32](https://github.com/peniku/a-29b-BR/issues/32)) | `v1.3.2` |
 
 ### External Lights & Weapons
 | Improvement | Version |
 | :--- | :---: |
 | Fixed **Pylon 3 vs. FLIR (Pylon 6) 3D clipping** via official DCS `forbidden` mutual-exclusion rules | `v0.8.4` |
 | Fixed external light draw args (Strobe, Formation, Taxi `AUTO` on WOW) + bypassed G-buffer emissive clamp for **daylight-visible Landing, Taxi, Nav, Strobe, and Search 3D bulbs** | `v0.8.4` – `v0.8.6` |
+| **MAA-1B Piranha**, the Brazilian infrared air-to-air missile, on pylons 1 and 5 | `v1.3.2` |
+| **APKWS laser-guided rockets** (M151 and M282) on pylons 1, 2, 4 and 5, guided by the FLIR turret's laser; guidance not yet confirmed in the game | `v1.3.2` |
 
 ---
 
@@ -166,6 +186,22 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.3.2 (by Pipo) - 23 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.3.2.md`](./RELEASE_NOTES_v1.3.2.md).
+
+### Added
+- **MAA-1B Piranha (`missiles.lua`, `Shapes/A29B_MAA1B.edm`, `Textures/af1mb_piranha_*.dds`):** pylons 1 and 5.
+- **APKWS rockets (`A-29B.lua`, `Cockpit/Scripts/Systems/weapon_system*.lua`):** the M151 and M282 versions included in DCS, on pylons 1, 2, 4 and 5, with an aiming point on the HUD.
+- **Front cockpit parts (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Cockpit/Textures/a29b_cabin_v1*.png`):** seat head, stick tube and boot, heel plates, side wall details, canopy rail and handle.
+- **Livery `FAC 3106`:** Colombian Aerospace Force.
+
+### Changed
+- **Interior paint (20 textures):** even matte grey with small wear marks, and cream knobs.
+
+### Removed
+- The rod with springs and blocks on the left canopy rail.
 
 ## Version 1.3.0 (by Pipo) - 22 Dec 2026
 

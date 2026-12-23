@@ -888,3 +888,97 @@ Baseado diretamente na foto real do cockpit do **A-29B da FAB (1ª versão, `FAB
 - **Finding:** light nodes, connectors and `lights_data` are the same as in v1.2.0. The new material `a29b_nose_lamp` kept `selfIlluminationValue = 50` (`arg 208`), but its texture has alpha 87 of 255 (`a29b_01` has 255). With `BLENDING = 1` the shader uses alpha twice, in the emissive value and in the blending, so the lamps were about 8.6 times dimmer.
 - **Change:** `Shapes/a-29b.EDM`, one float at `0x2AE4`: `50 -> 430`. Same file size, look of the unlit lamps unchanged.
 - **Checks:** ModelViewer2 loads the file. The user confirmed in DCS that the light works. Released in `v1.3.0`.
+
+## MAA-1B Piranha missile (December 23, 2026)
+
+- **Goal:** carry the Brazilian MAA-1B Piranha on the outer pylons (1 and 5), next to the existing AIM-9.
+- **Files:** `missiles.lua` (new: weapon and loadout `{A29B_MAA1B}`), `entry.lua` (loads it), `A-29B.lua` (pylons 1 and 5), `weapon_system_api.lua` (panel name `MAA1B`), `Shapes/A29B_MAA1B.edm`, `Textures/af1mb_piranha_*.dds`, `ImagesGUI/A29B_MAA1B.png`.
+- **3D model:** supplied kit, geometry unchanged. An `AttachPoint` connector was added at (0.075, 0.068, 0), the method DCS's own AIM-9 uses, so the body hangs under the `aero-3b` (LAU-7) rail instead of sinking into it. Two 4096 textures were reduced to 2048.
+- **Trap:** the kit's Lua calls `enhanced_a2a_warhead()`, which is not available to this mod; the warhead is a plain table.
+- **Performance:** a game profile scaled from DCS's AIM-9M/AIM-9X, not real data.
+- **Checked:** Lua runs with stubbed DCS functions, `ModelData` has the same length as the AIM-9M, model opens in ModelViewer2, fit rendered in Blender.
+- **First DCS test (December 23, 2026): rail visible, missile missing.** `dcs.log`: `Can't load lod //models/a29b_maa1b.edm ... Can't create node by name: model::TransformNode` plus garbage. Cause: our build script left out the NUL after the last name in the EDM string table. ModelViewer2 opened the file anyway, so also check `dcs.log` after adding a model. Fixed; the second test in DCS showed the missile on the rail (approved by Pipo).
+
+### APKWS laser-guided rockets (December 23, 2026)
+- **Goal:** carry the APKWS that DCS already includes. No new model or weapon: loadouts `{LAU-131 - 7 AGR-20A}` (M151) and `{LAU-131 - 7 AGR-20 M282}` on pylons 1, 2, 4 and 5 (`A-29B.lua`).
+- **Why a pylon entry was not enough:** DCS declares the APKWS as an air-to-ground missile, and `weapon_system.lua` marks any missile that is not air-to-air as "no weapon". It is now handled as a rocket, with the panel names `AGR20` and `AGR20M` (`weapon_system_api.lua`).
+- **Aiming:** `CalculateRocket()` lives inside `avSimplest.dll` (no source), so it is not called for this weapon. A small Lua calculation (`calculate_laser_rocket`) uses the DCS motor data and an approximate drag. The delayed CCIP release is skipped for this weapon.
+- **Laser:** the existing FLIR turret already has a designator, default code 1688. The `FLIR Laser On/Off` command has no default key.
+- **Checked:** the three scripts load; aiming point plausible in six test cases, below 0.1 ms per call. A run of `weapon_system.lua` with stubbed DCS functions selects, aims and fires it, single and in pairs. **Pending in DCS:** loadout, selection, launch, laser guidance. Released in `v1.3.2` with that warning.
+
+## Livery FAC 3106 (December 23, 2026)
+
+- Colombian Aerospace Force scheme from issue #32, painted on the existing `a29b_01` layout (`Liveries/A-29B/FAC 3106`). Approved by Pipo in DCS. Released in `v1.3.2`.
+
+## Cockpit inventory against RAZBAM and FAB references (December 23, 2026)
+
+- **Goal:** list what the published images of RAZBAM's abandoned A-29B show, what our cockpit has, and in which order to close the gap. Nothing was changed in the mod.
+- **Rule:** RAZBAM's images are ideas only (no texture or model is copied). They show a three-display version. For layout and instrument positions the FAB photos and our current cockpit win.
+- **Method:** current `Cockpit_A-29B.EDM` rendered from similar viewpoints; texture values averaged over the visible triangles of each mesh.
+
+### Finish: measured values
+
+| Part | Mesh | Texture | Roughness / metallic | Normal map |
+| :--- | :--- | :--- | :--- | :--- |
+| Tub, walls, seat shell, centre cover | 56 | `a29b_02` | 0.66 / 0.07 | none |
+| Frame and sills | 40 | `a29b_frame_int` | 0.48 / 0.10 | shares `a29b_01_nrm` |
+| Canopy bow and rails | 57 | `a29b_canopy_v12` | 0.49 / 0.22 | none |
+| Stick and small parts | 46 | `a29b_02` | 0.50 / 0.17 | none |
+| Raised plates | 51 | `a29b_plates_v13` | 0.73 / 0.11 | none |
+
+The walls are already fairly matte in the RoughMet map. The metallic look seems to come mostly from light and dark clouds painted into the colour texture, plus the missing grain. `a29b_02` is shared by many parts, so edits must stay inside the wall areas or move to a new texture.
+
+### Gaps
+
+| Area | Ours today | To do |
+| :--- | :--- | :--- |
+| Interior paint | cloudy, blue, no grain | even blue-grey, fine grain, grime in corners, chips on edges |
+| Light knobs | plain white, clip in sunlight | off-white, wear, black/white pointer line |
+| Toggles and screws | bright chrome | duller metal, varied screw heads |
+| Stick | near-white tube, flat dark patch at the base | dark grey tube with collars, rubber bellows boot, base plate |
+| Footwells | plain floor with scratches | dark heel plates as in the FAB photo |
+| Side walls | flat with painted or shallow panels | ribs, recesses, storage pocket, hoses |
+| Seat, upper part | low-poly head box, blurred labels | head box, headrest, side rails, hoses, bottle, readable labels |
+| Centre cover between seats | plain boxes | fabric cover with folds and fasteners |
+| Canopy rails | v12, detailed on the front | latch hooks and rollers towards the rear |
+| Rear cockpit | flat painted panel and consoles; no stick, throttle, pedals or displays | full 3D rebuild |
+
+### Already present, only finish work
+SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshield, UFC, CMFDs, raised console plates, red guards, breaker panel, seat cushions and lap belts.
+
+### Order
+1. Paint, wear and light knobs (textures).
+2. Seats (one model, used twice).
+3. Front details: stick boot and tube, heel plates, side walls.
+4. Rear cockpit, displays modelled but off.
+5. Centre cover and canopy rails.
+
+## Front cockpit: matte paint, seat, stick, floor and side walls (December 23, 2026)
+
+- **Status:** built in a separate copy (`Dev/paint_v2/out`, `Dev/cab_v2/out`, both git-ignored). **Approved by Pipo in DCS on December 23, 2026. Released in `v1.3.2`.**
+- **Decision (Pipo):** finish the front first. The rear cockpit (seat head, panel, consoles, cover between the seats) stays as it is and will later be copied from the finished front. Only shared textures (side walls, frames, canopy) change at the rear now.
+
+### Paint (stage 1, textures only)
+- Clouds, vertical streaks and yellowish edge lines removed from the interior paint; even matte blue-grey with fine grain, small chips, scratches and grime. Shading, rivets and panel lines kept.
+- Light knobs are now cream and matte. Their roughness was about 0.03 (a mirror), which is why they clipped to white in sunlight. Toggles and screws are duller.
+- 20 files. In the shared DDS files only the DXT1 blocks inside the interior areas were rewritten, in every mip level. In the external model, `a29b_02` is used only by the cockpit interior and the stick.
+- `a29b_plates_v13` goes from 2048 to 4096.
+
+### New 3D parts (stages 2 and 3, front only)
+- **Seat:** parachute box with rivets, canopy breakers, padded headrest, canvas top, rails, cross beams, inertia reel, shoulder harness over the back rest, cartridge tubes with printed bands, oxygen bottle and hoses, wiring, readable placards.
+- **Stick:** dark tube with collars, cable and ties, bellows boot, fixed clamping frame. The boot moves with the `STICK` node; a hidden skirt keeps the opening closed at full travel (20 degrees pitch and 15 degrees roll combined, checked by calculation).
+- **Floor:** dark heel plates with ribs. **Side walls:** stiffeners, clamped wire bundles, document pocket (left), air hose (right).
+- One new material `A29B_cabin_v1` (`a29b_cabin_v1`, `_nml`, `_RoughMet`, `_lm`), cloned from `A29B_seat_v1`. Three new meshes (`uint16`), two on `Cockpit Base` and one on `STICK`.
+- Replaced parts removed from mesh 56 (7,419 triangles) and mesh 46 (5,480). Existing `itype` values are unchanged. Cockpit total: 676,983 -> 770,724 triangles; file 33.6 -> 40.6 MB (including the canopy rail below).
+- All shapes, textures and placards are original work. RAZBAM images were used only to see which parts exist.
+
+### Checks
+- Every other mesh, node and material reads back identical after the build. ModelViewer2 opened the file and kept running for 40 s without a model error. Previews rendered in Blender from the built `.EDM`.
+- **DCS:** cockpit approved by Pipo. Night look and frame rate were not reported separately.
+
+### Left canopy rail, canopy handle and cable entry
+- **Removed:** the rod with springs, the blocks and the plain handle (meshes 57 and 59). FAB photos taken from the front (`Referencias/canopy`) show a different mechanism and no exposed springs.
+- **New rail, from those photos:** strip with nine round holes and a bolt in each, latch bar in roller guides, four hooks, thin wiring with ties, pull loop used to close the canopy, locking pin with ring and red tag, drive housing. Small details are interpretation, because the photos are not sharp enough.
+- **New handle:** base, hub, forged arm and ribbed grip, with an OPEN/LOCK placard that matches argument 129 (forward = closed, up = open). It stays on the existing `Canopy Handle` node; the rail stays on the canopy node, so it opens with the canopy (argument 26). A sweep from 0 to 90 degrees found no contact with the frame; the arm only touches the link end at 90.
+- **Cable entry, both sides:** the wires ended bluntly in the wall. They now leave the last clamp, bend and enter a screwed flange with a metal ring and rubber boot, aligned to the sloped fairing.
+- The last wall stiffener was shortened because its top came through the canopy sill.
