@@ -58,7 +58,9 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.3.5`](https://github.com/peniku/a-29b-BR/releases/tag/v1.3.5) — Download `A-29B-v1.3.5.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.4.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.4.0) — Download `A-29B-v1.4.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+>
+> **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -105,6 +107,7 @@
 | **Working digital clock / chronometer** on the front panel: mission time, elapsed time, time setting, display test and 60-segment seconds ring, with clickable and bindable `SEL` / `CTRL` buttons | `v1.1.0` |
 | **Automatic engine start (`Win+Home`) and shutdown (`Win+End`)** moving the real cockpit switches and waiting for the real engine speed (by FellOmega-Rep) | `v1.2.0` |
 | **Throttle axis for self-centering sticks**, for gamepads: the throttle stays where the stick is released (by FellOmega-Rep) | `v1.3.0` |
+| **FLIR page that works:** zoom, polarity, track, fast cage, laser, code entry, three slew speeds, and a HUD mark where the FLIR points | `v1.4.0` |
 
 ### Stability (DCS 2.9 Multi-Threading)
 | Improvement | Version |
@@ -149,6 +152,8 @@
 | **Panel lines and rivets with visible depth** in an `8192×8192` normal map, without the crooked line above the wing root | `v1.3.5` |
 | **Four new liveries ([#32](https://github.com/peniku/a-29b-BR/issues/32)):** FAB 5910 "Senta a Pua", Ecuadorian FAE 1017, Embraer PP-ZTF and Embraer PT-ZZM | `v1.3.5` |
 | **3D side armor on the two Afghan liveries**, traced from a photo, with bevelled edges and large screws; visual only | `v1.3.5` |
+| **Straight panel gaps cut into the skin**, rebuilt wing pylons, wing guns with perforated jackets, and sharp text on the main gear doors | `v1.4.0` |
+| **Lighter on the graphics card:** BC7 textures (5.0 GB to 2.0 GB of video memory with the cockpit), fewer triangles and five exterior levels of detail | `v1.4.0` |
 | **Livery paint fixes:** straight black strip on the wing leading edge in seven liveries, cleaner Afghan paint, and no more white stick grip with USAF AFSOC | `v1.3.5` |
 
 ### External Lights & Weapons
@@ -158,6 +163,8 @@
 | Fixed external light draw args (Strobe, Formation, Taxi `AUTO` on WOW) + bypassed G-buffer emissive clamp for **daylight-visible Landing, Taxi, Nav, Strobe, and Search 3D bulbs** | `v0.8.4` – `v0.8.6` |
 | **Rotating beacon:** red dome and a lamp that turns and sweeps its light, 90 flashes per minute | `v1.3.5` |
 | **External tank name shows its capacity:** 230 kg / 508 lb / ~287 L | `v1.3.5` |
+| **GBU-12 in CCRP on the point tracked by the FLIR**, with no waypoint ([guide](docs/GBU-12_FLIR_CCRP_GUIDE.md)) | `v1.4.0` |
+| **Weapons use the laser code typed by the pilot** (`1111` to `1788`), instead of always `1688` | `v1.4.0` |
 | **MAA-1B Piranha**, the Brazilian infrared air-to-air missile, on pylons 1 and 5 | `v1.3.2` |
 | **APKWS laser-guided rockets** (M151 and M282) on pylons 1, 2, 4 and 5, guided by the FLIR turret's laser; guidance not yet confirmed in the game | `v1.3.2` |
 
@@ -219,6 +226,28 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.4.0 (by Pipo) - 24 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.4.0.md`](./RELEASE_NOTES_v1.4.0.md).
+
+### Added
+- **CCRP on the FLIR point (`Cockpit/Scripts/Systems/weapon_system.lua`)**, with no waypoint.
+- **FLIR page functions (`Cockpit/Scripts/Systems/CMFD/flir.lua`, `CMFD/Indicator/CMFD_FLIR.lua`, `FLIR/flir_config.lua`):** buttons, track, laser code entry, slew speeds and laser messages.
+- **FLIR mark on the HUD (`Cockpit/Scripts/Systems/hud.lua`, `HUD/Indicator/HUD_GRID.lua`).**
+- **Exterior levels of detail (`Shapes/a-29b_lod1.EDM` to `a-29b_lod4.EDM`).**
+- **Quick guide (`docs/GBU-12_FLIR_CCRP_GUIDE.md`).**
+
+### Changed
+- **`bin/avSimplest.dll`:** patched so that weapons get the FLIR laser code and the cage turns the turret six times faster.
+- **Textures:** PNG and uncompressed DDS converted to BC7 DDS, at the same resolution.
+- **Models (`Cockpit_A-29B.EDM`, `a-29b.EDM`):** redundant triangles removed.
+- **Panel gaps, wing pylons and wing guns (`Shapes/a-29b.EDM`)** rebuilt.
+
+### Fixed
+- TDC slew almost stopped with an analog control, and TDC Depress not connected.
+- CCRP never releasing without a waypoint.
+- Hole in the right cowling seam, and blurred text on the main gear doors.
 
 ## Version 1.3.5 (by Pipo) - 24 Dec 2026
 
