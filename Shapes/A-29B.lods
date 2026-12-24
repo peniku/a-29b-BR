@@ -1,11 +1,11 @@
 model={
 	lods={
-		{"A-29B.edm",40000.0};
+		{"A-29B.edm",60.0};
+		{"a-29b_lod1.edm",250.0};
+		{"a-29b_lod2.edm",1000.0};
+		{"a-29b_lod3.edm",3000.0};
+		{"a-29b_lod4.edm",40000.0};
 	};
 	collision_shell="A-29B-collision.edm";
 
 }
-
-
-
-
