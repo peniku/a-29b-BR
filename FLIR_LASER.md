@@ -84,3 +84,53 @@ All CMFD pages load; button, slew, code entry, validation (0000-9999) and UFCP l
 **Empty or partly done CMFD pages:** EW, HUD, PFL and BIT have no logic; most DVR sources are not connected; MENU OSS 2 and 4 (resets) do nothing; FLIR `COMP`, `BRT/C`, and the fixed `HI/HI/EN`, `DAY`, `AGN`, `MOD` texts.
 **UFCP:** ACAL, C/F, CRUS, PARA, FTI, TK/L, TAC CTLN and TAC AVOID are empty; FIX does not update the navigation; MARK ignores the designate button; LMT and minimum altitude alarms do not sound; TIP is not drawn on the HUD; wind does not move the piper; FLIR SCR/SCW values are not used by the DLL.
 **Suggested order:** (1) weapon follows the laser code (DLL); (2) FLIR point as waypoint or mark; (3) LMT and minimum altitude alarms; (4) PFL and BIT with real failures; (5) TK/L and CRUS calculations; (6) EW page.
+
+## FLIR loses the target when passing over it (2026-12-24)
+The bomb misses in low passes because the laser stops and the track drops. Two causes, both measured by running the functions of the installed `CockpitBase.dll`:
+
+1. **Mask of the A-10C Litening pod.** `avSimplestFLIR` inherits `eqLitening_TGP`, and its `update_mask` treats the view as blocked below 65 degrees of depression, and beyond about 112 degrees of azimuth at the horizon (value read from the code; the map, in 30 degree steps, shows it blocked from 120). When masked, it pauses the laser and ends the track. In level flight the mask starts before the target: 137 m before it at 300 m of height, and 694 m before it at 1,500 m. The `az` and `el` limits in `FLIR/device.lua` (180 and -120 degrees) do not change this.
+2. **Turret speed of 20 deg/s, also while tracking.** At 110 m/s the turret lags by up to 65 degrees at 300 m of height, 37 at 600 m and 11 at 1,500 m. At 120 deg/s the lag is 8.5, 1.8 and 0 degrees.
+
+The pod sits under the nose of the A-29, so the Litening mask does not match this aircraft. Tool: `Dev/flir_mask/m.cpp`.
+
+### Fix (`bin/avSimplest.dll`, SHA-256 `6429a00d...`, first half of the fix, `v1.4.1`)
+| Change | Where | How |
+|---|---|---|
+| No Litening mask | `avSimplestFLIR` update, rva 0x45F6 and 0x460A, new code at 0x2CB80 and 0x2CBE0 | the master mode is 4 instead of 2 only during the base `update`. In the current `CockpitBase.dll`, only `update_mask` tells 2 from 4: with 4 it applies no mask and never pauses the laser |
+| Fast tracking | same code | both turret motors run at 360 deg/s while the FLIR follows the ground or a track (modes 2 to 4) and is not caged; default speed otherwise. `CAGE` stays at 120 deg/s |
+
+Simulated pass at 110 m/s, 5% to the side of the target, with the real mask, pointing and motor functions:
+
+| Height | Laser cut before | Largest lag before | Laser cut now | Largest lag now |
+|---|---|---|---|---|
+| 100 m | 3.8 s | 102 deg | none | 8.4 deg, off target for 0.34 s |
+| 300 m | 21 s | 65 deg | none | 0.2 deg |
+| 600 m | 46 s | 37 deg | none | 0.0 deg |
+
+Straight over the target the turret must turn 180 degrees, and it is off target for up to 0.5 s.
+
+- **Checked:** all combinations of modes 0 to 6, master modes 0 to 3 and cage; no other field of the object changes. Laser code and `CAGE` tests pass again.
+- **Not simulated:** the DCS track itself, which can still drop for other reasons (building, terrain, target out of view).
+- **Side effect:** the airframe no longer blocks the view or the laser, so `LASER MASKED` should only appear without power.
+- **If a DCS update changes `CockpitBase.dll`**, check `update_mask` again.
+
+## Zoom steps were inverted (2026-12-24, `v1.4.1`)
+`avSimplest.dll` builds the zoom list by multiplying each `fov` by each `digital_zoom` value (rva 0x7A90). With `digital_zoom = {1, 2}` in `FLIR/device.lua`, every 2X step doubled the field of view instead of halving it. Now it is `{1, 0.5}`. Values read from the code and the config, not measured in the game.
+
+| Step | Before | Now |
+|---|---|---|
+| WIDE | 30 deg | 30 deg |
+| 2XWIDE | 60 deg | 15 deg |
+| MED | 5.7 deg | 5.7 deg |
+| 2XMED | 11.4 deg | 2.85 deg |
+| NRW | 1.4 deg | 1.4 deg |
+| 2XNRW (last) | 2.8 deg | 0.7 deg |
+
+## The picture still went blank over the target: second mask (2026-12-24, confirmed in DCS, `v1.4.1`)
+DCS test of the fix above (DLL `6429a00d...`): the picture was still lost right over the target. The new DLL was loaded in the game, and the live object had the right travel limits (az +/-180, el -120 to +30 deg) and the 360 deg/s speed.
+
+- **Cause:** `eqLitening_TGP::get_screen` calls `masked_by_self`, a check separate from `update_mask`. It returns screen condition 6 (blank) when the turret looks past 90 deg down, or behind about 112 deg of azimuth. Measured with the real `CockpitBase.dll`: `Dev/flir_mask/tela.cpp`.
+- **Fix:** both calls to `get_screen` in `bin/avSimplest.dll` (rva 0x17898 and 0x1A169) go through new code at 0x2CB50. Condition 6 is kept while the camera starts (status 2 or 3); otherwise it becomes the normal picture, 1 for TV and 7 for infrared (the initial value of `preffered_IR_effect`).
+- **Also changed:** the uncage patch at 0x7807 is back to the original code, because the update patch at 0x2CB80 already restores the turret speed.
+- **Checked:** 297,600 combinations of power, status, spot tracker, master mode, video type and angles against the original function: only the masked cases change. Overflight, laser code and `CAGE` tests pass again.
+- **SHA-256:** `67f7c9d9...`. Build and tests: `Dev/dll_v4`.

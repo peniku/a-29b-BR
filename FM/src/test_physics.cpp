@@ -587,5 +587,23 @@ int main() {
         S.axis_rudder = 0.0; ed_fm_repair();
     }
 
+    // ALT alone leaves the roll axis to the pilot; HDG, NAV and RP still command it
+    {
+        auto roll_cmd = [&](int cmd, bool lat, double bank_deg) {
+            ed_fm_hot_start_in_air(); ed_fm_repair();
+            ed_fm_set_atmosphere(1500.0, 278.4, 334.5, 1.06, 84556.0, 0, 0, 0); ed_fm_set_surface(0, 0, 0, 0, 1, 0);
+            ed_fm_set_current_state(0, 0, 0, 110, 0, 0, 0, 1500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+            ed_fm_set_current_state_body_axis(0, 0, 0, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            ed_fm_set_command(cmd, 1.0f);
+            ed_fm_set_current_state_body_axis(0, 0, 0, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, bank_deg * DEG2RAD, 0, 0);
+            S.ap_lat_active = lat; S.ap_lat_bank_deg = 0.0;
+            for (int i = 0; i < 300; ++i) ed_fm_simulate(0.006);
+            const double r = S.ap_roll_cmd_filt; S.ap_lat_active = false; ed_fm_set_command(408, 1.0f); return r; };
+        const double alt = roll_cmd(389, false, 20.0), alt_hdg = roll_cmd(389, true, 20.0), rp = roll_cmd(386, false, 20.0);
+        std::printf("Autopilot roll command at 20 deg bank: ALT %.3f, ALT+HDG %.3f, RP %.3f\n", alt, alt_hdg, rp);
+        ok &= check(alt == 0.0 && alt_hdg < -0.2 && rp < -0.2, "ALT alone leaves the heading free; lateral modes and RP still steer");
+        ed_fm_repair();
+    }
+
     return ok ? 0 : 1;
 }

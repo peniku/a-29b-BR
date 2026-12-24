@@ -545,3 +545,19 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Tests:** 32 of 32 pass with the trial code, same exported functions. Not tested in DCS.
 - **Next:** ask the users for version, weight, speed and G, then compare both DLLs in DCS. If approved, move the change to its own branch.
 - **Version:** Pipo confirmed on December 24, 2026 that the complaints came from `v1.3.2`.
+
+### 2026-12-24 — Autopilot `ALT` leaves the heading free
+- **Request:** `ALT` alone also held the heading. Pipo wants it to hold only the altitude.
+- **Cause:** `ALT` set the target bank to zero, so the autopilot kept levelling the wings against the pilot.
+- **Change (`FM/src/A29B_EFM.cpp`, `bin/A29B_EFM.dll`):** with `ALT` and no lateral mode (`HDG`, `NAV` or `APR` steering), the autopilot sends no roll command. `ALT` + `HDG`, `ALT` + `NAV`, and `RP` are unchanged.
+- **6-DOF simulation, 60 s from level flight at 110 m/s, bank set by the pilot and stick released:**
+
+| Bank | Heading change before | Heading change now | Largest altitude error now |
+|---|---|---|---|
+| 20 deg | 5 deg | 34 deg | 2.6 m |
+| 30 deg | 9 deg | 66 deg | 6.7 m |
+| 45 deg | 18 deg | 123 deg | 17.5 m |
+
+- **Side effect:** hands off, propeller torque slowly banks the aircraft to the left (about 7 deg after 10 s, 43 deg of heading in 60 s). Use roll trim, or add `HDG`.
+- **Test:** 1 new check in `test_physics.cpp`.
+- **Status:** shipped in `v1.4.1`.
