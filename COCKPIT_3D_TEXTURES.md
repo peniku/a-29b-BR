@@ -982,3 +982,137 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **New handle:** base, hub, forged arm and ribbed grip, with an OPEN/LOCK placard that matches argument 129 (forward = closed, up = open). It stays on the existing `Canopy Handle` node; the rail stays on the canopy node, so it opens with the canopy (argument 26). A sweep from 0 to 90 degrees found no contact with the frame; the arm only touches the link end at 90.
 - **Cable entry, both sides:** the wires ended bluntly in the wall. They now leave the last clamp, bend and enter a screwed flange with a metal ring and rubber boot, aligned to the sloped fairing.
 - The last wall stiffener was shortened because its top came through the canopy sill.
+
+## Exterior relief, spinner and exhausts (December 23, 2026)
+
+- **Goal:** first step of the exterior upgrade, using `Referencias/A-29 scale plan.pdf` (local, not in the repository).
+- **Comparison:** at the best fit (86 px/m) the side outline overlaps the plan by about 95 %. Differences: the spinner tip was about 10 cm short, the chin under the nose is up to 5 cm shallow, the cowling top is slightly high, and the dorsal fin lacks its curve into the fin.
+- **Relief (`Textures/a29b_01_nrm.dds`, 4096 RGBA -> 8192 `BC5U`, same size on disk):** the old map had every panel line in place, but at about 1 of 255, so it could not be seen. Height was recovered from it and rebuilt with real depth, so it still matches the painted lines of every livery. No livery replaces this map.
+- **Added from the plan:** 12 covers with screws and 10 bolts under each wing, and 3 louvres under the rear fuselage.
+- **Interpretation, not in the plan:** faint flush rivet rows along wing ribs and spars and fuselage frames.
+- **`Textures/a29b_01_RoughMet.dds`:** darker occlusion and more roughness inside the grooves. The EDA livery uses its own file and does not get this part.
+- **`Shapes/a-29b.EDM`, render mesh 35 only:** spinner tip moved forward by up to 9.5 cm along its own tilted axis; spinner and both exhausts subdivided. 8,562 -> 17,810 triangles, 14,363 vertices, `itype` unchanged. All other objects are byte-identical, and the damage splits are untouched.
+- **Notes:** the model shader rebuilds Z from X and Y and treats 128 as flat (the old map used 127). +G points down in the texture. Spinner node 119 has its own scale, so normals must be normalised again after a transform.
+- **Checks:** Blender before/after renders; no inverted or degenerate faces; ModelViewer2 loads the model and stays responsive for 30 s.
+- **Status:** **approved by Pipo in DCS on December 24, 2026**. **Released in `v1.3.5`.** Earlier note: installed on branch `pipo/exterior-v1`, not committed. **Pending:** test in DCS. Rollback: `Dev/backup_antes_externo_v1/`. Scripts: `Dev/ext_v1/` (both local).
+- **Next:** chin and cowling outline (moves the nose gear doors too), dorsal fin curve, antennas, exhaust openings.
+
+## Antennas, air scoop and exhaust openings (December 24, 2026)
+
+- **Goal:** second step of the exterior upgrade. Kept apart so the first step can be tested in DCS on its own.
+- **File:** `Dev/ext_v2/out/a-29b.EDM` (local), built on top of the step 1 model. Same textures, no new files.
+- **From the plan:** dorsal, ventral and forward blade antennas (position, sweep, rounded tips, real aerofoil thickness), the two small fins under the tail, oval antenna bases, the GPS plate with two domes, and the air scoop on the spine.
+- **Interpretation, not in the plan:** the depth of the scoop duct, blade thickness, and the raised flange around each exhaust. The flange follows the pipe section and hides the old 14-sided hole, whose vertices moved out by 7.5 %.
+- **Render mesh 35 only:** 17,810 -> 28,484 triangles, 20,237 vertices. All other objects are byte-identical.
+- **Notes:** the new parts reuse the texture areas of the old ones, and bases and flanges take the skin around them, so they follow each livery. The inside of the scoop uses the antenna colour. Checked with the default FAB livery only.
+- **Checks:** Blender before/after renders, no face against its normal, ModelViewer2 loads the model and stays responsive for 30 s. **Not tested in DCS.**
+- **Status:** **approved by Pipo in DCS on December 24, 2026**. **Released in `v1.3.5`.** Earlier note: installed on December 24, 2026 so Pipo can check everything in one session; not committed. To return to step 1 only, copy `Dev/backup_antes_etapa2/Shapes/a-29b.EDM` back. Scripts: `Dev/ext_v2/build.py`, `collar.py`.
+- **Next:** chin and cowling outline, dorsal fin curve.
+
+## Rear cockpit in 3D (December 24, 2026)
+
+- **Goal:** the rear seat had a flat painted panel and consoles, with no stick, throttle, pedals or displays. It now repeats the approved front cockpit.
+- **Method (`Dev/rear_v1/prep.py`, `build.py`):** parts of 27 front meshes copied with the measured offset (0, -1.34, +0.138) m, on the same materials. No new textures.
+- **Animated:** a `REAR_COCKPIT` transform node holds copies of 330 front nodes with the same arguments, so the rear stick, throttle, pedals, switches and needles follow the front ones. Rear controls are not clickable.
+- **Left out or changed:** no HUD glass, frame or camera (a plain lid closes the top of the UFCP), no front canopy handle or rail. Everything stops at the wall behind the front seat. The rear displays stay dark, because the indicators are drawn only at the front.
+- **Old rear parts (mesh 56):** panel cover, pedestal and side pods removed; old consoles and floor lowered 2.2 cm, as they hid the new plates.
+- **Interpretation:** the rear layout is a copy of the front, not taken from photos of a real rear cockpit.
+- **Size:** about 602,000 more triangles, 964 -> 1,295 nodes, file 40.6 -> 71.1 MB. GitHub warns above 50 MB and refuses above 100 MB.
+- **Checks:** every other mesh and all original nodes byte-identical; rear and front poses match for 206 arguments at four values each; ModelViewer2 loads the file and stays responsive for 38 s; Blender renders.
+- **Status:** **approved by Pipo in DCS on December 24, 2026**. **Released in `v1.3.5`.** Earlier note: installed, not committed. **Pending in DCS:** `Spawn Objects`, frame rate from both seats, night lighting. Rollback: `Dev/backup_antes_etapa2/Cockpit/Shape/`.
+
+## Livery PT-ZZM (December 24, 2026)
+
+- Embraer demonstrator from issue 32: two-grey camouflage, shark mouth, winged diamond, blanked markings. Script `Dev/liveries_v1/zzm.py`.
+- Only one photo of the right side was available. The left side mirrors it, and the wing and tailplane pattern is interpretation.
+- **Status:** **approved by Pipo in DCS on December 24, 2026**. **Released in `v1.3.5`.** Earlier note: in `Liveries/A-29B/PT-ZZM` (ignored by git, needs `git add -f`). Waiting for the verdict in DCS, like PP-ZTF.
+
+## Livery FAB 5910 "Senta a Pua" (December 24, 2026)
+
+- Brazilian commemorative scheme from issue 32: green over grey with a wavy edge, C1 code, squadron emblem, 56 mission marks, FAB star, green and yellow rudder. Script `Dev/liveries_v1/senta.py`.
+- The ostrich emblem is our own simplified drawing. "C1" sits 13 cm further aft than in the photo, so the exhaust does not cover it.
+- Only one photo of the left side was available. The right side repeats it. Plain green wing tops with two stars are interpretation.
+- **Checks:** Blender renders only.
+- **Status:** **approved by Pipo in DCS on December 24, 2026**. **Released in `v1.3.5`.** Earlier note: in `Liveries/A-29B/FAB 5910` (ignored by git, needs `git add -f`). Waiting for the verdict in DCS.
+
+## Livery FAE 1017, Ecuadorian Air Force (December 24, 2026)
+
+- Digital camouflage from issue 32: green, tan and olive blocks, black nose, grey underside, "COTOPAXI" name. The issue labels the photo as Paraguay, but the aircraft reads "Fuerza Aerea Ecuatoriana". Script `Dev/liveries_v1/fae.py`.
+- The fuselage and fin blocks were traced one by one from the photo of the left side. The right side mirrors it.
+- **Interpretation:** the top of the wings and tailplane is not visible in the photo, so it uses a generated pattern with the same block size (9.6 cm). No national roundel was added, because none is visible.
+- **Checks:** Blender renders only.
+- **Status:** **approved by Pipo in DCS on December 24, 2026**. **Released in `v1.3.5`.** Earlier note: in `Liveries/A-29B/FAE 1017` (ignored by git, needs `git add -f`). Waiting for the verdict in DCS.
+
+## Throttle clear of the ENG switches at MAX (December 24, 2026) - released in `v1.3.5`
+
+- **Goal:** at `MAX` the grip touched the `START` switch of the ENG panel (measured gap 0 mm).
+- **Change:** only the last rotation key of argument 80, on the front and rear throttle nodes (60 bytes): travel ends 4.3 degrees earlier. Script `Dev/throttle_max_v1/build.py`, based on the rear cockpit file.
+- **Result:** smallest gap 8.5 mm over every position of the four switches. Seen from behind, the grip still hides part of the panel.
+- **Checks:** gap measured on the mesh, Blender renders, ModelViewer2 opens it and stays responsive for 40 s. Not tested in DCS.
+- **Install (DCS closed):** copy `Dev/throttle_max_v1/out/Cockpit_A-29B.EDM` over `Cockpit/Shape/`, after the rear cockpit is approved.
+
+## Rotating beacon, nose grilles, exhaust lips and white stick grip (December 24, 2026)
+- **Reported by Pipo in DCS:** the beacon lamp on the spine looked like a patterned ball and did not rotate; the nose grille was crude; the exhaust edge looked like paper; the stick grip turned white with a chrome trim switch in some liveries.
+- **Causes:**
+  - The lamp ball (`Sphere001`, `Material #60842`) used the aircraft paint `a29b_01`, so the whole livery sheet was wrapped around it.
+  - The model has a rotating node on argument 201, but no script ever moved it. The two lights on that node were also about 150 degrees wide each, so rotation would not have been visible.
+  - `Liveries/A-29B/USAFAFSOC/description.lua` replaced `a29b_02.bmp` with a 2048 px interior sheet from 2008. The current grip is mapped to a place that is a light grey panel in that sheet, while the current metal/roughness map stayed active, hence the chrome look. It is the only livery in the repository that replaced this material.
+- **Changes in the exterior model** (`Dev/ext_v3/build.py`, output `Dev/ext_v3/out/a-29b.EDM`; the body mesh goes from 28,484 to 35,608 triangles):
+  - Beacon: oval base, red dome (new material `a29b_beacon_glass_mat`), fixed dark core and two opposite lit windows on the rotating node. Lamp texture `a29b_beacon_lamp`, `BLENDING` 0 to 1, `selfIlluminationValue` 6 to 60. Light cones `Phi` 2.58 to 0.55, `Theta` 2.62 to 1.25, `Distance` 2.1 to 7 m.
+  - Both nose grilles: 9 solid slats with rounded edges, raised frame and 6 screws each. The round lens on the right goes from 12 to 44 sides, with a rim.
+  - Both exhausts: 8 mm edge with a rounded lip, fading into the inner wall over 70 mm. Outside shape unchanged.
+- **Scripts:** `extlights.lua` drives argument 201 while the beacon is on (90 flashes per minute; 0 to 1 is half a turn and the head is symmetric). Its update step is now 1/50 s for smoother motion. AI aircraft keep the simple flashing from `lights_data`.
+- **Stick:** the livery no longer replaces `a29b_02.bmp`, and the cockpit material was renamed to `a29b_in.bmp` (same length, 2 bytes) so that downloaded liveries cannot replace it either. Output `Dev/stick_v1/out/Cockpit_A-29B.EDM`, built on the throttle MAX fix above, so it includes it.
+- **Checks:** only the intended objects differ and the node tree is identical; no reversed faces; both models open in ModelViewer2 with no model error; the light script and the livery file ran in DCS's own `lua.dll` with stand-in functions (90 half turns per minute, lamp off with the switch and without power). **Not checked in DCS:** look and brightness of the lamp, sweep of the light, order of the two transparent parts.
+- **Lesson:** the string table of an `.EDM` ends with an empty entry that is only the closing zero. New strings go before it; added after it, the last one fails to load (`Invalid string index`).
+- **Status:** **Released in `v1.3.5`** on December 24, 2026, after Pipo approved the release. `Dev/instalar_ext_v3.ps1` (local) stops if DCS is open and backs up to `Dev/backup_antes_ext_v3/`.
+
+## Livery gallery (December 24, 2026)
+- Pipo's in-game side views of the 10 liveries, cropped to the same framing with light tone correction: `docs/screenshots/livery-photos/`, and all together in `docs/screenshots/liveries-all.jpg`. The aircraft itself was not retouched. Script: `Dev/fotos_liveries/go.py` (local).
+- `Liveries/A-29B/FAB 90MIL` has no `name` in its `description.lua` and no screenshot was supplied, so it is not in the sheet.
+
+## Afghan cockpit side armor and fuel tank name (December 24, 2026)
+- **Goal (Pipo):** the bolted armor plates beside the cockpit of the Afghan aircraft as real 3D parts, shown only with the Afghan liveries; and the fuel capacity in the name of the external tank.
+- **Model (`Shapes/a-29b.EDM`):** two plates per side (front and rear cockpit), one mesh of 8,404 triangles. The outline follows the one already painted in the liveries, the plates stand 10 mm off the skin with a rounded edge, and each painted screw has a 3D head. New material `a29b_armor`, without a normal map, so that the panel relief of the fuselage is not stamped on the plate. All existing objects are byte-identical.
+- **Only in two liveries:** the mesh hangs under a new visibility node on argument **1470** (visible from 0.5 to 1.1, hidden at 0). `AAF YA-1408` and `AAF 13-2006` set it with `custom_args = { [1470] = 1.0 }`, the method used by official DCS liveries. Any livery that uses the plates must also map `a29b_armor` (diffuse and `ROUGHNESS_METALLIC`), because DCS replaces textures by material name.
+- **Paint (both Afghan `a29b_01.dds`):** the painted outline of the rear plates crossed the canopy sill, so the plates end just below the sill, the painted top line was removed and the top aft screw moved 16 px down on each side. Only the touched DXT blocks were rewritten.
+- **Visual only:** no change to weight, drag or damage.
+- **Tank (`loadout.lua`):** `A-29B TANK` is now `A-29B Fuel Tank 230 kg / 508 lb (~287 L)`. Kilograms come first because the cockpit fuel pages use them. 230.3 kg is `Weight - Weight_Empty`; the litres assume 0.803 kg/L. The CLSID is unchanged, so saved missions and loadouts keep working.
+- **Checks:** the opening canopy never comes closer than 14 mm to the plates; model opens in ModelViewer2 with no model error; livery and loadout files run in DCS's own `lua.dll`. **Not checked in DCS:** plates shown and hidden when changing livery, tone of the plates against the fuselage, tank name in the loadout menu.
+- **Status:** **Released in `v1.3.5`** on December 24, 2026, after Pipo approved the release. Source `Dev/armor_v1/`, installer `Dev/instalar_blindagem.ps1`, backup `Dev/backup_antes_blindagem/` (all local).
+
+## Exterior openings, nose lamp, rear grille and pylons in 3D (December 24, 2026)
+- **Goal (Pipo, from DCS screenshots):** pylon details were only painted, dark lines crossed the Afghan armor plates, the nose lamp was a picture, and the hatches, latches and vents looked poor as paint only.
+- **Cause of the lines on the armor:** not the paint. The plates used the fuselage `a29b_01_RoughMet`, whose occlusion channel draws the panel lines. They now use their own flat `a29b_armor_RoughMet.png`. This corrects the previous section, which said that leaving out the normal map was enough.
+- **Model (`Shapes/a-29b.EDM`):** the skin is cut where each part goes and new parts follow its curve (new meshes with the same `a29b_01` material, so every livery keeps its paint):
+  - Nose: 6 cowling latches, 2 slatted cooling slots, filler door with two levers, control door, round and oval covers, round louvers on the left, twin louvers on the right.
+  - Fuselage and tail: service doors with a real gap, handle, lock and screws; static ports; 7 tail panels.
+  - Rear air outlet: old 6 flat fins and box replaced by a framed opening with 11 slats and a dark duct.
+  - Nose lamp: reflector, bulb and glass, reusing the `a29b_nose_lamp` and `glass` materials of the landing light. It therefore glows with argument 208, like the lamps on the nose gear. The old picture disc was removed.
+  - Four wing pylons, both sides: access panel with screws, two locks, connector, 3 screws. The centerline pylon is unchanged.
+- **Paint:** leftovers of the 2008 drawing removed from the fuselage sides and pylons of `AAF YA-1408` and `AAF 13-2006`. Numbers, arrows, triangles and badges kept. Wings and gear doors not cleaned.
+- **Size:** 269,899 triangles in the whole model, about 60,000 more than before.
+- **Checks:** node tree identical, only the intended meshes changed, no reversed faces in the new parts, model opens in ModelViewer2 with no model error, both livery files run in DCS's `lua.dll`. **Not checked in DCS:** look, frame rate, lamp glow, damage.
+- **Status:** **Released in `v1.3.5`** on December 24, 2026, after Pipo approved the release. Source `Dev/ext_v4/`, installer `Dev/instalar_ext_v4.ps1`, backup `Dev/backup_antes_ext_v4/` (all local).
+
+## Afghan armor rebuilt from a photo, fin and wing openings, bulkhead behind the front seat (December 24, 2026)
+- **Goal (Pipo):** the armor plates should stand out more, with 45-degree edges, a continuous arc along the bottom and real screws; the fin and wing openings were still paint only; looking back from the front seat, parts of the rear cockpit seemed to float.
+- **Armor (`Shapes/a-29b.EDM`, node `AAF_ARMOR`, argument 1470):** outline, screws and warning triangles traced on Pipo's reference photo, aligned to the model with 12 common points (typical error 1 to 13 px at 340 px/m, one point 23 px). The gap between the plates was then widened by hand to clear the emergency handle. Plates stand 28 mm off the skin with bevelled edges; 14 large slotted screws per side. The thickness is estimated from the bevel width in the photo. The right side mirrors the left, because the photo shows only the left.
+- **Armor texture:** new `Textures/a29b_armor_AAF.dds` (2048 px), mapped to `a29b_armor` in both Afghan liveries.
+- **Emergency handle:** 3D on the left side, over the painted one, in every livery.
+- **Fin:** 5 access panels, a static port and two small covers. **Wings:** gun bay doors with keyhole latches, fuel caps, access and tank panels with screws, link and case ejection louvers and slots, pylon attachment plugs. Positions come from the texture and agree with the scale plan. Parts are attached to the damage node of the skin below them.
+- **Afghan paint:** old drawing leftovers also removed from the wings and belly, roundels and walkway stripes kept. **Known leftovers:** white light patches beside the 3D fin lights, and the jagged edge of the black leading-edge strip.
+- **Bulkhead (`Cockpit/Shape/Cockpit_A-29B.EDM`, `COCKPIT_BULKHEAD`):** plate from the deck to the rear glareshield, with edge trim, access panel, stiffeners and screws. Uses the existing `a29b_02` material. No reference photo was used for its details.
+- **Size:** 343,644 triangles in the exterior model (269,899 before); 4,582 added to the cockpit.
+- **Checks:** node trees unchanged; existing cockpit meshes byte-identical; both models open in ModelViewer2; canopy clears the armor by at least 18 mm through its travel; no cockpit part crosses the bulkhead; the rear pilot's forward view renders the same. **Not checked in DCS:** look, frame rate, wing damage.
+- **Status:** **Released in `v1.3.5`** on December 24, 2026, after Pipo approved the release. Sources `Dev/armor_v2/`, `Dev/bulkhead_v1/`; installer `Dev/instalar_armor_v2.ps1`; backup `Dev/backup_antes_armor_v2/` (all local).
+
+## Crooked wing-root line, straight wing boots and engine cowling seams in 3D (December 24, 2026)
+- **Reported by Pipo in DCS:** a crooked line below the armor (seen in several liveries), a pixelated edge on the black leading-edge strip, and nose covers that were still only drawn.
+- **Crooked line:** it was drawn above the wing-root fairing in `Textures/a29b_01_nrm.dds` and `a29b_01_RoughMet.dds`, shared by every livery, and also in the paint of FAB 5910, FAC 3106, FAE 1017, PP-ZTF and PT-ZZM. Removed from all of them. The smooth riveted arc below it is kept.
+- **Leading-edge strip:** repainted with a straight edge in the two Afghan liveries and in those same five, where it was ragged near the wing root. Position fitted to the strip of the default livery. EDA keeps its original, slightly wavy edge.
+- **Nose (`Shapes/a-29b.EDM`, node 11):** the engine cowling panel seams are now real gaps with a thin rim, about 3 mm wide, on both sides. Two oval covers added below the right side. The rim samples the paint beside the old drawn line, so no livery needs changes for it. The seam across the very top of the hood is still texture, as are the outlines around the windshield base and the air intake.
+- **FAE 1017:** removed a painted emergency handle that sat beside the 3D one.
+- **Size:** 354,727 triangles (343,644 before).
+- **Checks:** node tree and tail unchanged, only the fuselage mesh changed plus one new mesh; model opens in ModelViewer2; in the textures only the 4x4 blocks touched by the fixes were rewritten (0.1 to 1.5 percent). **Not checked in DCS.**
+- **Status:** **Released in `v1.3.5`** on December 24, 2026, after Pipo approved the release. Sources `Dev/fix_v1/`; installer `Dev/instalar_fix_v1.ps1`; backup `Dev/backup_antes_fix_v1/` (all local).

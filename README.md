@@ -10,6 +10,24 @@
 
 ## Screenshots
 
+### Liveries
+
+*Taken in DCS World while `v1.3.5` was being made. The Afghan pictures are from before the 3D armor.*
+
+![The 10 liveries of the A-29B Super Tucano by Pipo, each with its name](docs/screenshots/liveries-all.jpg)
+
+### New in `v1.3.5`
+
+*Blender renders of the released models, not in-game screenshots.*
+
+![Three-quarter view of the Afghan YA-1408 livery with side armor](docs/screenshots/v1.3.5-exterior.jpg)
+
+| | |
+| :---: | :---: |
+| ![Two armor plates beside the cockpit with bevelled edges, slotted screws and danger triangles](docs/screenshots/v1.3.5-armor.jpg)<br>**Side armor** (Afghan liveries) | ![Engine cowling with panel gaps, latches, doors and grille](docs/screenshots/v1.3.5-nose.jpg)<br>**Nose:** cowling gaps, latches and doors |
+| ![Top of the left wing with gun bay doors, fuel cap and access panels](docs/screenshots/v1.3.5-wing-top.jpg)<br>**Wing top** | ![Underside of the left wing with access panels, louvers and pylons](docs/screenshots/v1.3.5-wing-bottom.jpg)<br>**Wing underside and pylons** |
+| ![Rear cockpit with panel, displays, stick, throttle and side consoles](docs/screenshots/v1.3.5-rear-cockpit.jpg)<br>**Rear cockpit** | ![Red beacon dome with the rotating lamp inside](docs/screenshots/v1.3.5-beacon.jpg)<br>**Rotating beacon** |
+
 ### New in `v1.3.2`
 
 *Blender renders of the released cockpit and missile models, not in-game screenshots.*
@@ -40,7 +58,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.3.2`](https://github.com/peniku/a-29b-BR/releases/tag/v1.3.2) — Download `A-29B-v1.3.2.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.3.5`](https://github.com/peniku/a-29b-BR/releases/tag/v1.3.5) — Download `A-29B-v1.3.5.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -119,12 +137,27 @@
 | **Left canopy rail and handle rebuilt from Brazilian Air Force photos ([#28](https://github.com/peniku/a-29b-BR/issues/28)):** bolted strip, latch bar with hooks, wiring, pull loop, safety pin, and a ribbed handle with an OPEN/LOCK placard | `v1.3.2` |
 | **Matte interior paint** without clouds or streaks, with small chips and scratches, and cream knobs that no longer turn white in sunlight | `v1.3.2` |
 | **Colombian Aerospace Force livery** (`FAC 3106`, [#32](https://github.com/peniku/a-29b-BR/issues/32)) | `v1.3.2` |
+| **Rear cockpit in 3D:** panel, consoles, stick, throttle, pedals, switches and needles that move with the front ones; displays stay dark | `v1.3.5` |
+| **Bulkhead behind the front seat, and a throttle that clears the `ENG` switches at `MAX`** | `v1.3.5` |
+
+### Exterior 3D & Liveries
+| Improvement | Version |
+| :--- | :---: |
+| **Nose in 3D:** cowling panel gaps, latches, service doors, grilles, louvers, nose lamp, longer spinner and thicker exhaust lips with flanges | `v1.3.5` |
+| **Fuselage and tail in 3D:** service doors, emergency handle, rear air outlet, antennas, air scoop, small fins, and panels on the vertical stabilizer | `v1.3.5` |
+| **Wings and pylons in 3D:** gun bay doors, fuel caps, access panels, louvers, ejection slots, and details on the four wing pylons | `v1.3.5` |
+| **Panel lines and rivets with visible depth** in an `8192×8192` normal map, without the crooked line above the wing root | `v1.3.5` |
+| **Four new liveries ([#32](https://github.com/peniku/a-29b-BR/issues/32)):** FAB 5910 "Senta a Pua", Ecuadorian FAE 1017, Embraer PP-ZTF and Embraer PT-ZZM | `v1.3.5` |
+| **3D side armor on the two Afghan liveries**, traced from a photo, with bevelled edges and large screws; visual only | `v1.3.5` |
+| **Livery paint fixes:** straight black strip on the wing leading edge in seven liveries, cleaner Afghan paint, and no more white stick grip with USAF AFSOC | `v1.3.5` |
 
 ### External Lights & Weapons
 | Improvement | Version |
 | :--- | :---: |
 | Fixed **Pylon 3 vs. FLIR (Pylon 6) 3D clipping** via official DCS `forbidden` mutual-exclusion rules | `v0.8.4` |
 | Fixed external light draw args (Strobe, Formation, Taxi `AUTO` on WOW) + bypassed G-buffer emissive clamp for **daylight-visible Landing, Taxi, Nav, Strobe, and Search 3D bulbs** | `v0.8.4` – `v0.8.6` |
+| **Rotating beacon:** red dome and a lamp that turns and sweeps its light, 90 flashes per minute | `v1.3.5` |
+| **External tank name shows its capacity:** 230 kg / 508 lb / ~287 L | `v1.3.5` |
 | **MAA-1B Piranha**, the Brazilian infrared air-to-air missile, on pylons 1 and 5 | `v1.3.2` |
 | **APKWS laser-guided rockets** (M151 and M282) on pylons 1, 2, 4 and 5, guided by the FLIR turret's laser; guidance not yet confirmed in the game | `v1.3.2` |
 
@@ -186,6 +219,28 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.3.5 (by Pipo) - 24 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.3.5.md`](./RELEASE_NOTES_v1.3.5.md).
+
+### Added
+- **Exterior parts (`Shapes/a-29b.EDM`):** cowling gaps, latches, doors, grilles, louvers, nose lamp, antennas, air scoop, emergency handle, fin and wing panels, and pylon details.
+- **Rear cockpit and bulkhead (`Cockpit/Shape/Cockpit_A-29B.EDM`):** 3D panel, consoles and moving controls, copied from the front cockpit.
+- **Rotating beacon (`Shapes/a-29b.EDM`, `Cockpit/Scripts/Systems/extlights.lua`, `Textures/a29b_beacon_*.png`).**
+- **Side armor (`Shapes/a-29b.EDM`, `Textures/a29b_armor_*`):** shown only by the liveries `AAF YA-1408` and `AAF 13-2006`, through argument 1470.
+- **Liveries `FAB 5910`, `FAE 1017`, `PP-ZTF` and `PT-ZZM`.**
+
+### Changed
+- **Panel relief (`Textures/a29b_01_nrm.dds`, `a29b_01_RoughMet.dds`):** visible depth, `8192×8192` normal map.
+- **Spinner and exhausts:** smoother, with a longer spinner tip and thicker exhaust lips.
+- **External tank name (`loadout.lua`):** shows kilograms, pounds and litres.
+
+### Fixed
+- Crooked line above the wing root, and the ragged black strip on the wing leading edge.
+- White stick grip with chrome trim switch in the `USAFAFSOC` livery.
+- Throttle grip touching the `ENG` panel switches at `MAX`.
+- Rear cockpit parts that seemed to float when looking back from the front seat.
 
 ## Version 1.3.2 (by Pipo) - 23 Dec 2026
 
