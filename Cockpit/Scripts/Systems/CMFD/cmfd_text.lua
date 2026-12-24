@@ -17,4 +17,6 @@ CMFD_TEXT = {
     FLIR_STATUS = counter(),
     FLIR_COORDS = counter(),
     FLIR_TARGET = counter(),
+    FLIR_LASER = counter(),
+    FLIR_WPN_CODE = counter(),
 }

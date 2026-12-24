@@ -1116,3 +1116,49 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Size:** 354,727 triangles (343,644 before).
 - **Checks:** node tree and tail unchanged, only the fuselage mesh changed plus one new mesh; model opens in ModelViewer2; in the textures only the 4x4 blocks touched by the fixes were rewritten (0.1 to 1.5 percent). **Not checked in DCS.**
 - **Status:** **Released in `v1.3.5`** on December 24, 2026, after Pipo approved the release. Sources `Dev/fix_v1/`; installer `Dev/instalar_fix_v1.ps1`; backup `Dev/backup_antes_fix_v1/` (all local).
+
+## Straight panel gaps, pylon fit, wing guns, tail lines and rounder cockpit (December 24, 2026)
+- **Reported by Pipo in DCS (`v1.3.5`):** a hole in the right cowling seam, crooked cowling lines that missed the windshield line, blurred text on the main gear doors, pylons that looked stuck into the wing, guns with painted holes, tail lines that were only paint, and a polygonal cockpit from outside.
+- **Cause of the hole and the crooked lines:** the `v1.3.5` seams were separate parts traced over the wavy drawn lines, and the skin was cut wider than those parts. They are gone. Gaps are now cut into the skin mesh itself along straight lines, so skin and gap are one surface.
+- **Model (`Shapes/a-29b.EDM`):**
+  - Panel gaps, about 4 mm wide and 4.5 mm deep: cowling, windshield line, fuselage, tail, fin, rudder, stabilizers and wings. Shapes follow the scale plan; positions stay where the texture draws them, because latches, doors and all liveries follow the texture.
+  - Air intake on top of the cowling rebuilt with a curved outline.
+  - Four wing pylons rebuilt: rounded nose, top edge following the wing, small fillet at the joint. They no longer rise in front of the leading edge.
+  - Two wing guns rebuilt: perforated jacket with 102 real holes each, inner barrel and open muzzle.
+  - Glareshields, windshield and canopy arches and front seat rounded. The base of the windshield keeps its old outline.
+  - Main gear doors: sharp warning text, reusing `a29b_nose_text`. The old text is hidden by sampling the clean paint beside it. The tire pressure line could not be read in the old paint of most liveries; `121 +/- 3 PSI` follows the nose door and a faint older text in `FAB 90MIL`.
+  - One missing skin triangle at each wing root closed (it showed as a small white triangle).
+- **Textures:** old drawn lines erased from `a29b_01_nrm.dds` and `a29b_01_RoughMet.dds` only where a real gap replaces them. No livery file changed.
+- **Size:** 437,423 triangles (343,644 in the source of this build, 354,727 in `v1.3.5`).
+- **Checks:** node tree and tail unchanged; existing normal map and RoughMet headers and sizes unchanged; no cracks seen in the renders; model opens in ModelViewer2 with no model error. A few narrow gap walls lean slightly inward. **Not checked in DCS:** look, frame rate, wing damage, gear and canopy movement.
+- **Status:** installed locally on branch `pipo/exterior-v2`, prepared for `v1.4.0`. Source `Dev/ext_v5/`, installer `Dev/instalar_ext_v5.ps1`, backup `Dev/backup_antes_ext_v5/` (all local).
+
+## Performance pass without quality loss: BC7 textures, lighter meshes and exterior LODs (December 24, 2026)
+
+**Goal:** VR users reported poor performance. Reduce video memory and triangle count without visible loss.
+
+**Textures**
+- Measured in ModelViewer2: PNG textures are loaded uncompressed. All PNGs in `Cockpit/Textures` and `Textures` were converted to BC7 DDS with full mip chains, except `Textures/starsafire.png` (its size is not a multiple of 4). Materials name textures without extension, so no EDM change was needed for this.
+- Eight uncompressed DDS files (five in `Textures`, three in liveries) were also converted to BC7. `a29b_gear_bay_nrm.dds` was left uncompressed because its BC7 error was the highest of the group (48 dB).
+- Four one-colour light maps (`A29_frontal_panel_lm`, `A29_alarms_lm`, `a29b_seat_v1_lm`, `A29_safire_ii_lm`) are now 64 x 64, with identical content.
+- Resolution of every other texture is unchanged. Measured error: about 50 to 75 dB PSNR.
+
+**Geometry** (vertices are never moved; redundant ones are dropped within a tolerance)
+
+| Model | Used | Triangles before | Triangles now | Largest deviation measured |
+|---|---|---|---|---|
+| `Cockpit_A-29B.EDM` | always | 1,376,499 | 1,132,551 | 0.05 mm |
+| `a-29b.EDM` | 0 to 60 m | 437,423 | 356,492 | 0.2 mm |
+| `a-29b_lod1.EDM` | 60 to 250 m | 437,423 | 187,456 | 18 mm on a few points of one mesh, 99% under 5 mm |
+| `a-29b_lod2.EDM` | 250 to 1,000 m | 437,423 | 75,906 | not measured (target 20 mm) |
+| `a-29b_lod3.EDM` | 1,000 to 3,000 m | 437,423 | 45,220 | not measured (target 80 mm) |
+| `a-29b_lod4.EDM` | beyond 3,000 m | 437,423 | 35,719 | not measured (target about 280 mm) |
+
+- Nodes, animation arguments, connectors, lights, materials and `itype` are identical in all files.
+- A first version of the reduction covered the side consoles with a wrong triangle. The deviation check only compared old to new, so it missed this; the before/after render showed it. The tool and the check now test both directions.
+
+**Result**
+- ModelViewer2 with the cockpit: 5,009 MB of video memory before, 1,959 MB after, with the same picture. All six models load without errors.
+- Not measured: FPS and frame time in DCS, on screen or in VR.
+- Cost: DDS files are larger on disk than PNG, so the replaced files grew from about 710 MB to 1.2 GB.
+- Status: prepared for `v1.4.0`; frame rate not measured. Undo: `Dev/otim_v1/instalar_otim_v1.ps1 -Desfazer`.
