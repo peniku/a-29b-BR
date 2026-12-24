@@ -93,7 +93,7 @@ The bomb misses in low passes because the laser stops and the track drops. Two c
 
 The pod sits under the nose of the A-29, so the Litening mask does not match this aircraft. Tool: `Dev/flir_mask/m.cpp`.
 
-### Fix (`bin/avSimplest.dll`, SHA-256 `6429a00d...`, installed, waiting for the DCS test)
+### Fix (`bin/avSimplest.dll`, SHA-256 `6429a00d...`, first half of the fix, `v1.4.1`)
 | Change | Where | How |
 |---|---|---|
 | No Litening mask | `avSimplestFLIR` update, rva 0x45F6 and 0x460A, new code at 0x2CB80 and 0x2CBE0 | the master mode is 4 instead of 2 only during the base `update`. In the current `CockpitBase.dll`, only `update_mask` tells 2 from 4: with 4 it applies no mask and never pauses the laser |
@@ -114,7 +114,7 @@ Straight over the target the turret must turn 180 degrees, and it is off target 
 - **Side effect:** the airframe no longer blocks the view or the laser, so `LASER MASKED` should only appear without power.
 - **If a DCS update changes `CockpitBase.dll`**, check `update_mask` again.
 
-## Zoom steps were inverted (2026-12-24, waiting for the DCS test)
+## Zoom steps were inverted (2026-12-24, `v1.4.1`)
 `avSimplest.dll` builds the zoom list by multiplying each `fov` by each `digital_zoom` value (rva 0x7A90). With `digital_zoom = {1, 2}` in `FLIR/device.lua`, every 2X step doubled the field of view instead of halving it. Now it is `{1, 0.5}`. Values read from the code and the config, not measured in the game.
 
 | Step | Before | Now |
@@ -126,7 +126,7 @@ Straight over the target the turret must turn 180 degrees, and it is off target 
 | NRW | 1.4 deg | 1.4 deg |
 | 2XNRW (last) | 2.8 deg | 0.7 deg |
 
-## The picture still went blank over the target: second mask (2026-12-24, waiting for the DCS test)
+## The picture still went blank over the target: second mask (2026-12-24, confirmed in DCS, `v1.4.1`)
 DCS test of the fix above (DLL `6429a00d...`): the picture was still lost right over the target. The new DLL was loaded in the game, and the live object had the right travel limits (az +/-180, el -120 to +30 deg) and the 360 deg/s speed.
 
 - **Cause:** `eqLitening_TGP::get_screen` calls `masked_by_self`, a check separate from `update_mask`. It returns screen condition 6 (blank) when the turret looks past 90 deg down, or behind about 112 deg of azimuth. Measured with the real `CockpitBase.dll`: `Dev/flir_mask/tela.cpp`.

@@ -58,7 +58,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.4.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.4.0) — Download `A-29B-v1.4.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.4.1`](https://github.com/peniku/a-29b-BR/releases/tag/v1.4.1) — Download `A-29B-v1.4.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
 > **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
 
@@ -165,6 +165,8 @@
 | **External tank name shows its capacity:** 230 kg / 508 lb / ~287 L | `v1.3.5` |
 | **GBU-12 in CCRP on the point tracked by the FLIR**, with no waypoint ([guide](docs/GBU-12_FLIR_CCRP_GUIDE.md)) | `v1.4.0` |
 | **Weapons use the laser code typed by the pilot** (`1111` to `1788`), instead of always `1688` | `v1.4.0` |
+| **FLIR keeps the picture and the laser over and behind the aircraft**, with a faster turret and working `2X` zoom steps | `v1.4.1` |
+| **Autopilot `ALT` holds only the altitude** and leaves the heading free | `v1.4.1` |
 | **MAA-1B Piranha**, the Brazilian infrared air-to-air missile, on pylons 1 and 5 | `v1.3.2` |
 | **APKWS laser-guided rockets** (M151 and M282) on pylons 1, 2, 4 and 5, guided by the FLIR turret's laser; guidance not yet confirmed in the game | `v1.3.2` |
 
@@ -226,6 +228,15 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.4.1 (by Pipo) - 24 Dec 2026 (hotfix)
+
+Full notes in [`RELEASE_NOTES_v1.4.1.md`](./release_notes/RELEASE_NOTES_v1.4.1.md).
+
+### Fixed
+- **FLIR lost the target when flying over it (`bin/avSimplest.dll`):** the A-10C Litening rules that stopped the laser and blanked the picture no longer apply, and the turret tracks at up to 360 degrees per second.
+- **FLIR `2X` zoom steps (`Cockpit/Scripts/FLIR/device.lua`)** zoomed out instead of in.
+- **Autopilot `ALT` (`FM/src/A29B_EFM.cpp`, `bin/A29B_EFM.dll`)** also held the heading. It now holds only the altitude.
 
 ## Version 1.4.0 (by Pipo) - 24 Dec 2026
 

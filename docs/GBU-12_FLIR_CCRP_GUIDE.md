@@ -1,4 +1,4 @@
-# Quick guide: FLIR, active display and GBU-12 in CCRP (`v1.4.0`)
+# Quick guide: FLIR, active display and GBU-12 in CCRP (`v1.4.1`)
 
 *A-29B Super Tucano by Pipo. Simulation use only.*
 
@@ -36,7 +36,7 @@ To open it, press the bottom button of the page already shown, then pick `FLIR` 
 | `CODE` | type the laser code |
 | `SLEW` | TDC speed: `LOW`, `MED`, `HGH` |
 
-`LASER FIRING` means that the laser is on. `LASER MASKED` means that the turret refused it: the airframe is in the way, or it has no power.
+`LASER FIRING` means that the laser is on. `LASER MASKED` means that the turret refused it, usually because it has no power. Since `v1.4.1` the airframe no longer blocks the FLIR.
 
 ## 4. Laser code
 1. Press `CODE`. The side buttons become digits.
@@ -60,7 +60,7 @@ No waypoint is needed.
 5. Turn the **laser on**.
 6. Follow the **steering line** on the HUD to the target.
 7. **Press and hold Weapon Release** until the bomb leaves by itself. Letting go early cancels the drop.
-8. Keep the laser on and the target tracked **until impact**. After release turn gently, so the airframe does not cover the FLIR.
+8. Keep the laser on and the target tracked **until impact**. You can fly over the target: the FLIR keeps looking at it behind you.
 
 Without a FLIR track, CCRP aims at the selected waypoint or OAP, as before.
 

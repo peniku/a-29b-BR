@@ -560,4 +560,4 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 
 - **Side effect:** hands off, propeller torque slowly banks the aircraft to the left (about 7 deg after 10 s, 43 deg of heading in 60 s). Use roll trim, or add `HDG`.
 - **Test:** 1 new check in `test_physics.cpp`.
-- **Status:** waiting for the DCS test.
+- **Status:** shipped in `v1.4.1`.
