@@ -819,8 +819,12 @@ void update_controls(double dt) {
         } else if (S.ap_hdg_hold) {
             desired_roll = clamp(S.ap_hdg_err_deg * 1.2, -25.0, 25.0) * DEG2RAD;
         }
-        double roll_err = desired_roll - S.roll_rad;
-        ap_roll_target_cmd = clamp(roll_err * 1.05 - S.omega_body.x * 0.55, -0.28, 0.28);
+        // ALT alone holds only the altitude: the pilot keeps the roll axis, so heading is free.
+        const bool roll_free = S.ap_alt_hold && !S.ap_lat_active && !S.ap_hdg_hold && !S.ap_gs_active;
+        if (!roll_free) {
+            double roll_err = desired_roll - S.roll_rad;
+            ap_roll_target_cmd = clamp(roll_err * 1.05 - S.omega_body.x * 0.55, -0.28, 0.28);
+        }
     }
     // Rate-limit AP servo authority so engaging ALT / HDG / RP is always silky-smooth (no abrupt pitch jerk)
     S.ap_pitch_cmd_filt = move_toward(S.ap_pitch_cmd_filt, ap_pitch_target_cmd, 0.45 * dt);

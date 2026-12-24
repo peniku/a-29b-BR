@@ -84,3 +84,11 @@ All CMFD pages load; button, slew, code entry, validation (0000-9999) and UFCP l
 **Empty or partly done CMFD pages:** EW, HUD, PFL and BIT have no logic; most DVR sources are not connected; MENU OSS 2 and 4 (resets) do nothing; FLIR `COMP`, `BRT/C`, and the fixed `HI/HI/EN`, `DAY`, `AGN`, `MOD` texts.
 **UFCP:** ACAL, C/F, CRUS, PARA, FTI, TK/L, TAC CTLN and TAC AVOID are empty; FIX does not update the navigation; MARK ignores the designate button; LMT and minimum altitude alarms do not sound; TIP is not drawn on the HUD; wind does not move the piper; FLIR SCR/SCW values are not used by the DLL.
 **Suggested order:** (1) weapon follows the laser code (DLL); (2) FLIR point as waypoint or mark; (3) LMT and minimum altitude alarms; (4) PFL and BIT with real failures; (5) TK/L and CRUS calculations; (6) EW page.
+
+## FLIR loses the target when passing over it (2026-12-24, diagnosis only)
+The bomb misses in low passes because the laser stops and the track drops. Two causes, both measured by running the functions of the installed `CockpitBase.dll`:
+
+1. **Mask of the A-10C Litening pod.** `avSimplestFLIR` inherits `eqLitening_TGP`, and its `update_mask` treats the view as blocked below 65 degrees of depression, and beyond about 112 degrees of azimuth at the horizon (value read from the code; the map, in 30 degree steps, shows it blocked from 120). When masked, it pauses the laser and ends the track. In level flight the mask starts before the target: 137 m before it at 300 m of height, and 694 m before it at 1,500 m. The `az` and `el` limits in `FLIR/device.lua` (180 and -120 degrees) do not change this.
+2. **Turret speed of 20 deg/s, also while tracking.** At 110 m/s the turret lags by up to 65 degrees at 300 m of height, 37 at 600 m and 11 at 1,500 m. At 120 deg/s the lag is 8.5, 1.8 and 0 degrees.
+
+The pod sits under the nose of the A-29, so the Litening mask does not match this aircraft. A fix needs another patch of `bin/avSimplest.dll`; it has not been written. Tool: `Dev/flir_mask/m.cpp`.
