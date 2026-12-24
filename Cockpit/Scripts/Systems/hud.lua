@@ -376,6 +376,34 @@ local function update_ag()
     
 end
 
+dofile(LockOn_Options.script_path.."FLIR/flir_config.lua")
+local FLIR = {
+    STATUS = get_param_handle("FLIR_STATUS"),
+    CAGED = get_param_handle("FLIR_CAGED"),
+    AZ = get_param_handle("FLIR_AZ"),
+    EL = get_param_handle("FLIR_EL"),
+    LASER_ON = get_param_handle("FLIR_LASER_ON"),
+}
+local HUD_FLIR = {
+    MARK = get_param_handle("HUD_FLIR_MARK"),       -- 0 hidden, 1 "F" FLIR, 2 "L" laser firing
+    AZIMUTH = get_param_handle("HUD_FLIR_AZIMUTH"),
+    ELEVATION = get_param_handle("HUD_FLIR_ELEVATION"),
+    OS = get_param_handle("HUD_FLIR_OS"),
+}
+
+-- Where the FLIR looks. The turret angles are already relative to the aircraft, like the HUD.
+local function update_flir_mark()
+    if FLIR.STATUS:get() < 2 or FLIR.CAGED:get() == 1 then
+        HUD_FLIR.MARK:set(0)
+        return
+    end
+    local x, y, os = limit_xy(FLIR.AZ:get() * FLIR_CONFIG.hud_az_sign, FLIR.EL:get(), hud_limit.x, hud_limit.y, -hud_limit.x, -hud_limit.y * 1.3)
+    HUD_FLIR.AZIMUTH:set(x)
+    HUD_FLIR.ELEVATION:set(y)
+    HUD_FLIR.OS:set(os)
+    HUD_FLIR.MARK:set(FLIR.LASER_ON:get() == 1 and 2 or 1)
+end
+
 local function update_oap()
     if (UFCP.OAP_ENABLED:get() == 1) and (HUD.FYT_HIDE:get() == 0 or HUD.TD_HIDE:get() == 0) then
         local oap_azimuth = CMFD.NAV_OAP_AZIMUTH:get()
@@ -392,6 +420,7 @@ local function update_oap()
     end
 end
 
+local WPN_CCRP_FLIR = get_param_handle("WPN_CCRP_FLIR")
 local function update_td()
     local master_mode = get_avionics_master_mode()
 
@@ -399,7 +428,12 @@ local function update_td()
     local td_elevation = WPN.TD_ELEVATION:get()
     local td_angle = math.atan2(td_elevation - math.rad(1.2), td_azimuth)
     
-    local hud_fyt_azimuth, hud_fyt_elevation, hud_fyt_os, hud_fyt_lim_x, hud_fyt_lim_y = limit_xy(CMFD_NAV_FYT_DTK_AZIMUTH:get(), CMFD_NAV_FYT_DTK_ELEVATION:get(), hud_limit.x, hud_limit.y, -hud_limit.x, -hud_limit.y * 1.3)
+    -- In CCRP the target box uses the FYT position: follow the FLIR point when CCRP aims at it
+    local fyt_azimuth, fyt_elevation = CMFD_NAV_FYT_DTK_AZIMUTH:get(), CMFD_NAV_FYT_DTK_ELEVATION:get()
+    if master_mode == AVIONICS_MASTER_MODE_ID.CCRP and WPN_CCRP_FLIR:get() == 1 then
+        fyt_azimuth, fyt_elevation = td_azimuth, td_elevation
+    end
+    local hud_fyt_azimuth, hud_fyt_elevation, hud_fyt_os, hud_fyt_lim_x, hud_fyt_lim_y = limit_xy(fyt_azimuth, fyt_elevation, hud_limit.x, hud_limit.y, -hud_limit.x, -hud_limit.y * 1.3)
     HUD.FYT_AZIMUTH:set(hud_fyt_azimuth)
     HUD.FYT_ELEVATION:set(hud_fyt_elevation)
     HUD.FYT_OS:set(hud_fyt_os)
@@ -486,6 +520,7 @@ function update()
     else HUD_RDY:set(0) end
 
     update_td()
+    update_flir_mark()
     update_oap()
 
     hud_warning:set((get_hud_warning() == 1 and blinking(0.2, 0.5)) and 1 or 0)
