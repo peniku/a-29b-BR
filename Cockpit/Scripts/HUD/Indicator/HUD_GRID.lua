@@ -153,6 +153,26 @@ object.element_params = {"HUD_BRIGHT", "HUD_OAP_OS"}
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number",1,1}}
 
 
+-- FLIR line of sight: diamond with "F", or "L" while the laser fires; crossed when outside the HUD
+do
+	local mark = addPlaceholder(nil, {0,0})
+	mark.element_params = {"HUD_FLIR_MARK", "HUD_FLIR_AZIMUTH", "HUD_FLIR_ELEVATION"}
+	mark.controllers = {
+		{"parameter_in_range", 0, 0.5, 2.5},
+		{"move_left_right_using_parameter", 1, xScale},
+		{"move_up_down_using_parameter", 2, yScale},
+	}
+	addStrokeBox(nil, 8, 8, "CenterCenter", {0, 0}, mark.name).init_rot = {45}
+	for i, letter in ipairs({"F", "L"}) do
+		local txt = addStrokeText(nil, letter, STROKE_FNT_DFLT_75, "LeftCenter", {8, 0}, mark.name)
+		txt.element_params = {"HUD_BRIGHT", "HUD_FLIR_MARK"}
+		txt.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, i}}
+	end
+	local cross = addStrokeSymbol(nil, {"a29b_stroke_symbols_HUD", "fpm-cross"}, "CenterCenter", {0, 0}, mark.name)
+	cross.element_params = {"HUD_BRIGHT", "HUD_FLIR_OS"}
+	cross.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1}}
+end
+
 -- CCRP
 local HUD_CCRP_origin = addPlaceholder(nil, {0,0})
 HUD_CCRP_origin.element_params = {"HUD_CCRP"}

@@ -86,10 +86,31 @@ local function flir_el_validate(text, save)
 end
 
 
+dofile(LockOn_Options.script_path.."FLIR/flir_config.lua")
+local FLIR_LASER_CODE = get_param_handle("FLIR_LASER_CODE")
+local FLIR_LASER_CODE_SET = get_param_handle("FLIR_LASER_CODE_SET")
+
+-- The CMFD device gives the new code to the turret
+local function flir_laser_validate(text, save)
+    if text == "" then
+        ufcp_edit_clear()
+    elseif text:len() >= ufcp_edit_lim or save then
+        if flir_laser_code_valid(text) then
+            FLIR_LASER_CODE_SET:set(tonumber(text))
+            ufcp_edit_clear()
+            text = ""
+        else
+            ufcp_edit_invalid = true
+        end
+    end
+    return text
+end
+
 local FLIR_FIELD_INFO = {
     [2] = {2, flir_wpt_num_validate, 21},
     [4] = {5, flir_az_validate, 31},
     [6] = {5, flir_el_validate, 56},
+    [10] = {4, flir_laser_validate, 81},
 }
 
 
@@ -99,12 +120,12 @@ function update_flir()
 -- FLIR   LOOK     WPT 00 ^
 --  AZ  -045`    MODE AAA  
 --  EL  -045`     SCR AAA  
---                SCW AAAA 
+-- LSR 1688       SCW AAAA 
     FLIR.look_wpt = FLIR.LOOK_WPT:get()
     text = text .. string.format("FLIR   LOOK     WPT %02d ^\n", FLIR.look_wpt )
     text = text .. string.format(" AZ  %+4d$    MODE %s  \n", FLIR.look_az, flir_mode_text[FLIR.search])
     text = text .. string.format(" EL  %+4d$     SCR %s  \n", FLIR.look_el, flir_scr_text[FLIR.look_scr])
-    text = text .. string.format("                SCW %s  \n", flir_scw_text[FLIR.look_scw])
+    text = text .. string.format(" LSR %04.0f       SCW %s  \n", FLIR_LASER_CODE:get(), flir_scw_text[FLIR.look_scw])
 
     if flir_sel == 0 then text = replace_select(text, 7, 4)     -- LOOK
     elseif flir_sel == 1 then text = replace_select(text, 16,3) -- WPT
@@ -116,6 +137,7 @@ function update_flir()
     elseif flir_sel == 7 then text = replace_select(text, 44,3) -- MODE
     elseif flir_sel == 8 then text = replace_select(text, 69,3) -- SCR
     elseif flir_sel == 9 then text = replace_select(text, 95,4) -- SCW
+    elseif flir_sel == 10 then text = replace_select(text, 80,4) -- LSR code
     end
 
     if FLIR.look_mode == 1 then text = replace_enable(text, 7, 4)
@@ -148,12 +170,12 @@ end
 function SetCommandFlir(command,value)
     if value ~= 1 then return end
     if command == device_commands.UFCP_JOY_DOWN then 
-        flir_sel = (flir_sel + 1) % 10
+        flir_sel = (flir_sel + 1) % 11
         if FLIR.look_mode == 2 and flir_sel == 3 then flir_sel = 4 end
         if FLIR.look_mode == 2 and flir_sel == 5 then flir_sel = 6 end
         if FLIR.look_mode == 3 and flir_sel == 1 then flir_sel = 2 end
     elseif command == device_commands.UFCP_JOY_UP then 
-        flir_sel = (flir_sel - 1) % 10
+        flir_sel = (flir_sel - 1) % 11
         if FLIR.look_mode == 2 and flir_sel == 5 then flir_sel = 4 end
         if FLIR.look_mode == 2 and flir_sel == 3 then flir_sel = 2 end
         if FLIR.look_mode == 3 and flir_sel == 1 then flir_sel = 0 end
@@ -176,7 +198,7 @@ function SetCommandFlir(command,value)
     end
 
 
-    if flir_sel == 2 or flir_sel == 4 or flir_sel == 6 then
+    if flir_sel == 2 or flir_sel == 4 or flir_sel == 6 or flir_sel == 10 then
         if command == device_commands.UFCP_1 then
             ufcp_continue_edit("1", FLIR_FIELD_INFO[flir_sel], false)
         elseif command == device_commands.UFCP_2 then

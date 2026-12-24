@@ -399,10 +399,48 @@ local function calculate_ccip_max_range(h0)
     return Sx, fly_time, h0
 end
 
+dofile(LockOn_Options.script_path.."FLIR/flir_config.lua")
+local FLIR = {
+    STATUS = get_param_handle("FLIR_STATUS"),
+    CAGED = get_param_handle("FLIR_CAGED"),
+    TGT_AVAILABLE = get_param_handle("FLIR_TGT_AVAILABLE"),
+    TGT_LAT = get_param_handle("FLIR_TGT_LAT"),
+    TGT_LON = get_param_handle("FLIR_TGT_LON"),
+    TGT_ALT = get_param_handle("FLIR_TGT_ALT"),
+}
+local WPN_CCRP_FLIR = get_param_handle("WPN_CCRP_FLIR")     -- 1: CCRP is aiming at the FLIR point
+local wpn_ccrp_flir_target
+
+-- Point locked by the FLIR, or nil. While the release button is held the last point is kept if the lock drops.
+local function get_ccrp_flir_target(releasing)
+    if FLIR_CONFIG.ccrp_flir and FLIR.STATUS:get() > 1 and FLIR.CAGED:get() ~= 1 and FLIR.TGT_AVAILABLE:get() == 1 then
+        wpn_ccrp_flir_target = {lat_m = FLIR.TGT_LAT:get(), lon_m = FLIR.TGT_LON:get(), alt_m = FLIR.TGT_ALT:get()}
+    elseif not releasing then
+        wpn_ccrp_flir_target = nil
+    end
+    return wpn_ccrp_flir_target
+end
+
+-- Direction of a point as seen on the HUD
+local function get_hud_angles(dx, dy, dz)
+    local p_hdg = 2*math.pi - sensor_data:getHeading()
+    local p_roll = sensor_data:getRoll()
+    local p_pitch = sensor_data:getPitch()
+    local dif_hdg = (math.atan2(dz, dx) - p_hdg) % (2*math.pi)
+    if dif_hdg > math.pi then dif_hdg = dif_hdg - 2 * math.pi end
+    local elev = math.atan2(dy, math.sqrt(dx * dx + dz * dz))
+    local s, c = math.sin(p_roll), math.cos(p_roll)
+    return dif_hdg * c - elev * s + p_pitch * s, elev * c + dif_hdg * s - p_pitch * c
+end
+
 local function  update_ccrp()
     if master_mode == AVIONICS_MASTER_MODE_ID.CCRP and wpn_ag_sel > 0 and wpn_sto_count[wpn_ag_sel]>0  then
         wpn_target = {}
-        if UFCP.OAP_ENABLED:get() == 1 then
+        local flir_target = get_ccrp_flir_target(WPN.WEAPON_RELEASE:get() == 1)
+        WPN_CCRP_FLIR:set(flir_target and 1 or 0)
+        if flir_target then
+            wpn_target = flir_target
+        elseif UFCP.OAP_ENABLED:get() == 1 then
             wpn_target.lat_m = CMFD.NAV_OAP_LAT_M:get()
             wpn_target.lon_m = CMFD.NAV_OAP_LON_M:get()
             wpn_target.alt_m = CMFD.NAV_OAP_ALT_M:get()
@@ -418,6 +456,7 @@ local function  update_ccrp()
 
         local max_range = calculate_ccip_max_range(dy)
 
+        set_target_level(wpn_target.alt_m)
         local valid, az, el, travel_dist = Calculate()
         local vx, vy, vz = sensor_data.getSelfVelocity()
         local gs = math.sqrt(vx*vx + vz*vz)
@@ -439,7 +478,11 @@ local function  update_ccrp()
         WPN.TIME_TO_IMPACT:set(fly_time)
 
         WPN.TD_AVAILABLE:set(1)
-        if UFCP.OAP_ENABLED:get() == 1 then
+        if flir_target then
+            local td_az, td_el = get_hud_angles(dx, dy, dz)
+            WPN.TD_AZIMUTH:set(td_az)
+            WPN.TD_ELEVATION:set(td_el)
+        elseif UFCP.OAP_ENABLED:get() == 1 then
             WPN.TD_AZIMUTH:set(CMFD.NAV_OAP_AZIMUTH:get())
             WPN.TD_ELEVATION:set(CMFD.NAV_OAP_ELEVATION:get())
         else
@@ -447,6 +490,7 @@ local function  update_ccrp()
             WPN.TD_ELEVATION:set(CMFD.NAV_FYT_DTK_ELEVATION:get())
         end
     else 
+        WPN_CCRP_FLIR:set(0)
         WPN.CCRP_TIME:set(-1)
     end
 end

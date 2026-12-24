@@ -190,3 +190,77 @@ object = addOSSText(22, "BRT/C", page_root.name)
 object.element_params = {CMFD_BRIGHT}
 object.controllers = {{"opacity_using_parameter", 0}}
 
+-- Controls (by Pipo). Hidden without the FLIR and during the laser code entry.
+local FLIR_controls = addPlaceholder(nil, {0,0}, page_root.name)
+FLIR_controls.element_params = {"FLIR_STATUS", "FLIR_LCODE_EDIT"}
+FLIR_controls.controllers = {{"parameter_compare_with_number", 0, 1, 1}, {"parameter_compare_with_number", 1, 0}}
+
+local function flir_oss(oss, value, param, format)
+    object = addOSSText(oss, value, FLIR_controls.name)
+    if param then
+        object.formats = {format}
+        object.element_params = {CMFD_BRIGHT, param}
+        object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}}
+    end
+end
+
+local function flir_oss_box(oss, length, param, number, sign)
+    object = addOSSStrokeBox(oss, 1, FLIR_controls.name, nil, nil, nil, length)
+    object.element_params = {CMFD_BRIGHT, param}
+    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, number, sign}}
+end
+
+flir_oss(1, "WIDE")
+flir_oss(2, "NRW")
+flir_oss(3, "POL")
+flir_oss(4, "TRK")
+flir_oss_box(4, 4, "FLIR_MODE")
+object.controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, 2.5, 5.5}}   -- 3, 4 and 5 are the track modes
+flir_oss(5, "CAGE")
+flir_oss_box(5, 5, "FLIR_CAGED", 1)
+flir_oss(6, "LASR")
+flir_oss_box(6, 5, "FLIR_LASER_ON", 1)
+flir_oss(13, "CODE\n1688", "FLIR_LASER_CODE", "CODE\n%04.0f")
+flir_oss(14, "SLEW\nMED", "FLIR_SLEW_NAME", "SLEW\n%s")
+
+object = addStrokeText(nil, "SR 10.0 NM", CMFD_STRINGDEFS_DEF_X08, "LeftTop", {0.1, 0.25}, FLIR_Info_On.name)
+object.element_params = {CMFD_BRIGHT, "FLIR_STATUS", "FLIR_LCODE_EDIT"}
+object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1, 1}, {"parameter_compare_with_number", 2, 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_LASER, 0.1}}
+
+object = addStrokeText(nil, "WPN 1688", CMFD_STRINGDEFS_DEF_X08, "LeftTop", {0.1, 0.05}, FLIR_Info_On.name, nil, nil, CMFD_FONT_Y)
+object.element_params = {CMFD_BRIGHT, "FLIR_STATUS", "FLIR_LCODE_EDIT"}
+object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1, 1}, {"parameter_compare_with_number", 2, 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_WPN_CODE, 0.2}}
+
+-- Laser message over the picture
+for number, msg in ipairs({{"LASER FIRING", CMFD_FONT_R}, {"LASER MASKED", CMFD_FONT_Y}}) do
+    object = addStrokeText(nil, msg[1], CMFD_STRINGDEFS_DEF_X15, "CenterCenter", {0, 0.6}, FLIR_Video.name, nil, nil, msg[2])
+    object.element_params = {CMFD_BRIGHT, "FLIR_LASER_MSG"}
+    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, number}}
+end
+
+-- Laser code entry: same buttons as the number entry of the SMS and HSD formats. The picture stays on.
+local FLIR_code = addPlaceholder(nil, {0,0}, page_root.name)
+FLIR_code.element_params = {"FLIR_LCODE_EDIT"}
+FLIR_code.controllers = {{"parameter_compare_with_number", 0, 1}}
+
+for oss, value in pairs({[1] = "FLIR", [2] = "CLR", [3] = "ENT"}) do
+    addOSSText(oss, value, FLIR_code.name)
+end
+
+for _, key in ipairs({{28, "1"}, {27, "2"}, {26, "3"}, {25, "4"}, {24, "5"}, {7, "6"}, {8, "7"}, {9, "8"}, {10, "9"}, {11, "0"}}) do
+    -- the box helps to read the digit over the picture
+    addOSSStrokeBox(key[1], 1.5, FLIR_code.name, nil, nil, nil, 1.4)
+    addOSSText(key[1], key[2], FLIR_code.name)
+end
+
+object = addStrokeText(nil, "LASER CODE", CMFD_STRINGDEFS_DEF_X1, "LeftTop", {0.08, 0.28}, FLIR_Info.name)
+object.element_params = {CMFD_BRIGHT, "FLIR_LCODE_EDIT"}
+object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1}}
+
+object = addStrokeText(nil, "[____]", CMFD_STRINGDEFS_DEF_X15, "LeftTop", {0.08, 0.18}, FLIR_Info.name, nil, {"%s"})
+object.element_params = {CMFD_BRIGHT, "FLIR_LCODE_EDIT", "FLIR_LCODE_TEXT", "FLIR_LCODE_BLINK"}
+object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1}, {"text_using_parameter", 2, 0}, {"parameter_compare_with_number", 3, 0}}
+
+object = addStrokeText(nil, "1111-1788", CMFD_STRINGDEFS_DEF_X08, "LeftTop", {0.08, 0.04}, FLIR_Info.name)
+object.element_params = {CMFD_BRIGHT, "FLIR_LCODE_EDIT"}
+object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1}}

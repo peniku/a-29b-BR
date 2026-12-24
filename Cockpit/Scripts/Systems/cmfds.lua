@@ -194,7 +194,7 @@ function update()
     update_menu2()
 
     update_dte()
-    update_flir()
+    update_flir_page()   -- not update_flir(): nav.lua defines a global with that name
     update_dvr()
     update_checklist()
     update_pfl()
@@ -345,6 +345,7 @@ function SetCommand(command,value)
     if cmfdnumber == 0 then
         cmfdnumber = CMFDDoi:get()
     end
+    if CMFD[cmfdnumber] == nil then return end   -- HUD is the DOI
     if CMFD[cmfdnumber]["On"]:get() == 0 then return end
 
     if CMFD[cmfdnumber]["Format"]:get() == SUB_PAGE_ID.MENU1 then SetCommandMenu1(command,value, CMFD[cmfdnumber]) 
