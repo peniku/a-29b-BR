@@ -125,3 +125,12 @@ Straight over the target the turret must turn 180 degrees, and it is off target 
 | 2XMED | 11.4 deg | 2.85 deg |
 | NRW | 1.4 deg | 1.4 deg |
 | 2XNRW (last) | 2.8 deg | 0.7 deg |
+
+## The picture still went blank over the target: second mask (2026-12-24, waiting for the DCS test)
+DCS test of the fix above (DLL `6429a00d...`): the picture was still lost right over the target. The new DLL was loaded in the game, and the live object had the right travel limits (az +/-180, el -120 to +30 deg) and the 360 deg/s speed.
+
+- **Cause:** `eqLitening_TGP::get_screen` calls `masked_by_self`, a check separate from `update_mask`. It returns screen condition 6 (blank) when the turret looks past 90 deg down, or behind about 112 deg of azimuth. Measured with the real `CockpitBase.dll`: `Dev/flir_mask/tela.cpp`.
+- **Fix:** both calls to `get_screen` in `bin/avSimplest.dll` (rva 0x17898 and 0x1A169) go through new code at 0x2CB50. Condition 6 is kept while the camera starts (status 2 or 3); otherwise it becomes the normal picture, 1 for TV and 7 for infrared (the initial value of `preffered_IR_effect`).
+- **Also changed:** the uncage patch at 0x7807 is back to the original code, because the update patch at 0x2CB80 already restores the turret speed.
+- **Checked:** 297,600 combinations of power, status, spot tracker, master mode, video type and angles against the original function: only the masked cases change. Overflight, laser code and `CAGE` tests pass again.
+- **SHA-256:** `67f7c9d9...`. Build and tests: `Dev/dll_v4`.
