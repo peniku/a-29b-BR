@@ -75,7 +75,7 @@ Flying and Lua-only changes need none of the last four.
 
 ### Release (owner only, or when the owner asks)
 
-1. Bump `version` in `entry.lua`, add `RELEASE_NOTES_vX.Y.Z.md`, update `README.md` (Latest Release, table, Changelog).
+1. Bump `version` in `entry.lua`, add `release_notes/RELEASE_NOTES_vX.Y.Z.md`, update `README.md` (Latest Release, table, Changelog).
 2. Commit, push, tag `vX.Y.Z`, push the tag.
 3. Build the zip:
 
