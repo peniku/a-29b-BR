@@ -62,6 +62,7 @@ Made after reports from VR users. Texture resolution is the same, except for fou
 ## Known issues
 - **Frame rate was not measured** in DCS or in VR. Please report your headset, graphics card and FPS compared with `v1.3.5`.
 - **CCIP** with bombs can need the button held for more than a minute in level flight. Use CCRP.
+- **The fast cage turn** was tested only outside the game. CCRP and the laser code on the bomb were confirmed in DCS. Please report anything odd when you press `CAGE`.
 - **APKWS** laser guidance has still not been confirmed in the game.
 - **Loss of energy in tight turns:** still under study; the flight model is unchanged.
 - **Rear cockpit:** the large displays stay dark and the controls cannot be clicked.

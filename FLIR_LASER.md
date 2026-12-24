@@ -1,6 +1,6 @@
 # FLIR and Laser (by Pipo)
 
-User guide: [`docs/GBU-12_FLIR_CCRP_GUIDE.md`](./docs/GBU-12_FLIR_CCRP_GUIDE.md). **Status: CCRP on the FLIR point confirmed in DCS by Pipo (2026-12-24). The patched `avSimplest.dll` (weapon code and cage) was tested in DCS by Pipo the same day; the cage was then changed from a jump to a fast turn.**
+User guide: [`docs/GBU-12_FLIR_CCRP_GUIDE.md`](./docs/GBU-12_FLIR_CCRP_GUIDE.md). **Status: CCRP on the FLIR point confirmed in DCS by Pipo (2026-12-24). The patched `avSimplest.dll` (weapon code and cage) was tested in DCS by Pipo the same day; the cage was then changed from a jump to a fast turn, which has not been tested in DCS yet.**
 
 ## Goal
 Make the FLIR page buttons work, speed up the slew, enable the track command and allow the laser code to be edited.
