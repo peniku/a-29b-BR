@@ -28,7 +28,7 @@ To open it, press the bottom button of the page already shown, then pick `FLIR` 
 
 | Button | Action |
 |---|---|
-| `WIDE` / `NRW` | zoom out / in |
+| `WIDE` / `NRW` | zoom out / in, one step per press. Six steps: `WIDE`, `2XWIDE`, `MED`, `2XMED`, `NRW`, `2XNRW` (closest) |
 | `POL` | white hot / black hot |
 | `TRK` | track / break track, same as TDC Depress |
 | `CAGE` | turns the turret straight ahead, in about a second; press again to uncage |

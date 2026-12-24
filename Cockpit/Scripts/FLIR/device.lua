@@ -9,7 +9,7 @@ export_prefix = "FLIR"
 
 thermal = {
     fov = {math.rad(30), math.rad(5.7), math.rad(1.4)},    -- list, in rad
-    digital_zoom = {1, 2},
+    digital_zoom = {1, 0.5},                -- multiplies the fov: 0.5 = 2x zoom
     resolution = {640, 480},                -- w, h, in pixels
     sensor_resolution = {320, 240},         -- w, h, in pixels
     wavelength = {3, 5},                    -- min, max, in um

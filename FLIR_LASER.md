@@ -113,3 +113,15 @@ Straight over the target the turret must turn 180 degrees, and it is off target 
 - **Not simulated:** the DCS track itself, which can still drop for other reasons (building, terrain, target out of view).
 - **Side effect:** the airframe no longer blocks the view or the laser, so `LASER MASKED` should only appear without power.
 - **If a DCS update changes `CockpitBase.dll`**, check `update_mask` again.
+
+## Zoom steps were inverted (2026-12-24, waiting for the DCS test)
+`avSimplest.dll` builds the zoom list by multiplying each `fov` by each `digital_zoom` value (rva 0x7A90). With `digital_zoom = {1, 2}` in `FLIR/device.lua`, every 2X step doubled the field of view instead of halving it. Now it is `{1, 0.5}`. Values read from the code and the config, not measured in the game.
+
+| Step | Before | Now |
+|---|---|---|
+| WIDE | 30 deg | 30 deg |
+| 2XWIDE | 60 deg | 15 deg |
+| MED | 5.7 deg | 5.7 deg |
+| 2XMED | 11.4 deg | 2.85 deg |
+| NRW | 1.4 deg | 1.4 deg |
+| 2XNRW (last) | 2.8 deg | 0.7 deg |
