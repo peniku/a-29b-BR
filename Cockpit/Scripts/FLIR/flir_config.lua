@@ -17,10 +17,10 @@ FLIR_CONFIG = {
 
     laser_code_default = 1688,
 
-    -- avSimplest.dll always releases weapons with this code, whatever the FLIR code is.
+    -- Code of the weapons at start, and always with the original avSimplest.dll, which ignores the FLIR code.
     weapon_code        = 1688,
-    -- Set to true only with an avSimplest.dll that gives the FLIR code to the weapon.
-    weapon_code_linked = false,
+    -- true only with the patched avSimplest.dll (by Pipo), which releases weapons with the FLIR code.
+    weapon_code_linked = true,
 }
 
 -- DCS laser codes: 1111 to 1788, second digit 1 to 7, third and fourth digits 1 to 8.

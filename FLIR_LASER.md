@@ -1,6 +1,6 @@
 # FLIR and Laser (by Pipo)
 
-User guide: [`docs/GBU-12_FLIR_CCRP_GUIDE.md`](./docs/GBU-12_FLIR_CCRP_GUIDE.md). **Status: CCRP on the FLIR point confirmed in DCS by Pipo (2026-12-24). The patched `avSimplest.dll` (weapon code and cage) is waiting for its DCS test.**
+User guide: [`docs/GBU-12_FLIR_CCRP_GUIDE.md`](./docs/GBU-12_FLIR_CCRP_GUIDE.md). **Status: CCRP on the FLIR point confirmed in DCS by Pipo (2026-12-24). The patched `avSimplest.dll` (weapon code and cage) was tested in DCS by Pipo the same day; the cage was then changed from a jump to a fast turn.**
 
 ## Goal
 Make the FLIR page buttons work, speed up the slew, enable the track command and allow the laser code to be edited.
@@ -54,15 +54,15 @@ The laser code procedure of the real A-29 was not found in public sources; this 
 `Systems/weapon_system.lua`: with a point locked by the FLIR, CCRP aims at it (steering line, target box, release cue and release time). Without a lock it uses the waypoint or OAP as before. If the lock drops while the button is held, the last point is kept. CCRP now also gives the target altitude to the bomb computer. `ccrp_flir = false` in `FLIR/flir_config.lua` turns it off. Checked with `teste_ccrp.py`: simulated drops land within 3 m when the aircraft flies over the target (simple bomb without drag).
 
 ### Patched `avSimplest.dll` (2026-12-24)
-Two changes, 117 bytes, no change in file size. Original SHA-256 `fb473c7e...`, patched `5cf7179e...`.
+Two changes, 186 bytes, no change in file size. Original SHA-256 `fb473c7e...`, patched `fcbd1106...`.
 
 | Change | Where | How |
 |---|---|---|
 | The weapon gets the FLIR code | `set_laser_code` Lua binding, rva 0x4B2B, new code at 0x2CAF0 | also writes the code to the weapon system object (pointer at rva 0x66AC8, field +0xAC8), which `setLaserCode` reads at release |
-| Cage at once | cage command, rva 0x781D, new code at 0x2CB20 | after `cage()`, copies the target of the azimuth and elevation motors to their output, so the turret does not travel |
+| Fast cage | cage command, rva 0x7807 and 0x781D, new code at 0x2CB20 and 0x2CB50 | after `cage()`, the azimuth and elevation motors run at 120 deg/s (default 20 deg/s); after `uncage()` they return to their default speed |
 
 `weapon_code_linked = true` in `FLIR/flir_config.lua` hides the `WPN 1688` warning. Set it back to `false` with the original DLL.
-Checked outside the game by running the changed functions with the real turret motor code of `CockpitBase.dll`: codes 1111, 1564, 1688 and 1788 reach the weapon object and nothing else in it changes; the cage ends in the same step; the original DLL keeps 1688 in the same test.
+Checked outside the game by running the changed functions with the real turret motor code of `CockpitBase.dll`: codes 1111, 1564, 1688 and 1788 reach the weapon object and nothing else in it changes; the cage from 143 degrees takes 1.2 s (7.2 s with the original); the original DLL keeps 1688 in the same test.
 
 ## Crash fixed (2026-12-24, first DCS test)
 Typing the fourth digit of the code on the CMFD crashed DCS (`_itoa` / `vsprintf` under `ccIndicator::text_using_parameter`). A param set to the text `"1512"` becomes a number, and the element drew it with `"%s"`. The crash dump still held `156_`, the text before the last digit.
