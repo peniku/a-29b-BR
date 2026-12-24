@@ -6,7 +6,7 @@ startup_print("extlights: load")
 
 local dev = GetSelf()
 
-local update_time_step = 1/30 --update will be called 50 times per second
+local update_time_step = 1/50 --update will be called 50 times per second
 make_default_activity(update_time_step)
 
 local sensor_data = get_base_data()
@@ -99,6 +99,7 @@ local ExtLight_Landing_arg = 51
 local ExtLight_Strobe_arg = 83
 local ExtLight_Formation_arg = 88
 local ExtLight_Beacon_arg = 200
+local ExtLight_BeaconRot_arg = 201
 local ExtLight_Taxi_arg = 208
 local ExtLight_Search_arg = 209
 
@@ -151,6 +152,15 @@ function update_flashing_ext()
     end
 end
 
+-- Rotating beacon: the head has two opposite beams, so 0..1 on arg 201 is half a turn and the loop has no visible jump.
+local beacon_flashes_per_minute = 90
+local beacon_rotation = 0
+
+function update_beacon_rotation()
+    beacon_rotation = (beacon_rotation + update_time_step * beacon_flashes_per_minute / 60) % 1
+    return beacon_rotation
+end
+
 local extlight_flashsteady=0
 function update()
     local anticoll = update_anticoll_value()
@@ -170,6 +180,9 @@ function update()
         end
 
         set_aircraft_draw_argument_value(ExtLight_Beacon_arg, beaconlight)
+        if beaconlight > 0 then
+            set_aircraft_draw_argument_value(ExtLight_BeaconRot_arg, update_beacon_rotation())
+        end
         set_aircraft_draw_argument_value(ExtLight_Search_arg, searchlight)
         set_aircraft_draw_argument_value(ExtLight_Landing_arg, landlight)
         set_aircraft_draw_argument_value(ExtLight_Formation_arg, formationlight)

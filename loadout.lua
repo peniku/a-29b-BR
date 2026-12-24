@@ -18,7 +18,7 @@ declare_loadout({
     }, -- end of TakeOffRWCategories
 
 	Picture			 = "ptb2.png",
-	displayName		 = _("A-29B TANK"),
+	displayName		 = _("A-29B Fuel Tank 230 kg / 508 lb (~287 L)"), -- fuel only: Weight - Weight_Empty; litres at 0.803 kg/L
 	Weight_Empty	 = 40.8,
 	Weight			 = 40.8 +  230.3,
 	Cx_pil			 = 0.002,

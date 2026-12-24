@@ -524,3 +524,24 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - With half rudder, or slower than about 200 kt, the nose drops in knife edge. Turns, stall speeds and loops are nearly unchanged.
 - **Tests:** 2 new checks in `test_physics.cpp`; the belly-landing check now expects drag instead of zero thrust. 32 of 32 pass.
 - **To check in DCS:** knife edge to both sides from 250 kt, sideslips, crosswind landing, takeoff yaw, and speed loss at idle, with the engine off and after a propeller strike.
+
+### 2026-12-24 — Energy loss in hard turns (trial DLL, not installed)
+- **Report:** users say the aircraft loses too little energy in very tight turns. The version they fly is not known; before `v1.1.3` the full-stick turn really did hold its speed.
+- **Measured with the current code** (`Dev/bleed_v1/bleed.cpp`, 3,900 kg, 300 m, full power, level turn): it already loses a lot at full stick. Lighter turns lose less.
+- **References:** no A-29 sustained-turn data was found. Industry pages quote 2 G sustained at 22,000 ft for the T-6A, without weight or speed. Our model gives 1.72 G there at 3,900 kg and 1.92 G at 3,500 kg, so this figure does not show that it holds too much energy.
+- **Trial change** (`Dev/bleed_v1/c.cpp`; `FM/src` and `bin` are untouched): `CD += 0.045 * (CL - 0.6)^2` above CL 0.6, without the flap lift, plus `0.08 * elevator^2` (rad). These two values are estimates.
+
+| Check | Current | Trial |
+|---|---|---|
+| Full stick from 250 kt, speed after 360 degrees | 151 kt | 136 kt |
+| 5 G from 250 kt, speed after 360 degrees | 166 kt | 147 kt |
+| 4 G from 250 kt, speed after 360 degrees | 207 kt | 194 kt |
+| Best sustained turn, sea level | 2.98 G | 2.88 G |
+| Best sustained turn, 22,000 ft | 1.72 G | 1.66 G |
+| Climb at 150 kt, sea level | 3,426 ft/min | 3,422 ft/min |
+| Climb at 110 kt, sea level | 3,078 ft/min | 3,010 ft/min |
+| Landing sink, full aft stick (real ~2,000) | 1,853 ft/min | 2,029 ft/min |
+
+- **Tests:** 32 of 32 pass with the trial code, same exported functions. Not tested in DCS.
+- **Next:** ask the users for version, weight, speed and G, then compare both DLLs in DCS. If approved, move the change to its own branch.
+- **Version:** Pipo confirmed on December 24, 2026 that the complaints came from `v1.3.2`.
