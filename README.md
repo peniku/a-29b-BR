@@ -229,7 +229,7 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 
 ## Version 1.4.0 (by Pipo) - 24 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.4.0.md`](./RELEASE_NOTES_v1.4.0.md).
+Full notes in [`RELEASE_NOTES_v1.4.0.md`](./release_notes/RELEASE_NOTES_v1.4.0.md).
 
 ### Added
 - **CCRP on the FLIR point (`Cockpit/Scripts/Systems/weapon_system.lua`)**, with no waypoint.
@@ -251,7 +251,7 @@ Full notes in [`RELEASE_NOTES_v1.4.0.md`](./RELEASE_NOTES_v1.4.0.md).
 
 ## Version 1.3.5 (by Pipo) - 24 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.3.5.md`](./RELEASE_NOTES_v1.3.5.md).
+Full notes in [`RELEASE_NOTES_v1.3.5.md`](./release_notes/RELEASE_NOTES_v1.3.5.md).
 
 ### Added
 - **Exterior parts (`Shapes/a-29b.EDM`):** cowling gaps, latches, doors, grilles, louvers, nose lamp, antennas, air scoop, emergency handle, fin and wing panels, and pylon details.
@@ -273,7 +273,7 @@ Full notes in [`RELEASE_NOTES_v1.3.5.md`](./RELEASE_NOTES_v1.3.5.md).
 
 ## Version 1.3.2 (by Pipo) - 23 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.3.2.md`](./RELEASE_NOTES_v1.3.2.md).
+Full notes in [`RELEASE_NOTES_v1.3.2.md`](./release_notes/RELEASE_NOTES_v1.3.2.md).
 
 ### Added
 - **MAA-1B Piranha (`missiles.lua`, `Shapes/A29B_MAA1B.edm`, `Textures/af1mb_piranha_*.dds`):** pylons 1 and 5.
@@ -289,7 +289,7 @@ Full notes in [`RELEASE_NOTES_v1.3.2.md`](./RELEASE_NOTES_v1.3.2.md).
 
 ## Version 1.3.0 (by Pipo) - 22 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.3.0.md`](./RELEASE_NOTES_v1.3.0.md).
+Full notes in [`RELEASE_NOTES_v1.3.0.md`](./release_notes/RELEASE_NOTES_v1.3.0.md).
 
 ### Added
 - **New landing gear (`Shapes/a-29b.EDM`, `Textures/a29b_main_gear*.dds`, `a29b_nose_gear*.dds`, `a29b_gear_bay*.dds`):** remodeled legs and wheels, tires that bulge under load, and new bay textures. By FellOmega-Rep.
@@ -315,7 +315,7 @@ Full notes in [`RELEASE_NOTES_v1.3.0.md`](./RELEASE_NOTES_v1.3.0.md).
 
 ## Version 1.2.0 (by Pipo) - 22 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.2.0.md`](./RELEASE_NOTES_v1.2.0.md).
+Full notes in [`RELEASE_NOTES_v1.2.0.md`](./release_notes/RELEASE_NOTES_v1.2.0.md).
 
 ### Added
 - **New propeller (`Shapes/a29b_blade.FBX`, `Shapes/a-29b.EDM`, `Textures/a29b_prop_blade*.dds` — #25):** new spinning and parked blades, feathering at shutdown and a slow coast-down. By FellOmega-Rep.
@@ -333,7 +333,7 @@ Full notes in [`RELEASE_NOTES_v1.2.0.md`](./RELEASE_NOTES_v1.2.0.md).
 
 ## Version 1.1.3 (by Pipo) - 22 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.1.3.md`](./RELEASE_NOTES_v1.1.3.md).
+Full notes in [`RELEASE_NOTES_v1.1.3.md`](./release_notes/RELEASE_NOTES_v1.1.3.md).
 
 ### Fixed
 - **Tight turns without losing speed (`bin/A29B_EFM.dll`):** drag no longer drops in the stall. It keeps rising with angle of attack, so full aft stick bleeds speed.
@@ -347,7 +347,7 @@ Full notes in [`RELEASE_NOTES_v1.1.3.md`](./RELEASE_NOTES_v1.1.3.md).
 
 ## Version 1.1.2 (by Pipo) - 22 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.1.2.md`](./RELEASE_NOTES_v1.1.2.md).
+Full notes in [`RELEASE_NOTES_v1.1.2.md`](./release_notes/RELEASE_NOTES_v1.1.2.md).
 
 ### Fixed
 - **Rigid landing gear and bouncing on touchdown (`FM/config.lua`, `A-29B.lua` — #7):** the gear settings were defined but were not part of the table given to the flight model. They are now, with spring, damping and strut travel set for about `3,900 kg` and the travel of the 3D model.
@@ -356,7 +356,7 @@ Full notes in [`RELEASE_NOTES_v1.1.2.md`](./RELEASE_NOTES_v1.1.2.md).
 
 ## Version 1.1.1 (by Pipo) - 21 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.1.1.md`](./RELEASE_NOTES_v1.1.1.md).
+Full notes in [`RELEASE_NOTES_v1.1.1.md`](./release_notes/RELEASE_NOTES_v1.1.1.md).
 
 ### Changed / Fixed
 - **Canopy arch & side-rail paint matched to the cockpit frame (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Textures/a29b_canopy_v12*.png` — #28):**
@@ -365,7 +365,7 @@ Full notes in [`RELEASE_NOTES_v1.1.1.md`](./RELEASE_NOTES_v1.1.1.md).
 
 ## Version 1.1.0 (by Pipo) - 21 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.1.0.md`](./RELEASE_NOTES_v1.1.0.md).
+Full notes in [`RELEASE_NOTES_v1.1.0.md`](./release_notes/RELEASE_NOTES_v1.1.0.md).
 
 ### Added
 - **Digital clock / chronometer:** the front-panel clock now works. `SEL` switches between clock (`C`) and elapsed time (`ET`); `CTRL` starts, stops and resets the elapsed time. Includes time setting, display test and `Clock SEL` / `Clock CTRL` bindings.
@@ -383,7 +383,7 @@ Full notes in [`RELEASE_NOTES_v1.1.0.md`](./RELEASE_NOTES_v1.1.0.md).
 
 ## Version 1.0.2 (by Pipo) - 21 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.0.2.md`](./RELEASE_NOTES_v1.0.2.md).
+Full notes in [`RELEASE_NOTES_v1.0.2.md`](./release_notes/RELEASE_NOTES_v1.0.2.md).
 
 ### Added
 - **4K liveries:** `Afghan Air Force (YA-1408)`, `Afghan Air Force / USAF FMS (13-2006)` and a refreshed 4K `EDA` livery (`4096x4096` DXT5 with mipmaps).
@@ -393,7 +393,7 @@ Full notes in [`RELEASE_NOTES_v1.0.2.md`](./RELEASE_NOTES_v1.0.2.md).
 
 ## Version 1.0.1 (by Pipo) - 20 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.0.1.md`](./RELEASE_NOTES_v1.0.1.md).
+Full notes in [`RELEASE_NOTES_v1.0.1.md`](./release_notes/RELEASE_NOTES_v1.0.1.md).
 
 ### Added
 - **Cockpit v12 Movable Canopy Bow & Interior Hardware (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Textures/a29b_canopy_v12*.png`, `Cockpit/Scripts/mainpanel_init.lua` — #28):**
@@ -410,7 +410,7 @@ Full notes in [`RELEASE_NOTES_v1.0.1.md`](./RELEASE_NOTES_v1.0.1.md).
 
 ## Version 1.0.0 (by Pipo) - 20 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v1.0.0.md`](./RELEASE_NOTES_v1.0.0.md).
+Full notes in [`RELEASE_NOTES_v1.0.0.md`](./release_notes/RELEASE_NOTES_v1.0.0.md).
 
 ### Added
 - **Full damage model:** wings, tail, fin, stabilizers and control surfaces break off in flight with torn-edge structure (`Shapes/a-29b.EDM`) and 17 matching debris models (`Shapes/A-29B-oblomok-*.edm`).
@@ -428,7 +428,7 @@ Full notes in [`RELEASE_NOTES_v1.0.0.md`](./RELEASE_NOTES_v1.0.0.md).
 
 ## Version 0.9.1-hotfix1 (by Pipo) - 20 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v0.9.1-hotfix1.md`](./RELEASE_NOTES_v0.9.1-hotfix1.md).
+Full notes in [`RELEASE_NOTES_v0.9.1-hotfix1.md`](./release_notes/RELEASE_NOTES_v0.9.1-hotfix1.md).
 
 ### Fixed
 - **Cockpit screws moving with the canopy (`Cockpit/Shape/Cockpit_A-29B.EDM`, v11.1):** rebound fixed cockpit screws and rivets in mesh `59` from canopy node `7` to static node `33` so they stay in place when opening the canopy.
@@ -436,7 +436,7 @@ Full notes in [`RELEASE_NOTES_v0.9.1-hotfix1.md`](./RELEASE_NOTES_v0.9.1-hotfix1
 
 ## Version 0.9.1 (by Pipo) - 19 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v0.9.1.md`](./RELEASE_NOTES_v0.9.1.md).
+Full notes in [`RELEASE_NOTES_v0.9.1.md`](./release_notes/RELEASE_NOTES_v0.9.1.md).
 
 ### Added
 - **Autopilot `NAV`, `APR` & `GS` (`PNT_435`, `PNT_436`, `PNT_437`):** waypoint steering from active UFCP/CMFD Fly-To bearing and coupled ILS localizer + glideslope approach.
@@ -454,7 +454,7 @@ Full notes in [`RELEASE_NOTES_v0.9.1.md`](./RELEASE_NOTES_v0.9.1.md).
 
 ## Version 0.9.0 (by Pipo) - 19 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v0.9.0.md`](./RELEASE_NOTES_v0.9.0.md).
+Full notes in [`RELEASE_NOTES_v0.9.0.md`](./release_notes/RELEASE_NOTES_v0.9.0.md).
 
 ### Added
 - Real A-29B / PT6A-68C EFM performance calibration (`16.1 kN` takeoff thrust, `319 KTAS` clean @ 10,000 ft, `35,000 ft` service ceiling, external stores drag, takeoff slipstream, `+7.0/-3.5 G` limits).
@@ -467,7 +467,7 @@ Full notes in [`RELEASE_NOTES_v0.9.0.md`](./RELEASE_NOTES_v0.9.0.md).
 
 ## Version 0.8.7 (by Pipo) - 19 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v0.8.7.md`](./RELEASE_NOTES_v0.8.7.md).
+Full notes in [`RELEASE_NOTES_v0.8.7.md`](./release_notes/RELEASE_NOTES_v0.8.7.md).
 
 ### Added
 - New 3D stick grip with button colours matched to the real cockpit. Grip model by an anonymous contributor, used with permission.
@@ -475,7 +475,7 @@ Full notes in [`RELEASE_NOTES_v0.8.7.md`](./RELEASE_NOTES_v0.8.7.md).
 
 ## Version 0.8.6 (by Pipo) - 19 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v0.8.6.md`](./RELEASE_NOTES_v0.8.6.md).
+Full notes in [`RELEASE_NOTES_v0.8.6.md`](./release_notes/RELEASE_NOTES_v0.8.6.md).
 
 ### Added
 - CMFD glass with live reflections, and an LCD backlight behind the pages.
@@ -492,7 +492,7 @@ Full notes in [`RELEASE_NOTES_v0.8.6.md`](./RELEASE_NOTES_v0.8.6.md).
 
 ## Version 0.8.3 (by Pipo) - 19 Dec 2026
 
-Full notes in [`RELEASE_NOTES_v0.8.3.md`](./RELEASE_NOTES_v0.8.3.md).
+Full notes in [`RELEASE_NOTES_v0.8.3.md`](./release_notes/RELEASE_NOTES_v0.8.3.md).
 
 ### Added
 - 3D circuit breaker panel, canopy frame rivets, metal toggles, fluted knobs, panel screws and left glareshield tab.
