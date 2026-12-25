@@ -100,6 +100,8 @@ local function calc_dist(dest_lat_m, dest_lon_m, orig_lat_m, orig_lon_m)
 
 end
 
+local EFM_FAIL_HYD = get_param_handle("EFM_FAIL_HYD")
+
 function update_eicas()
     if sensor_data.getWOW_LeftMainLandingGear()==0 then EICAS_INIT:set(0)   -- INIT -> DETOT
     elseif get_elec_main_bar_ok() then EICAS_INIT:set(1) end                    -- DETOT -> INIT
@@ -309,6 +311,7 @@ function update_eicas()
     ------------------- indicador digital de pressão hidráulica
     local hyd=get_engine_ng() * 50 * 100
     if hyd > 3200 then hyd = 3200 end -- simulação
+    if EFM_FAIL_HYD:get() == 1 then hyd = 0 end
     
     if hyd < 0 then hyd = 0 end
     if hyd > 5000 then hyd = 5000 end
@@ -330,7 +333,9 @@ function update_eicas()
     ------------------- indicador digital de pressão cabine
     local cabin_press = sensor_data.getBarometricAltitude()*3.28084
     
-    if cabin_press > 7000 and get_aircraft_draw_argument_value(38) == 0 then cabin_press = 7000 end
+    -- Pressurised only with the canopy closed, the engine running (bleed air) and the air conditioner on
+    local pressurised = get_aircraft_draw_argument_value(38) == 0 and get_engine_on() and get_cockpit_draw_argument_value(832) > 0.5
+    if cabin_press > 7000 and pressurised then cabin_press = 7000 end
 
     if cabin_press < -7000 then cabin_press = -7000 end
     if cabin_press > 40000 then cabin_press = 40000 end
@@ -398,9 +403,8 @@ function update_eicas()
     -- Calculate the remaining fuel after navigating to the homepoint
     local fuel_bingo = UFCP_FUEL_BINGO:get()
     local hmpt = UFCP_FUEL_HMPT:get()
-    local dest_lat_m = nav_fyt_list[hmpt+1].lat_m
-    local dest_lon_m = nav_fyt_list[hmpt+1].lon_m
-    local distance = calc_dist(dest_lat_m, dest_lon_m)
+    local home = nav_fyt_list[hmpt+1]       -- nil: empty waypoint, bingo without the way home
+    local distance = home and home.lat_m and calc_dist(home.lat_m, home.lon_m) or 0
     local cruise_flow = 1.0 / 1852 -- hardcoded 1kg / nm
     fuel_bingo = fuel_bingo + distance * cruise_flow
 

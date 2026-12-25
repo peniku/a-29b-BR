@@ -8,6 +8,20 @@ local page_root = create_page_root()
 page_root.element_params = {"CMFD"..CMFDNu.."Format"}
 page_root.controllers = {{"parameter_compare_with_number",0,SUB_PAGE_ID.PFL}}
 
+-- Fault list (text from Systems/CMFD/pfl.lua)
+local PFL_List = CreateElement "ceStringPoly"
+PFL_List.name = "pfl_list"
+PFL_List.material = CMFD_FONT_DEF
+PFL_List.stringdefs = CMFD_STRINGDEFS_DEF_X08
+PFL_List.init_pos = {0, 0.75 * H2W_SCALE, 0}
+PFL_List.alignment = "CenterTop"
+PFL_List.formats = {"%s"}
+PFL_List.parent_element = page_root.name
+PFL_List.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_PFL_TEXT"}
+PFL_List.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}}
+AddToUpper(PFL_List)
+PFL_List = nil
+
 -- OSS Menus
 local HW = 0.15
 local HH = 0.04 * H2W_SCALE
