@@ -286,6 +286,28 @@ CMFD[2]["Sel"]             = CMFD2Sel
 CMFD[2]["On"]              = CMFD2On
 CMFD[2]["SwOn"]            = CMFD2SwOn
 
+-- MENU 2: MSMD RST and SG RST
+local FORMAT_DEFAULTS = {
+    {SUB_PAGE_ID.ADHSI, SUB_PAGE_ID.SMS},
+    {SUB_PAGE_ID.EICAS, SUB_PAGE_ID.NAV},
+}
+function cmfd_reset_formats()
+    for i, default in ipairs(FORMAT_DEFAULTS) do
+        CMFD[i]["Primary"]:set(0)
+        CMFD[i]["SelLeft"]:set(default[1])
+        CMFD[i]["SelRight"]:set(default[2])
+        CMFD[i]["SelLeftName"]:set(SUB_PAGE_NAME[default[1]])
+        CMFD[i]["SelRightName"]:set(SUB_PAGE_NAME[default[2]])
+        CMFD[i]["Sel"]:set(default[1])
+        CMFD[i]["Format"]:set(default[1])
+    end
+    CMFDDoi:set(1)
+end
+
+function cmfd_reset_brightness()
+    cmfd_bright[1], cmfd_bright[2] = 1, 1
+end
+
 function SetCommand(command,value)
     local cmfdnumber = 0
     if command >= device_commands.CMFD1OSS1 and command <= device_commands.CMFD1ButtonBright then 

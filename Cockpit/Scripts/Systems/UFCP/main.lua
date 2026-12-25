@@ -1,6 +1,7 @@
 local CMFD_NAV_FYT = get_param_handle("CMFD_NAV_FYT")
 local EICAS_FUEL_INIT = get_param_handle("EICAS_FUEL_INIT")
 local UFCP_XPDR_CODE = get_param_handle("UFCP_XPDR_CODE")
+local UFCP_PFL_KEY = get_param_handle("UFCP_PFL_KEY")
 
 -- Constants
 local SEL_IDS = {
@@ -133,10 +134,7 @@ function SetCommandMain(command,value)
     elseif command == device_commands.UFCP_2 and value == 1 then
         ufcp_sel_format = UFCP_FORMAT_IDS.DA_H
     elseif command == device_commands.UFCP_3 and value == 1 then
-        -- TODO show/hide PFL page on CMFD
-        -- If the AVIONICS alarm is ON, the PFL page will show up for 5 seconds
-        -- unless OSS 2, 4 or 5 are pressed before. It will return to the last
-        -- page.
+        UFCP_PFL_KEY:set(1)     -- shows or hides the PFL page (Systems/CMFD/pfl.lua)
     elseif command == device_commands.UFCP_4 and value == 1 then
         ufcp_sel_format = UFCP_FORMAT_IDS.WPT
         ufcp_wpt_sel = 0

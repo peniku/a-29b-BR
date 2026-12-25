@@ -18,53 +18,19 @@ ufcp_fix_designated = false
 
 -- Methods
 
-local function get_ontop()
-    local lat_m, alt_m, lon_m = sensor_data.getSelfCoordinates()
-    local lat, lon = Terrain.convertMetersToLatLon(lat_m, lon_m)
-    local elev = alt_m * 3.28084
-
-    return lat, lon, elev
-end
-
-local function get_hud()
-    -- TOOD Get HUD coordinates
-    local lat = nil
-    local lon = nil
-    local elev = nil
-
-    return lat, lon, elev
-end
-
-local function get_flir()
-    -- Get FLIR coordinates
-    local lat = nil
-    local lon = nil
-    local elev = nil
-
-    return lat, lon, elev
-end
-
 local function get_delta() 
-    -- TODO calculate the delta
-
-    return 0
+    -- NM from the designated point to the waypoint
+    if ufcp_fix_lat == nil or get_param_handle("CMFD_NAV_FYT_VALID"):get() ~= 1 then return 0 end
+    local x, z = Terrain.convertLatLonToMeters(ufcp_fix_lat, ufcp_fix_lon)
+    local dx = x - get_param_handle("CMFD_NAV_FYT_LAT_M"):get()
+    local dz = z - get_param_handle("CMFD_NAV_FYT_LON_M"):get()
+    return math.min(math.sqrt(dx * dx + dz * dz) / 1852, 99.9)
 end
 
 function fix() 
-    local get_method
-    if ufcp_mark_mode == UFCP_MARK_MODE_IDS.ONTOP then
-        get_method = get_ontop
-    elseif ufcp_mark_mode == UFCP_MARK_MODE_IDS.HUD then
-        get_method = get_hud
-    elseif ufcp_mark_mode == UFCP_MARK_MODE_IDS.FLIR then
-        get_method = get_flir
-    end
-
-    -- TODO elevation should be picked from BARO when it's the selected sensor or when RALT is not available
-
     ufcp_fix_wp = CMFD_NAV_FYT:get()
-    ufcp_fix_lat, ufcp_fix_lon, ufcp_fix_elev = get_method()
-    ufcp_fix_designated = true
+    ufcp_fix_lat, ufcp_fix_lon, ufcp_fix_elev = ufcp_point(ufcp_fix_mode)
+    ufcp_fix_designated = ufcp_fix_lat ~= nil
     ufcp_fix_delta = get_delta()
 
 end
@@ -86,7 +52,6 @@ end
 
 function update_fix()
     ufcp_nav_only()
-    ufcp_ins_only()
     
     local text = ""
     text = text .. "  FIX *"

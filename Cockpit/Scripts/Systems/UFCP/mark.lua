@@ -27,58 +27,9 @@ local function ufcp_wpt_save()
     end
 end
 
-local function get_ontop()
-    local lat_m, alt_m, lon_m = sensor_data.getSelfCoordinates()
-    local lat, lon = Terrain.convertMetersToLatLon(lat_m, lon_m)
-    local elev = alt_m * 3.28084
-    return lat, lon, elev
-end
-
-local function get_hud()
-    -- TOOD Get HUD coordinates
-    local lat = nil
-    local lon = nil
-    local elev = nil
-
-    return lat, lon, elev
-end
-
-local FLIR_TGT_LAT = get_param_handle("FLIR_TGT_LAT")
-local FLIR_TGT_LON = get_param_handle("FLIR_TGT_LON")
-local FLIR_TGT_ALT = get_param_handle("FLIR_TGT_ALT")
-
-
-local function get_flir()
-    -- Get FLIR coordinates
-    local lat_m = FLIR_TGT_LAT:get()
-    local lon_m = FLIR_TGT_LON:get()
-    local alt_m = FLIR_TGT_ALT:get()
-
-    local lat, lon = Terrain.convertMetersToLatLon(lat_m, lon_m)
-    local elev = alt_m * 3.28084
-    if lat_m == 0 and lon_m == 0 and alt_m == 0 then
-        lat = nil
-        lon = nil
-        elev = nil
-    end
-
-    return lat, lon, elev
-end
-
 function mark()
-    local get_method
-    if ufcp_mark_mode == UFCP_MARK_MODE_IDS.ONTOP then
-        get_method = get_ontop
-    elseif ufcp_mark_mode == UFCP_MARK_MODE_IDS.HUD then
-        get_method = get_hud
-    elseif ufcp_mark_mode == UFCP_MARK_MODE_IDS.FLIR then
-        get_method = get_flir
-    end
-
-    -- TODO elevation should be picked from BARO when it's the selected sensor or when RALT is not available
-
-    ufcp_mark_lat, ufcp_mark_lon, ufcp_mark_elev = get_method()
-    ufcp_mark_designated = true
+    ufcp_mark_lat, ufcp_mark_lon, ufcp_mark_elev = ufcp_point(ufcp_mark_mode)
+    ufcp_mark_designated = ufcp_mark_lat ~= nil     -- no FLIR point: nothing is marked
 end
 
 local function save()
@@ -108,12 +59,8 @@ function update_mark()
         lat = ufcp_mark_lat
         lon = ufcp_mark_lon
         elev = ufcp_mark_elev
-    elseif ufcp_mark_mode == UFCP_MARK_MODE_IDS.ONTOP then
-        lat, lon, elev = get_ontop()
-    elseif ufcp_mark_mode == UFCP_MARK_MODE_IDS.HUD then
-        lat, lon, elev = get_hud()
-    elseif ufcp_mark_mode == UFCP_MARK_MODE_IDS.FLIR then
-        lat, lon, elev = get_flir()
+    else
+        lat, lon, elev = ufcp_point(ufcp_mark_mode)
     end
 
     local text = ""
@@ -187,7 +134,6 @@ function SetCommandMark(command,value)
     elseif (command == device_commands.UFCP_7 and value == 1)
     -- or (elseif command == device_commands.DESIGNATE and value == 1)
     then
-        ufcp_mark_mode = UFCP_MARK_MODE_IDS.ONTOP
-        mark()
+        mark()      -- in the mode on the display (ONTOP, HUD or FLIR)
     end
 end

@@ -34,6 +34,8 @@ ufcp_ident = false
 ufcp_ident_blink = false
 elapsed = 0
 local ufcp_overriden_format = UFCP_FORMAT_IDS.MAIN
+local IDENT_SECONDS = 18     -- the transponder sends the identification for this long
+local ident_time = 0
 
 -- Data insertion
 ufcp_edit_pos = 0
@@ -304,6 +306,7 @@ dofile(LockOn_Options.script_path.."Systems/UFCP/dah.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/wpt.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/xpdr.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/time.lua")
+dofile(LockOn_Options.script_path.."Systems/UFCP/designate.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/mark.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/fix.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/tip.lua")
@@ -414,6 +417,10 @@ function update()
         UFCP_BRIGHT:set(0) 
         return 0
     end
+
+    ident_time = math.max(0, ident_time - update_time_step)
+    ufcp_ident = ident_time > 0
+    ufcp_xpdr_ident = ufcp_ident
 
     -- UPDATE FORMATS
     if ufcp_sel_format == UFCP_FORMAT_IDS.MAIN then update_main()
@@ -598,6 +605,8 @@ function SetCommand(command,value)
     elseif command == device_commands.UFCP_NAV and value == 1 then
         set_avionics_master_mode(AVIONICS_MASTER_MODE_ID.NAV)
     elseif command == device_commands.UFCP_UFC then
+    elseif command == device_commands.UFCP_IDNT and value == 1 then
+        ident_time = IDENT_SECONDS
     elseif command == device_commands.UFCP_JOY_LEFT and value == 1 then
         ufcp_edit_clear()
         ufcp_sel_format = UFCP_FORMAT_IDS.MAIN
