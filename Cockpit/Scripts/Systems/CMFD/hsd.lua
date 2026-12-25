@@ -1,5 +1,6 @@
 dofile(LockOn_Options.script_path.."Systems/ufcp_api.lua")
 dofile(LockOn_Options.script_path.."CMFD/CMFD_HSD_ID_defs.lua")
+dofile(LockOn_Options.script_path.."Systems/CMFD/threats.lua")
 
 local hsd_rad_sel = 20
 
@@ -250,59 +251,84 @@ local function update_flight_areas()
     end
 end
 
+-- Avoid areas of the DTC and SAM sites of the mission (Systems/CMFD/threats.lua). They share the same
+-- circles: the DTC has priority, and the nearest SAM sites use the free ones.
+local AVD_FIRST, AVD_LAST = 110, 130
+local AVD_PERIOD = 0.1          -- s between updates
+local AVD_MAX_DIST = 3.1        -- edge of the page, in radii of the compass rose
+local NM = 0.000539957          -- NM in 1 m
+local threats = {}
+local avd_elapsed = AVD_PERIOD
+
+local function avoid_circles()
+    local own_x, _, own_y = sensor_data.getSelfCoordinates()
+    for _, threat in ipairs(threats) do
+        threat.edge = math.sqrt((threat.x - own_x) ^ 2 + (threat.y - own_y) ^ 2) - threat.range
+    end
+    table.sort(threats, function(a, b) return a.edge < b.edge end)
+
+    local circles, next_threat = {}, 1
+    for k = AVD_FIRST, AVD_LAST do
+        local area = nav_fyt_list[k]
+        if area and area.radius and area.lat >= -90 and area.lat <= 90 and area.lon >= -180 and area.lon <= 180 then
+            circles[k] = {x = area.lat_m, y = area.lon_m, range = area.radius / NM}
+        elseif threats[next_threat] then
+            circles[k] = threats[next_threat]
+            next_threat = next_threat + 1
+        end
+    end
+    return circles, own_x, own_y
+end
+
+-- Part of the line inside the page, or nil. Coordinates relative to the aircraft, in radii of the rose
+local function clip_line(x1, y1, x2, y2)
+    local dx, dy = x2 - x1, y2 - y1
+    local a, b, c = dx * dx + dy * dy, x1 * dx + y1 * dy, x1 * x1 + y1 * y1 - AVD_MAX_DIST ^ 2
+    local d = b * b - a * c
+    if a == 0 or d <= 0 then return nil end
+    local t1, t2 = math.max(0, (-b - math.sqrt(d)) / a), math.min(1, (-b + math.sqrt(d)) / a)
+    if t1 >= t2 then return nil end
+    return x1 + t1 * dx, y1 + t1 * dy, x1 + t2 * dx, y1 + t2 * dy
+end
+
+local function bearing(x, y) return math.deg(math.atan2(y, x)) % 360 end
+
 local function update_avoid_areas()
-    for k=110,130 do
-        if nav_fyt_list[k] and nav_fyt_list[k].lat >= -90 and nav_fyt_list[k].lat <= 90 and nav_fyt_list[k].lon >= -180 and nav_fyt_list[k].lon <= 180 then
-            local dest_lat_m = nav_fyt_list[k].lat_m
-            local dest_lon_m = nav_fyt_list[k].lon_m
-            local dest_alt_m = nav_fyt_list[k].altitude / 3.28084
-            local radius = nav_fyt_list[k].radius
+    avd_elapsed = avd_elapsed + update_time_step
+    if avd_elapsed < AVD_PERIOD then return end
+    avd_elapsed = 0
 
-            local hdg, distance = calc_brg_dist_elev_time(dest_lat_m, dest_lon_m, dest_alt_m)
-            hdg = math.deg(hdg) % 360
+    local circles, own_x, own_y = avoid_circles()
+    local scale = NM / hsd_rad_sel
+    for k = AVD_FIRST, AVD_LAST do
+        local out, circle = HSD.AVD_AREA[k], circles[k]
+        if circle then
+            local x, y, radius = (circle.x - own_x) * scale, (circle.y - own_y) * scale, circle.range * scale
+            local dist = math.sqrt(x * x + y * y)
+            out.BOOL:set(circle.name and 2 or 1)
+            out.LABEL:set(dist >= AVD_MAX_DIST and 0 or circle.name and 2 or 1)
+            out.NAME:set(circle.name or "-")
+            out.BRG:set(bearing(x, y))
+            out.DIST:set(dist)
 
-            HSD.AVD_AREA[k].BOOL:set(1)
-            HSD.AVD_AREA[k].ID:set(string.format("%2d", k-110))
-            HSD.AVD_AREA[k].BRG:set(hdg)
-            HSD.AVD_AREA[k].DIST:set(distance * 0.000539957 / hsd_rad_sel)
-
-            for point=1,AVD_AREA_VERTEX_COUNT do
-                local point_bearing = point * 360 / AVD_AREA_VERTEX_COUNT
-                local point_origin_lat_m, point_origin_lon_m = coord_project(dest_lat_m, dest_lon_m, point_bearing, radius/0.000539957)
-                
-                hdg, distance = calc_brg_dist_elev_time(point_origin_lat_m, point_origin_lon_m, 0)
-                hdg = math.deg(hdg) % 360
-
-                HSD.AVD_AREA[k].POINT[point].BRG:set(hdg)
-                HSD.AVD_AREA[k].POINT[point].DIST:set(distance * 0.000539957 / hsd_rad_sel)
-
-                local next_point = point + 1
-                if point == AVD_AREA_VERTEX_COUNT then
-                    next_point = 1
+            for point = 1, AVD_AREA_VERTEX_COUNT do
+                local a1 = math.rad(point * 360 / AVD_AREA_VERTEX_COUNT)
+                local a2 = math.rad((point + 1) * 360 / AVD_AREA_VERTEX_COUNT)
+                local x1, y1, x2, y2 = clip_line(x + radius * math.cos(a1), y + radius * math.sin(a1),
+                    x + radius * math.cos(a2), y + radius * math.sin(a2))
+                local line = out.POINT[point]
+                if x1 then
+                    line.BRG:set(bearing(x1, y1))
+                    line.DIST:set(math.sqrt(x1 * x1 + y1 * y1))
+                    line.BRG2:set(bearing(x2 - x1, y2 - y1))        -- to the other end
+                    line.Y:set(math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2))
+                else
+                    line.Y:set(0)
                 end
-                point_bearing = next_point * 360 / AVD_AREA_VERTEX_COUNT
-
-                local point_dest_lat_m, point_dest_lon_m = coord_project(dest_lat_m, dest_lon_m, point_bearing, radius/0.000539957)
-                hdg, distance = calc_brg_dist_elev_time(point_dest_lat_m, point_dest_lon_m, 0, point_origin_lat_m, point_origin_lon_m, 0)
-                hdg = math.deg(hdg) % 360
-
-                HSD.AVD_AREA[k].POINT[point].BRG2:set(hdg) -- Angle to next point
-                HSD.AVD_AREA[k].POINT[point].X:set(0)
-                HSD.AVD_AREA[k].POINT[point].Y:set(distance * 0.000539957 / hsd_rad_sel)
             end
-        else
-            HSD.AVD_AREA[k].BOOL:set(0)
-            HSD.AVD_AREA[k].ID:set(string.format("%2d", k-110))
-            HSD.AVD_AREA[k].BRG:set(0)
-            HSD.AVD_AREA[k].DIST:set(0)
-
-            for point=1,AVD_AREA_VERTEX_COUNT do
-                HSD.AVD_AREA[k].POINT[point].BRG:set(0)
-                HSD.AVD_AREA[k].POINT[point].BRG2:set(0)
-                HSD.AVD_AREA[k].POINT[point].DIST:set(0)
-                HSD.AVD_AREA[k].POINT[point].X:set(0)
-                HSD.AVD_AREA[k].POINT[point].Y:set(0)
-            end
+        elseif out.BOOL:get() ~= 0 then
+            out.BOOL:set(0)
+            out.LABEL:set(0)
         end
     end
 end
@@ -479,14 +505,20 @@ function post_initialize_hsd()
         }
     end
 
+    threats = load_mission_threats()
     for k=110,130 do
         HSD.AVD_AREA[k] = {
             BOOL = get_param_handle("CMFD_HSD_AVDAREA" .. k .. ""),
+            LABEL = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_LABEL"),     -- 1: number, 2: name
             ID = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_ID"),
+            NAME = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_NAME"),
             BRG = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_BRG"),
             DIST = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_DIST"),
             POINT = {}
         }
+
+        HSD.AVD_AREA[k].ID:set(string.format("%2d", k-110))
+        HSD.AVD_AREA[k].NAME:set("-")
 
         for point=1,AVD_AREA_VERTEX_COUNT do
             HSD.AVD_AREA[k].POINT[point] = {

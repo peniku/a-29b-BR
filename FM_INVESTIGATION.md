@@ -648,3 +648,16 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Checked outside the game:** search is silent; lock, launch, back to lock, lost contact, RWR off, and launch together with a voice alarm.
 - **To check in DCS:** both tones are heard and stop when the threat ends.
 - **EW page kept as it is** (owner's decision). Threat rings belong on the HSD, as on the F-16.
+
+### 2026-12-25 — SAM rings of the mission on the HSD (as on the F-16)
+
+- **Goal:** show the enemy SAM sites known before take-off, with the maximum range of their type.
+- **New `Systems/CMFD/threats.lua`:** reads the mission that DCS leaves unpacked in `<temp>/DCS/Mission/mission`. The file is used only if it has our own route (`get_mission_route()`), which proves it is the mission being flown and gives our side. Any failure means no rings, never an error.
+- **Shown:** enemy vehicles of the `LAUNCHERS` table, launchers of one type within 5 km joined into one site. **Not shown:** groups hidden on the map or on the MFD, late activation, ships, guns.
+- **Fixed picture:** positions at the start of the mission. Moved or destroyed sites are not updated. The mission file has no live data.
+- **Ranges:** DCS's threat ranges as listed by the public pydcs project; SA-2, SA-5, Rapier and NASAMS match DCS's own open files.
+- **`hsd.lua`:** the 21 circles of the avoid areas are shared. The DTC has priority and keeps its numbers; the nearest SAM sites use the free ones and show a name. Lines are cut at the edge of the page. Updated 10 times per second instead of 50: `update_hsd` went from about 350 to 195 us per call outside the game.
+- **Pilot control:** `INT` on the DCTL page hides both, as it already did for the avoid areas.
+- **Checked outside the game** with the owner's mission (SA-3, SA-6, SA-10): rings at 20 and 80 NM, DTC area together with them, hidden groups, wrong mission, missing and broken file.
+- **To check in DCS:** rings and names on the page; a multiplayer client, where the unpacked mission may not exist.
+- **Not done:** AWACS tracks. No datalink device usable by a mod was found.

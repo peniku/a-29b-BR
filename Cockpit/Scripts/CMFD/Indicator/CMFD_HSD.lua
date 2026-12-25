@@ -257,18 +257,21 @@ end
         object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 1}, {"parameter_compare_with_number", 6, 0}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_COLORS.PURPLE}}
     end
 
--- Avoid areas
+-- Avoid areas of the DTC (number) and SAM sites of the mission (name)
 for k=110,130 do
     for point=1,AVD_AREA_VERTEX_COUNT:get() do
         -- ERROR the line should be dashed. I changed the addSimpleLine method, but apparently, it didn't work.
         object = addSimpleLine(nil, 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, 0.1, 0.1, true, "CMFD_IND_RED")
         object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_DIST", "CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_BRG", "CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_BRG2", "CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_X", "CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_Y", "CMFD_HSD_AVDAREA" .. k, "CMFD_HSD_FORMAT", "CMFD_HSD_INT_CHECKED"}
-        object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_compare_with_number", 6, 1}, {"parameter_in_range", 7, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 8, 0}}
+        object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_in_range", 6, 0.5, 2.5}, {"parameter_in_range", 7, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 8, 0}}
     end
 
     object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {0,0}, HSI_Origin_Rot.name, nil, {" %2.0f"}, CMFD_FONT_R)
-    object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_AVDAREA" .. k .. "_DIST", "CMFD_HSD_AVDAREA" .. k .. "_BRG", "CMFD_HSD_AVDAREA" .. k .. "_ID", "AVIONICS_HDG", "CMFD_HSD_AVDAREA" .. k, "CMFD_HSD_FORMAT", "CMFD_HSD_INT_CHECKED"}
+    object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_AVDAREA" .. k .. "_DIST", "CMFD_HSD_AVDAREA" .. k .. "_BRG", "CMFD_HSD_AVDAREA" .. k .. "_ID", "AVIONICS_HDG", "CMFD_HSD_AVDAREA" .. k .. "_LABEL", "CMFD_HSD_FORMAT", "CMFD_HSD_INT_CHECKED"}
     object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 1}, {"parameter_in_range", 6, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 7, 0}}
+    object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {0,0}, HSI_Origin_Rot.name, nil, {"%s"}, CMFD_FONT_R)
+    object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_AVDAREA" .. k .. "_DIST", "CMFD_HSD_AVDAREA" .. k .. "_BRG", "CMFD_HSD_AVDAREA" .. k .. "_NAME", "AVIONICS_HDG", "CMFD_HSD_AVDAREA" .. k .. "_LABEL", "CMFD_HSD_FORMAT", "CMFD_HSD_INT_CHECKED"}
+    object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 2}, {"parameter_in_range", 6, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 7, 0}}
 end
 
 -- Ownship
