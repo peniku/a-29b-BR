@@ -37,7 +37,7 @@ Two missiles on each of the four wing pylons (1, 2, 4 and 5).
 4. Keep the laser on the target until impact.
 
 ## Alarms
-- **Voice:** pull up, stall, over G, speed, landing gear, minimum and decision altitude (`DA/H`), autopilot off, bingo and joker.
+- **Voice:** pull up, stall, over G, speed, landing gear, minimum and decision altitude (`DA/H`), autopilot off, bingo and joker. Synthetic voice, made with Microsoft Zira.
 - **Tones** for warnings, cautions, radar lock and missile launch.
 - The `VOLUME` knob changes them, but never below 40%.
 
