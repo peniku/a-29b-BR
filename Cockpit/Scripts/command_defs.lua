@@ -596,6 +596,9 @@ device_commands =
     ThrottleAxis                        = __counter(),
     ThrottleClick                        = __counter(),
 
+    -- new commands go at the end: the numbers above are saved in the players' key bindings
+    ALERTS_SET_VOICE                     = __counter(),
+    CM_PROGRAM                           = __counter(),
 }
 
 

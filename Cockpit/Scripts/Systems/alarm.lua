@@ -7,6 +7,8 @@ dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 dofile(LockOn_Options.script_path.."Systems/engine_api.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
 
+dofile(LockOn_Options.script_path.."Systems/alarm_voice.lua")
+
 local PANEL_ALARM_TEST = get_param_handle("PANEL_ALARM_TEST")
 
 -- dofile(LockOn_Options.script_path.."Systems/hydraulic_system_api.lua")
@@ -53,7 +55,10 @@ local function set_alert(alerttable, id, state, text)
             break
         end
     end
-    if state > 0 then  table.insert(alerttable,alert) end
+    if state > 0 then
+        table.insert(alerttable,alert)
+        if state == 1 and alerttable ~= advices then alarm_voice_new_alert(alerttable == warnings, id) end
+    end
 
 end
 
@@ -95,6 +100,7 @@ make_default_activity(update_time_step) -- enables call to update
 local sensor_data = get_base_data()
 
 function post_initialize()
+    alarm_voice_init()
 end
 
 dev:listen_command(74)
@@ -115,14 +121,23 @@ function SetCommand(command,value)
     elseif command == device_commands.ALERTS_ACK_CAUTIONS then acknowledge_cautions()
     elseif command == device_commands.ALERTS_SET_ADVICE then  set_advice(value, 1)
     elseif command == device_commands.ALERTS_RESET_ADVICE then set_advice(value, 0)
+    elseif command == device_commands.ALERTS_SET_VOICE then alarm_voice_say(value)
     elseif command == device_commands.WARNING_PRESS then acknowledge_warnings()
     elseif command == device_commands.CAUTION_PRESS then acknowledge_cautions()
     elseif command == device_commands.UFCP_WARNRST and value == 1 then hud_warning_supress = 1
     end
 end
 
+local function warning_active(id)
+    for _, value in pairs(warnings) do
+        if value.id == id then return value.state == 1 end
+    end
+    return false
+end
+
 function update()
     update_alerts()
+    alarm_voice_update(update_time_step, sensor_data, warning_active(WARNING_ID.LDG_GEAR))
 end
 
 local flash_period = 0.100
