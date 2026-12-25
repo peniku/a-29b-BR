@@ -8,6 +8,7 @@ dofile(LockOn_Options.script_path.."Systems/engine_api.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
 
 dofile(LockOn_Options.script_path.."Systems/alarm_voice.lua")
+dofile(LockOn_Options.script_path.."Systems/alarm_rwr.lua")
 
 local PANEL_ALARM_TEST = get_param_handle("PANEL_ALARM_TEST")
 
@@ -101,6 +102,7 @@ local sensor_data = get_base_data()
 
 function post_initialize()
     alarm_voice_init()
+    alarm_rwr_init()
 end
 
 dev:listen_command(74)
@@ -138,6 +140,7 @@ end
 function update()
     update_alerts()
     alarm_voice_update(update_time_step, sensor_data, warning_active(WARNING_ID.LDG_GEAR))
+    alarm_rwr_update(update_time_step)
 end
 
 local flash_period = 0.100

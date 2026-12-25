@@ -640,3 +640,11 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Contacts drawn outside the CMFD, over the scenery:** `move_up_down_using_parameter` works in metres, not in screen units. `CMFD_EW.lua` now multiplies the radius by `GetScale()`, as the FLIR page does.
 - **Two AGM-114 selected, one visible:** `dcs.log` had `Can't open model A29B_M272`. The rail did not load, its connectors were missing and both missiles sat on the same point. An adapter in `Elements` needs the name of the model file (`M272`).
 - **To check in DCS:** contacts inside the rings and on the right side; two missiles side by side on the rail; laser guidance; stores of a lost wing.
+
+### 2026-12-25 — RWR lock and launch tones; third DCS test by Pipo
+
+- **Confirmed in DCS by Pipo:** contacts inside the EW page, two Hellfires on the rail and laser guidance, wing torn off with its stores falling.
+- **New `Systems/alarm_rwr.lua`,** run by `alarm.lua`: DCS's own sounds `Aircrafts/Cockpits/RWR/LockNewUS` (a radar locked on us, `SIGNAL` 2) and `LaunchWarningUS` (missile guidance, `SIGNAL` 3), in their own channel so the voice alarms are still heard. The `avSimpleRWR` device does not play them by itself. `VOLUME` changes them, never below 40 %.
+- **Checked outside the game:** search is silent; lock, launch, back to lock, lost contact, RWR off, and launch together with a voice alarm.
+- **To check in DCS:** both tones are heard and stop when the threat ends.
+- **EW page kept as it is** (owner's decision). Threat rings belong on the HSD, as on the F-16.
