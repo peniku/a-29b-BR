@@ -616,3 +616,10 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Checked outside the game:** 41 of 41 in `test_physics.cpp` (5 new); same 46 exported names; the five models open in ModelViewer2 without model errors; pictures rendered in Blender.
 - **To check in DCS:** if DCS overwrites the damage arguments the wing stays visible; what happens to weapons and the wheel of the missing wing; the bent blades after a belly landing, and that no spinning blades are drawn over them; repair restores both.
 - **Rollback of the models (DCS closed):** `Dev/prop_bent_v1/voltar_helice_antiga.ps1` (local).
+
+### 2026-12-25 — Code review and test missions (branch `pipo/systems-v1`, not tested in DCS)
+
+- **Review of the branch:** one bug found and fixed, in `Systems/CMFD/ew.lua`: the EW page drew the contacts with left and right swapped.
+- **Test missions (local, not in the repository):** `Saved Games/DCS/Missions/A-29B testes`, built by `Dev/missoes_teste/gera.lua` from the Quick Start "Takeoff" mission. The briefing of each one has the check list.
+  - 1 normal flight; 2 RWR (SA-8 ahead to the right, 55G6 ahead to the left, immortal on); 3 Hellfire on four BTR-82A; 4 hydraulic failure at 1 to 2 min and autopilot failure at 3 to 4 min; 5 wing torn off by G; 5b the same with immortal on; 6 belly landing for the bent propeller.
+  - Checked outside the game only: the files load as Lua, no repeated ids, valid archives. They were not opened in the mission editor.
