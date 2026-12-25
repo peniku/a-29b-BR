@@ -633,3 +633,10 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Stores of the lost wing kept flying in formation.** `weapon_system.lua` now jettisons the stations of a wing when its damage argument (225 / 224 left, 215 / 214 right) reaches 1. It also covers wings shot off.
 - **Checked outside the game:** selection and release of the new missile, jettison of the right stations, EW page names, sides and ranges, `missiles.lua` with stubbed DCS functions.
 - **To check in DCS:** contacts on the EW page and their side; Hellfire guidance and fit on the pylon; whether the Sidewinders and the rails also fall with the wing.
+
+### 2026-12-25 — Second DCS test by Pipo: EW contacts outside the screen, one Hellfire per pylon
+
+- **Confirmed in DCS:** the RWR now receives contacts (SA-10, P-19, E-3A), so the missing `RWR = "Abstract RWR"` was the cause.
+- **Contacts drawn outside the CMFD, over the scenery:** `move_up_down_using_parameter` works in metres, not in screen units. `CMFD_EW.lua` now multiplies the radius by `GetScale()`, as the FLIR page does.
+- **Two AGM-114 selected, one visible:** `dcs.log` had `Can't open model A29B_M272`. The rail did not load, its connectors were missing and both missiles sat on the same point. An adapter in `Elements` needs the name of the model file (`M272`).
+- **To check in DCS:** contacts inside the rings and on the right side; two missiles side by side on the rail; laser guidance; stores of a lost wing.

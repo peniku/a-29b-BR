@@ -329,13 +329,9 @@ declare_loadout({
 	Count				= 2,
 	Weight_Empty		= M272_MASS,
 	Weight				= M272_MASS + 2 * HELLFIRE.mass,
-	shape_table_data =
-	{
-		{name = "A29B_M272", file = "M272", life = 1, fire = {0, 1}, username = "A29B_M272", index = WSTYPE_PLACEHOLDER},
-	},
 	Elements =
 	{
-		{ShapeName = "A29B_M272", IsAdapter = true},
+		{ShapeName = "M272", IsAdapter = true},	-- must be the name of the model file: an own name is not found
 		{ShapeName = "A29B_AGM114K", connector_name = "Point001"},
 		{ShapeName = "A29B_AGM114K", connector_name = "Point003"},
 	},

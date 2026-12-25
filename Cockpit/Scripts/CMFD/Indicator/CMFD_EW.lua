@@ -47,5 +47,5 @@ ew_text("ew_range", CMFD_STRINGDEFS_DEF_X08, {CMFD_FONT_UD1_X, H2W_SCALE, 0}, {B
 for i = 1, EW_CONTACTS do
     ew_text("ew_contact_"..i, CMFD_STRINGDEFS_DEF_X08, EW_CENTER, {BRIGHT, "EW_"..i.."_RADIUS", "EW_"..i.."_AZ", "EW_"..i.."_TEXT"},
         {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"parameter_in_range", 1, 0.01, 2},
-         {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, EW_RADIUS}, {"rotate_using_parameter", 2, math.rad(1)}})
+         {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, EW_RADIUS * GetScale()}, {"rotate_using_parameter", 2, math.rad(1)}})
 end
