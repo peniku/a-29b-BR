@@ -58,7 +58,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.4.1`](https://github.com/peniku/a-29b-BR/releases/tag/v1.4.1) — Download `A-29B-v1.4.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v1.5.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.5.0) — Download `A-29B-v1.5.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
 > **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
 
@@ -168,7 +168,14 @@
 | **FLIR keeps the picture and the laser over and behind the aircraft**, with a faster turret and working `2X` zoom steps | `v1.4.1` |
 | **Autopilot `ALT` holds only the altitude** and leaves the heading free | `v1.4.1` |
 | **MAA-1B Piranha**, the Brazilian infrared air-to-air missile, on pylons 1 and 5 | `v1.3.2` |
-| **APKWS laser-guided rockets** (M151 and M282) on pylons 1, 2, 4 and 5, guided by the FLIR turret's laser; guidance not yet confirmed in the game | `v1.3.2` |
+| **APKWS laser-guided rockets** (M151 and M282) on pylons 1, 2, 4 and 5, guided by the FLIR turret's laser | `v1.3.2` |
+| **Radar warning receiver** with the `EW` page and continuous lock and launch alarms | `v1.5.0` |
+| **SAM sites of the mission on the `HSD` and `ADHSI`**, with their maximum range | `v1.5.0` |
+| **AGM-114K Hellfire** on the four wing pylons, guided by the FLIR turret's laser | `v1.5.0` |
+| **Voice and tone alarms:** stall, over G, speed, landing gear, altitude, bingo and more | `v1.5.0` |
+| **`ADHSI` views:** split, attitude only or map only | `v1.5.0` |
+| **A wing breaks off above its G limit, and the propeller stays bent after a ground strike** | `v1.5.0` |
+| **Working mission editor failures** (engine, `HYDRO`, `AUTOPILOT`), external fuel transfer switch, `PFL`, `BIT` and UFCP pages | `v1.5.0` |
 
 ---
 
@@ -177,7 +184,6 @@
 Remaining items, tracked in **[Issue #22](https://github.com/peniku/a-29b-BR/issues/22)**:
 
 - **Damage Model:** bullet-hole visuals on the nose and fuselage, a separating canopy, and hit-point tuning from flight feedback.
-- **Audio Warnings:** stall horn and `Vne` warning.
 - **Cold Start & Quality of Life:** full cockpit Cold Start audit with `A29B_EFM.dll`, and more ready-to-fly Caucasus QuickStart missions.
 - **Visuals & Night Ops:** Night/NVG cockpit & external lighting audit, plus remaining 3D/PBR cockpit upgrades (left console & Martin-Baker Mk.10LCX seat).
 
@@ -228,6 +234,23 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 1.5.0 (by Pipo) - 25 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v1.5.0.md`](./release_notes/RELEASE_NOTES_v1.5.0.md).
+
+### Added
+- **Radar warning receiver (`Cockpit/Scripts/Systems/rwr.lua`, `Systems/CMFD/ew.lua`, `Systems/alarm_rwr.lua`)** with the `EW` page and lock and launch alarms.
+- **SAM sites on the map (`Systems/CMFD/threats.lua`, `Systems/CMFD/map.lua`, `CMFD/Indicator/CMFD_MAP.lua`).**
+- **AGM-114K Hellfire (`missiles.lua`, `A-29B.lua`).**
+- **Voice and tone alarms (`Systems/alarm_voice.lua`, `Sounds/`).**
+- **`ADHSI` views (`CMFD/Indicator/CMFD_ADHSI.lua`).**
+- **Wing torn off by G, bent propeller, mission editor failures and fuel transfer (`FM/src/A29B_EFM.cpp`, `bin/A29B_EFM.dll`, `Shapes/a-29b*.EDM`).**
+- **UFCP pages** `CRUS`, `TK/L`, `ACAL` and cartridge points, and a countermeasures program key.
+
+### Fixed
+- The `HSD` was drawn on top of the `ADHSI` and was missing from its own page.
+- The `DEP`/`CTR` button of the `HSD`, the last flare and chaff, and `MARK` and `FIX` on the UFCP.
 
 ## Version 1.4.1 (by Pipo) - 24 Dec 2026 (hotfix)
 

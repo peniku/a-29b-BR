@@ -672,3 +672,4 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **RWR tones** (`alarm_rwr.lua`), as asked by Pipo: they go on until the WARNING button is pressed, even if the threat ends. After that they return with a worse threat, or with a new one after 3 s without the last. DCS's `LockNewUS` was not heard (cause not found), so the lock tone is now our own `ToneRwrLock` (five 1 kHz pulses per second).
 - **Checked outside the game:** all pages load, no repeated parent name, drawings of the three ADHSI views and of the HSD, 21 circles at once, tones in sequence.
 - **To check in DCS:** the three views, the HSD page back in its place, DEP/CTR, the lock tone and the WARNING button.
+- **Result:** all confirmed in DCS by Pipo on 2026-12-25 ("everything works"). Goes in `v1.5.0`.
