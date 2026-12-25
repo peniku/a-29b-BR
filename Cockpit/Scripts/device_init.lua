@@ -53,6 +53,12 @@ creators[devices.FLIR]		      = {"avSimplestFLIR"    ,LockOn_Options.script_path
 
 creators[devices.CLOCK]           = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/clock.lua"}
 
+-- Radar warning receiver. If DCS stops loading the cockpit because of it, set RWR_INSTALLED to false.
+RWR_INSTALLED = true
+if RWR_INSTALLED then
+    creators[devices.RWR]         = {"avSimpleRWR"           ,LockOn_Options.script_path.."Systems/rwr.lua"}
+end
+
 creators[devices.AUTOSTART]       = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/autostart.lua"}
 
 -- creators[devices.MAP]		      = {"LR::avSimplestMap"    ,LockOn_Options.script_path.."Systems/map.lua"}

@@ -37,6 +37,7 @@ dofile(LockOn_Options.script_path.."Systems/CMFD/ew.lua")
 dofile(LockOn_Options.script_path.."Systems/CMFD/adhsi.lua")
 dofile(LockOn_Options.script_path.."Systems/CMFD/ufcp.lua")
 dofile(LockOn_Options.script_path.."Systems/CMFD/eicas.lua")
+dofile(LockOn_Options.script_path.."Systems/CMFD/map.lua")
 
 dev:listen_command(device_commands.CMFD2OSS1)
 dev:listen_command(device_commands.CMFD2OSS2)
@@ -208,6 +209,7 @@ function update()
     update_adhsi()
     update_ufcp()
     update_eicas()
+    update_map()
    
 
     CMFD1_BRIGHT:set(2^(-10+cmfd_bright[1]*10))
@@ -254,6 +256,7 @@ function post_initialize()
     post_initialize_hud()
     post_initialize_sms()
     post_initialize_ew()
+    post_initialize_map()
     post_initialize_adhsi()
     post_initialize_ufcp()
     post_initialize_eicas()
@@ -285,6 +288,28 @@ CMFD[2]["SelRightName"]    = CMFD2SelRightName
 CMFD[2]["Sel"]             = CMFD2Sel
 CMFD[2]["On"]              = CMFD2On
 CMFD[2]["SwOn"]            = CMFD2SwOn
+
+-- MENU 2: MSMD RST and SG RST
+local FORMAT_DEFAULTS = {
+    {SUB_PAGE_ID.ADHSI, SUB_PAGE_ID.SMS},
+    {SUB_PAGE_ID.EICAS, SUB_PAGE_ID.NAV},
+}
+function cmfd_reset_formats()
+    for i, default in ipairs(FORMAT_DEFAULTS) do
+        CMFD[i]["Primary"]:set(0)
+        CMFD[i]["SelLeft"]:set(default[1])
+        CMFD[i]["SelRight"]:set(default[2])
+        CMFD[i]["SelLeftName"]:set(SUB_PAGE_NAME[default[1]])
+        CMFD[i]["SelRightName"]:set(SUB_PAGE_NAME[default[2]])
+        CMFD[i]["Sel"]:set(default[1])
+        CMFD[i]["Format"]:set(default[1])
+    end
+    CMFDDoi:set(1)
+end
+
+function cmfd_reset_brightness()
+    cmfd_bright[1], cmfd_bright[2] = 1, 1
+end
 
 function SetCommand(command,value)
     local cmfdnumber = 0

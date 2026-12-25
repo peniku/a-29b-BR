@@ -161,7 +161,7 @@ local function update_storages()
         
         if station_info.weapon.level2 == wsType_NURS then 
             wpn_sto_type[i+1] = WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_ROCKET
-        elseif is_wpn_laser_rocket(wname) then
+        elseif is_wpn_laser_rocket(wname) or is_wpn_laser_missile(wname) then
             wpn_sto_type[i+1] = WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_ROCKET
         elseif station_info.weapon.level2 == wsType_Bomb then
             wpn_sto_type[i+1] = WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_BOMB
@@ -192,6 +192,10 @@ local function update_storages()
     end
     WPN_GUNS_L:set(wpn_guns_l)
     WPN_GUNS_R:set(wpn_guns_r)
+end
+
+local function is_wpn_laser_guided(name)
+    return is_wpn_laser_rocket(name) or is_wpn_laser_missile(name)
 end
 
 local function update_ag_sel_next(byname)
@@ -291,6 +295,14 @@ local WPN_SIDEWINDER_STATUS_IDS = {
 }
 local sidewinder_status = WPN_SIDEWINDER_STATUS_IDS.STOPPED
 
+-- MISSILE knob of the audio panel. Full volume until the knob has been seen above zero once.
+local msl_knob_seen = false
+function missile_volume()
+    local knob = get_cockpit_draw_argument_value(768)
+    if knob > 0.01 then msl_knob_seen = true end
+    return msl_knob_seen and knob or 1
+end
+
 function check_sidewinder() 
     if wpn_aa_sel == 0 or (wpn_aa_sel ~= 0 and (wpn_sto_count[wpn_aa_sel] == 0 or wpn_sto_type[wpn_aa_sel] ~= WPN_WEAPON_TYPE_IDS.AA_IR_MISSILE)) then update_aa_sel_next(wpn_aa_sel ~= 0) end
     if (get_wpn_aa_msl_ready() or get_wpn_aa_msl_sim_ready()) and sidewinder_status == WPN_SIDEWINDER_STATUS_IDS.STOPPED then 
@@ -302,6 +314,7 @@ function check_sidewinder()
         aim9lock:stop()
         aim9seek:stop()
     elseif (get_wpn_aa_msl_ready() or get_wpn_aa_msl_sim_ready()) and sidewinder_status == WPN_SIDEWINDER_STATUS_IDS.SEEKING then
+        aim9seek:update(nil, missile_volume(), nil)
         if ir_missile_lock_param:get() == 1 then
             -- acquired lock
             sidewinder_status = WPN_SIDEWINDER_STATUS_IDS.LOCKED
@@ -328,7 +341,7 @@ function check_sidewinder()
                 ofs=ofs/max_dist -- normalize
                 snd_pitch = (1-ofs)*(gar8_snd_pitch_delta)+min_gar8_snd_pitch
             end
-            aim9lock:update(snd_pitch, nil, nil)
+            aim9lock:update(snd_pitch, missile_volume(), nil)
         end
     end
 end
@@ -595,6 +608,16 @@ local function calculate_laser_rocket(h0, x, y, z, p_pitch, p_roll, vx, vy, vz)
     return 0, 0, 0, -1, -1
 end
 
+-- Hellfire: the piper marks the point tracked by the FLIR. Without a FLIR point there is no piper.
+local function calculate_laser_missile(x, y, z)
+    local target = get_ccrp_flir_target(false)
+    if not target then return 0, 0, 0, -1, -1 end
+    local dx, dy, dz = target.lat_m - x, target.alt_m - y, target.lon_m - z
+    local az, el = get_hud_angles(dx, dy, dz)
+    local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+    return 1, az, el, dist, dist / 300      -- about 300 m/s average
+end
+
 local function  update_ccip()
     local valid = 0
     local az = 0
@@ -665,6 +688,8 @@ local function  update_ccip()
         elseif wpn_sto_type[wpn_ag_sel] == WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_BOMB then
             valid, az, el, travel_dist = Calculate()
             fly_time=travel_dist / gs
+        elseif is_wpn_laser_missile(wpn_sto_name[wpn_ag_sel]) then
+            valid, az, el, travel_dist, fly_time = calculate_laser_missile(x, y, z)
         elseif is_wpn_laser_rocket(wpn_sto_name[wpn_ag_sel]) then
             valid, az, el, travel_dist, fly_time = calculate_laser_rocket(h0, x, y, z, p_pitch, p_roll, Vx0, Vy0, Vz0)
         elseif wpn_sto_type[wpn_ag_sel] == WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_ROCKET then
@@ -925,10 +950,48 @@ local wpn_ripple_elapsed = 0
 
 local time_elapsed = 0
 
+-- Countermeasures program: one chaff and one flare per second, five times. Pressing it again stops it.
+CM_PROGRAM_COUNT = 5
+CM_PROGRAM_INTERVAL = 1
+cm_program_left = 0
+cm_program_wait = 0
+
+local function update_cm_program()
+    if cm_program_left <= 0 then return end
+    cm_program_wait = cm_program_wait - update_time_step
+    if cm_program_wait > 0 then return end
+    if dev:get_flare_count() > 0 then dev:drop_flare() end
+    if dev:get_chaff_count() > 0 then dev:drop_chaff() end
+    cm_program_left = cm_program_left - 1
+    cm_program_wait = CM_PROGRAM_INTERVAL
+end
+
+-- Stores fall with the wing that carried them. Draw arguments of the damage model: 1 = segment gone.
+-- station = index of the avionics (0 left outer, 1 left inner, 3 right inner, 4 right outer)
+local LOST_WING = {{args = {225, 224}, station = 0}, {args = {225}, station = 1}, {args = {215}, station = 3}, {args = {215, 214}, station = 4}}
+
+local function update_lost_wing()
+    for _, w in ipairs(LOST_WING) do
+        local gone = false
+        for _, arg in ipairs(w.args) do gone = gone or get_aircraft_draw_argument_value(arg) > 0.95 end
+        if not gone then
+            w.tries = nil
+        elseif (w.tries or 0) < 3 and time_elapsed >= (w.next_try or 0) then
+            if w.tries == nil or (wpn_sto_count[w.station + 1] or 0) > 0 then
+                dev:emergency_jettison(w.station)
+                dev:emergency_jettison_rack(w.station)
+            end
+            w.tries, w.next_try = (w.tries or 0) + 1, time_elapsed + 0.5
+        end
+    end
+end
+
 function update()
 
     time_elapsed = time_elapsed + update_time_step
+    update_cm_program()
     update_storages()
+    update_lost_wing()
     update_master_mode_changed()
 
 
@@ -1037,6 +1100,7 @@ dev:listen_command(iCommandPlaneWingtipSmokeOnOff)
 
 dev:listen_command(iCommandPlaneDropFlareOnce)
 dev:listen_command(iCommandPlaneDropChaffOnce)
+dev:listen_command(device_commands.CM_PROGRAM)
 
 dev:listen_command(Keys.iCommandPlanePickleOn)
 dev:listen_command(Keys.iCommandPlanePickleOff)
@@ -1143,7 +1207,7 @@ function SetCommand(command,value)
             wpn_ripple_elapsed = 0
             if master_mode == AVIONICS_MASTER_MODE_ID.CCRP then
                 wpn_ripple_count = wpn_ripple_count + 1
-            elseif ((master_mode == AVIONICS_MASTER_MODE_ID.CCIP or master_mode == AVIONICS_MASTER_MODE_ID.CCIP_R) and get_param_handle("HUD_CCIP_PIPER_HIDDEN"):get() == 1 and not is_wpn_laser_rocket(wpn_sto_name[wpn_ag_sel])) then
+            elseif ((master_mode == AVIONICS_MASTER_MODE_ID.CCIP or master_mode == AVIONICS_MASTER_MODE_ID.CCIP_R) and get_param_handle("HUD_CCIP_PIPER_HIDDEN"):get() == 1 and not is_wpn_laser_guided(wpn_sto_name[wpn_ag_sel])) then
                 local slide = HUD.FPM_SLIDE:get()
                 local vert = HUD.FPM_VERT:get()
             
@@ -1290,13 +1354,16 @@ function SetCommand(command,value)
             dev:set_target_range(travel_dist)
         end
     elseif command == iCommandPlaneDropFlareOnce then
-        if dev:get_flare_count() > 1 then 
+        if dev:get_flare_count() > 0 then
             dev:drop_flare()
         end
     elseif command == iCommandPlaneDropChaffOnce then
-        if dev:get_chaff_count() > 1 then 
+        if dev:get_chaff_count() > 0 then
             dev:drop_chaff()
         end
+    elseif command == device_commands.CM_PROGRAM and value == 1 then
+        cm_program_left = cm_program_left > 0 and 0 or CM_PROGRAM_COUNT
+        cm_program_wait = 0
     elseif command == iCommandPlaneWingtipSmokeOnOff then
         print_message_to_user("Smoke")
         dev:launch_station(6)

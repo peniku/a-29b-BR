@@ -27,6 +27,7 @@ local ENGINE = {
     THROTTLE = get_param_handle("ENGINE_THROTTLE")
 }
 local EFM_ENG_LIMIT_WARN = get_param_handle("EFM_ENG_LIMIT_WARN")
+local EFM_ENG_FIRE = get_param_handle("EFM_ENG_FIRE")
 
 local ENGINE_STATE_IDS = {
     CUTOFF = 0,
@@ -66,6 +67,8 @@ function update()
     end
     ENGINE.THROTTLE:set(throttle_position_wma:get_WMA(throttle))
 
+    -- Heavy combat damage with the engine still turning: fire warning until it is shut down
+    ENGINE_ON_FIRE:set((EFM_ENG_FIRE:get() == 1 and get_engine_ng() > 0.3) and 1 or 0)
     if is_engine_on_fire() then
         set_warning(WARNING_ID.FIRE, 1)
         fire_warning = 1
@@ -152,10 +155,10 @@ function engine_try_start()
     local bat_sw=get_cockpit_draw_argument_value(961) == 0
     local ign_sw=get_cockpit_draw_argument_value(922) >= 0
     local fuelbld_sw=get_cockpit_draw_argument_value(871) <= 0
-    local fuelmainpump_sw=get_cockpit_draw_argument_value(801) == 1
+    local fuelmainpump_sw=get_cockpit_draw_argument_value(801) > 0.5
     local pmu_sw=get_cockpit_draw_argument_value(921) == 1
     
-    if bat_sw and ign_sw and fuelbld_sw and pmu_sw then
+    if bat_sw and ign_sw and fuelbld_sw and fuelmainpump_sw and pmu_sw then
         debug_message_to_user("Starter On")
         dispatch_action(nil,iCommandEnginesStart,0)
     end

@@ -596,8 +596,27 @@ function update_flir()
     end
 end
 
+local TAC = {}
+for _, name in ipairs({"INDEX", "READY", "LAT", "LON", "RADIUS", "BRG", "DIST"}) do TAC[name] = get_param_handle("UFCP_TAC_" .. name) end
+
+-- Point asked by the UFCP pages TAC CTLN and TAC AVOID
+local function update_tac_point()
+    local index = TAC.INDEX:get()
+    if index == 0 then return end
+    local point = nav_fyt_list[index]
+    if not point then return TAC.READY:set(-index) end
+    local brg, dist = calc_brg_dist_elev(point.lat_m, point.lon_m, 0)
+    TAC.LAT:set(point.lat)
+    TAC.LON:set(point.lon)
+    TAC.RADIUS:set(point.radius or 0)       -- NM
+    TAC.BRG:set(math.deg(brg) % 360)
+    TAC.DIST:set(math.min(dist / 1852, 999))
+    TAC.READY:set(index)
+end
+
 function update_nav()
     update_fyt()
+    update_tac_point()
     update_flir()
 
     if nav_fyt_last ~= nav_fyt then

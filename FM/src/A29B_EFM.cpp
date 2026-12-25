@@ -173,6 +173,14 @@ struct Vec3 {
 // Combat damage: integrity per damage cell, 1.0 = intact, 0.0 = destroyed / torn off.
 // Array index 0 = left side, 1 = right side.
 // -----------------------------------------------------------------------------
+// Wing G limits. Above G_LIMIT_* the alarm sounds and the airframe shakes. Above G_BREAK_* for
+// G_BREAK_TIME seconds the more loaded wing tears off at the root. Heavy: more than 300 kg of stores.
+constexpr double G_LIMIT_POS       = 7.0,  G_LIMIT_NEG       = -3.5;
+constexpr double G_LIMIT_POS_HEAVY = 5.5,  G_LIMIT_NEG_HEAVY = -2.5;
+constexpr double G_BREAK_POS       = 9.45, G_BREAK_NEG       = -4.73;
+constexpr double G_BREAK_POS_HEAVY = 7.43, G_BREAK_NEG_HEAVY = -3.38;
+constexpr double G_BREAK_TIME      = 0.35; // s
+
 struct CombatDamage {
     double wing_in[2]   = {1.0, 1.0}; // WING_x_IN      (35 / 36)
     double wing_mid[2]  = {1.0, 1.0}; // WING_x_CENTER  (29 / 30)
@@ -366,9 +374,19 @@ struct A29BState {
     double overspeed_timer   = 0.0;
     double flap_overspd_tmr  = 0.0;
     double gear_overspd_tmr  = 0.0;
-    bool   wing_damaged      = false;
+    bool   wing_damaged      = false; // torn off by G or speed
+    int    torn_wing         = -1;    // 0 left, 1 right
     bool   flaps_jammed      = false;
     bool   gear_damaged      = false;
+
+    // Alarms for the cockpit (Systems/alarm_voice.lua), planned failures and fuel transfer
+    bool   stall_warn        = false;
+    bool   over_g_warn       = false;
+    bool   overspeed_warn    = false;
+    bool   eng_fire          = false; // engine shot through (combat damage only)
+    bool   fail_hyd          = false;
+    bool   fail_ap           = false;
+    bool   fuel_xfr_off      = false;
 
     // Shake & diagnostics
     double shake_amp        = 0.0;
@@ -395,6 +413,19 @@ struct A29BState {
     void*  h_gear_damaged   = nullptr;
     void*  h_flaps_jammed   = nullptr;
     void*  h_wing_damaged   = nullptr;
+    void*  h_stall_warn     = nullptr;
+    void*  h_over_g         = nullptr;
+    void*  h_overspeed      = nullptr;
+    void*  h_g_load         = nullptr;
+    void*  h_eng_damage     = nullptr;
+    void*  h_prop_damage    = nullptr;
+    void*  h_eng_fire       = nullptr;
+    void*  h_fail_hyd       = nullptr;
+    void*  h_fail_ap        = nullptr;
+    void*  h_fuel_leak      = nullptr;
+    void*  h_fuel_ext       = nullptr;
+    void*  h_fuel_xfr_off   = nullptr;
+    void*  h_mass           = nullptr;
     void*  h_ap_on          = nullptr;
     void*  h_ap_hdg         = nullptr;
     void*  h_ap_hdg_err     = nullptr;
@@ -405,6 +436,8 @@ struct A29BState {
 };
 
 A29BState S;
+
+double total_external_fuel();
 
 void init_cockpit_params_if_needed() {
     if (S.param_api_init) return;
@@ -428,6 +461,19 @@ void init_cockpit_params_if_needed() {
         S.h_gear_damaged   = get_h("EFM_GEAR_DAMAGED");
         S.h_flaps_jammed   = get_h("EFM_FLAPS_JAMMED");
         S.h_wing_damaged   = get_h("EFM_WING_DAMAGED");
+        S.h_stall_warn     = get_h("EFM_STALL_WARN");
+        S.h_over_g         = get_h("EFM_OVER_G");
+        S.h_overspeed      = get_h("EFM_OVERSPEED");
+        S.h_g_load         = get_h("EFM_G_LOAD");
+        S.h_eng_damage     = get_h("EFM_ENG_DAMAGE");
+        S.h_prop_damage    = get_h("EFM_PROP_DAMAGE");
+        S.h_eng_fire       = get_h("EFM_ENG_FIRE");
+        S.h_fail_hyd       = get_h("EFM_FAIL_HYD");
+        S.h_fail_ap        = get_h("EFM_FAIL_AP");
+        S.h_fuel_leak      = get_h("EFM_FUEL_LEAK");
+        S.h_fuel_ext       = get_h("EFM_FUEL_EXT");
+        S.h_fuel_xfr_off   = get_h("EFM_FUEL_XFR_OFF");
+        S.h_mass           = get_h("EFM_MASS");
         S.h_ap_on          = get_h("AP_ON");
         S.h_ap_hdg         = get_h("AP_HDG");
         S.h_ap_hdg_err     = get_h("AP_HDG_ERR");
@@ -459,6 +505,18 @@ void sync_cockpit_params() {
         if (S.h_gear_damaged)   set_n(S.h_gear_damaged,   S.gear_damaged   ? 1.0 : 0.0);
         if (S.h_flaps_jammed)   set_n(S.h_flaps_jammed,   S.flaps_jammed   ? 1.0 : 0.0);
         if (S.h_wing_damaged)   set_n(S.h_wing_damaged,   S.wing_damaged   ? 1.0 : 0.0);
+        if (S.h_stall_warn)     set_n(S.h_stall_warn,     S.stall_warn     ? 1.0 : 0.0);
+        if (S.h_over_g)         set_n(S.h_over_g,         S.over_g_warn    ? 1.0 : 0.0);
+        if (S.h_overspeed)      set_n(S.h_overspeed,      S.overspeed_warn ? 1.0 : 0.0);
+        if (S.h_g_load)         set_n(S.h_g_load,         S.g_load);
+        if (S.h_eng_damage)     set_n(S.h_eng_damage,     1.0 - S.eng_health);
+        if (S.h_prop_damage)    set_n(S.h_prop_damage,    1.0 - S.prop_health);
+        if (S.h_eng_fire)       set_n(S.h_eng_fire,       S.eng_fire       ? 1.0 : 0.0);
+        if (S.h_fail_hyd)       set_n(S.h_fail_hyd,       S.fail_hyd       ? 1.0 : 0.0);
+        if (S.h_fail_ap)        set_n(S.h_fail_ap,        S.fail_ap        ? 1.0 : 0.0);
+        if (S.h_fuel_leak)      set_n(S.h_fuel_leak,      std::min(S.dmg.tank[0], S.dmg.tank[1]) < 0.95 ? 1.0 : 0.0);
+        if (S.h_mass)           set_n(S.h_mass,           S.mass);
+        if (S.h_fuel_ext)       set_n(S.h_fuel_ext,       total_external_fuel());
     }
     if (S.param_api.pfn_ed_cockpit_parameter_value_to_number) {
         auto get_n = S.param_api.pfn_ed_cockpit_parameter_value_to_number;
@@ -471,6 +529,9 @@ void sync_cockpit_params() {
         if (S.h_ap_lat_bank)   get_n(S.h_ap_lat_bank,   lat_bank_v, false);
         if (S.h_ap_gs_active)  get_n(S.h_ap_gs_active,  gs_act_v,   false);
         if (S.h_ap_gs_pitch)   get_n(S.h_ap_gs_pitch,   gs_pitch_v, false);
+        double xfr_off_v = 0.0;
+        if (S.h_fuel_xfr_off)  get_n(S.h_fuel_xfr_off,  xfr_off_v,  false);
+        S.fuel_xfr_off    = (xfr_off_v > 0.5);
         S.ap_hdg_hold     = (ap_on_v > 0.5 && ap_hdg_v > 0.5);
         S.ap_hdg_err_deg  = clamp(hdg_err_v, -180.0, 180.0);
         S.ap_lat_active   = (lat_act_v > 0.5);
@@ -524,8 +585,11 @@ void reset_common_state() {
     S.flap_overspd_tmr  = 0.0;
     S.gear_overspd_tmr  = 0.0;
     S.wing_damaged      = false;
+    S.torn_wing         = -1;
     S.flaps_jammed      = false;
     S.gear_damaged      = false;
+    S.stall_warn = S.over_g_warn = S.overspeed_warn = false;
+    S.eng_fire = S.fail_hyd = S.fail_ap = S.fuel_xfr_off = false;
     S.shake_amp         = 0.0;
     S.prev_alpha_rad   = 0.0;
     S.prev_beta_rad    = 0.0;
@@ -542,7 +606,7 @@ double total_external_fuel() {
 }
 
 bool has_any_fuel() {
-    return S.unlimited_fuel || (S.internal_fuel > 0.1) || (total_external_fuel() > 0.1);
+    return S.unlimited_fuel || (S.internal_fuel > 0.1) || (!S.fuel_xfr_off && total_external_fuel() > 0.1);
 }
 
 // Propeller ground strike. The collision model has no blades, so DCS never reports this contact:
@@ -647,7 +711,10 @@ void update_engine(double dt, double u_air) {
         double gov_blend  = clamp((S.ng_rel - 0.646) / 0.12, 0.0, 1.0);
         target_np = 1200.0 * prop_curve + 800.0 * gov_blend;
     }
-    if (S.prop_health <= 0.0) target_np = 0.0;
+    if (S.prop_health <= 0.0) {            // blades broken on the ground: stops in about 1 s
+        target_np = 0.0;
+        S.np_rpm  = std::max(0.0, S.np_rpm - 800.0 * dt);
+    }
     double np_tau = (S.prop_health <= 0.0) ? 0.35 : (S.engine_running ? 0.8 : 3.2);
     if (!S.engine_running && !S.engine_starting && S.prop_health > 0.0 && S.np_rpm < 500.0) {
         // Last part of the shutdown: the free propeller coasts down on its own inertia. DCS ends
@@ -733,9 +800,9 @@ void update_engine(double dt, double u_air) {
 
     if (!S.unlimited_fuel && S.fuel_flow_kgps > 0.0) {
         double burned = S.fuel_flow_kgps * dt;
-        // Burn external tanks first, then internal
+        // Burn external tanks first, then internal (FUEL TRANSFER switch OFF: internal only)
         double rem = burned;
-        for (int i = 0; i < 8 && rem > 0.0; ++i) {
+        for (int i = 0; i < 8 && rem > 0.0 && !S.fuel_xfr_off; ++i) {
             if (S.external_fuel[i] > 0.0) {
                 double take = std::min(S.external_fuel[i], rem);
                 S.external_fuel[i] -= take;
@@ -798,7 +865,7 @@ void update_controls(double dt) {
     // Autopilot (smooth attitude, altitude, HDG, NAV waypoint, and ILS APR/GS when engaged)
     double ap_pitch_target_cmd = 0.0;
     double ap_roll_target_cmd  = 0.0;
-    if ((S.ap_att_hold || S.ap_alt_hold || S.ap_hdg_hold || S.ap_lat_active || S.ap_gs_active) && !S.ap_override) {
+    if ((S.ap_att_hold || S.ap_alt_hold || S.ap_hdg_hold || S.ap_lat_active || S.ap_gs_active) && !S.ap_override && !S.fail_ap) {
         double desired_pitch = S.ap_target_pitch;
         if (S.ap_gs_active) {
             desired_pitch = S.ap_gs_pitch_deg * DEG2RAD;
@@ -843,15 +910,21 @@ void update_controls(double dt) {
     S.rudder_input = move_toward(S.rudder_input, cmd_rudder, 5.5 * dt);
 
     // Gear, Flaps, Airbrake smooth transit (respecting overspeed jam damage)
-    if (!S.gear_damaged)  S.gear_pos  = move_toward(S.gear_pos,  S.gear_target,  dt / 4.5);
+    // Without hydraulics the gear only falls out, slowly, and the airbrake is blown closed
+    if (S.fail_hyd) {
+        if (S.gear_target < 0.5 && S.gear_pos > 0.0) S.gear_target = 1.0;
+        S.airbrake_target = 0.0;
+    }
+    if (!S.gear_damaged)  S.gear_pos  = move_toward(S.gear_pos,  S.gear_target,  dt / (S.fail_hyd ? 9.0 : 4.5));
     if (!S.flaps_jammed)  S.flaps_pos = move_toward(S.flaps_pos, S.flaps_target, dt / 3.5);
     S.airbrake_pos = move_toward(S.airbrake_pos, S.airbrake_target, dt / 2.0);
 
     // Wheel brakes (differential + common + key + parking brake)
     double common_brk = std::max(S.brake_both, S.brake_key ? 1.0 : 0.0);
     if (S.parking_brake) common_brk = 1.0;
-    S.brake_left_eff  = clamp(std::max(common_brk, S.brake_left_axis),  0.0, 1.0);
-    S.brake_right_eff = clamp(std::max(common_brk, S.brake_right_axis), 0.0, 1.0);
+    const double brk_max = S.fail_hyd ? 0.6 : 1.0; // emergency accumulator only: weaker brakes
+    S.brake_left_eff  = clamp(std::max(common_brk, S.brake_left_axis),  0.0, brk_max);
+    S.brake_right_eff = clamp(std::max(common_brk, S.brake_right_axis), 0.0, brk_max);
 
     // Right main wheel rotation animation (arg 103 in Shapes/a-29b.EDM, radius = 0.2815 m)
     constexpr double MAIN_WHEEL_CIRC = 2.0 * PI * 0.2815;
@@ -1103,10 +1176,11 @@ void compute_aerodynamics(double dt) {
     // -------------------------------------------------------------------------
     const double ias_kt = S.ias_mps * MPS2KT;
     S.g_load = Fy_aero / std::max(S.mass * 9.81, 1000.0);
-    const double g_lim_pos   = (stores_mass > 300.0) ? 5.5 : 7.0;
-    const double g_lim_neg   = (stores_mass > 300.0) ? -2.5 : -3.5;
-    const double g_break_pos = g_lim_pos * 1.35; // +9.45 G clean / +7.43 G loaded
-    const double g_break_neg = g_lim_neg * 1.35; // -4.73 G clean / -3.38 G loaded
+    const bool   heavy       = stores_mass > 300.0;
+    const double g_lim_pos   = heavy ? G_LIMIT_POS_HEAVY : G_LIMIT_POS;
+    const double g_lim_neg   = heavy ? G_LIMIT_NEG_HEAVY : G_LIMIT_NEG;
+    const double g_break_pos = heavy ? G_BREAK_POS_HEAVY : G_BREAK_POS;
+    const double g_break_neg = heavy ? G_BREAK_NEG_HEAVY : G_BREAK_NEG;
 
     const bool over_g = (S.g_load > g_break_pos || S.g_load < g_break_neg);
     S.over_g_timer = over_g ? (S.over_g_timer + dt) : std::max(0.0, S.over_g_timer - 2.0 * dt);
@@ -1121,7 +1195,16 @@ void compute_aerodynamics(double dt) {
     S.gear_overspd_tmr = over_vlo ? (S.gear_overspd_tmr + dt) : std::max(0.0, S.gear_overspd_tmr - dt);
 
     if (!S.immortal) {
-        if (S.over_g_timer > 0.35 || S.overspeed_timer > 1.5) S.wing_damaged = true;
+        if (!S.wing_damaged && (S.over_g_timer > G_BREAK_TIME || S.overspeed_timer > 1.5)) {
+            // Aileron adds lift on the wing that goes up: stick right loads the left wing (pulling),
+            // and the right wing when pushing. Without aileron, the wing ahead in the sideslip.
+            double left_load = (std::fabs(ail_tot) > 0.03) ? ail_tot : -S.beta_rad;
+            if (S.g_load < 0.0) left_load = -left_load;
+            S.torn_wing    = (left_load >= 0.0) ? 0 : 1;
+            S.wing_damaged = true;
+            // Same consequences as a wing shot off: lift, roll, drag, ailerons and fuel leak
+            S.dmg.wing_in[S.torn_wing] = 0.0;
+        }
         if (S.flap_overspd_tmr > 1.5)                         S.flaps_jammed = true;
         if (S.gear_overspd_tmr > 2.0)                         S.gear_damaged = true;
     }
@@ -1149,11 +1232,6 @@ void compute_aerodynamics(double dt) {
         fx_dmg -= drag * 2.0 * lost;
         my_dmg += drag * 1.2 * (yaw_l - yaw_r);
     }
-    if (S.wing_damaged) {
-        fy_dmg -= 0.35 * Fy_aero;
-        fx_dmg -= q * WING_AREA * 0.08;
-        mx_dmg += 22000.0 * clamp(q / 4000.0, 0.2, 2.0); // severe asymmetric wing roll
-    }
     if (S.flaps_jammed) {
         mx_dmg += 4500.0 * clamp(q / 3000.0, 0.2, 1.5);  // asymmetric flap jam roll
     }
@@ -1166,6 +1244,12 @@ void compute_aerodynamics(double dt) {
     const double buffet_a = alpha_stall_pos - 0.5 * DEG2RAD;
     const double buffet = std::max(stall_blend, 0.6 * smoothstep(buffet_a - 1.2 * DEG2RAD, buffet_a + 0.8 * DEG2RAD, alpha))
                         * clamp(q / 3500.0, 0.0, 1.0);
+    // Stall, over-G and speed alarms of the cockpit
+    const bool on_wheels = S.wow_nose || S.wow_left || S.wow_right;
+    S.stall_warn     = !on_wheels && ias_kt > 40.0 && alpha > buffet_a - 1.2 * DEG2RAD && alpha < 0.5 * PI;
+    S.over_g_warn    = S.g_load > g_lim_pos || S.g_load < g_lim_neg;
+    S.overspeed_warn = ias_kt > 340.0 || ((S.flaps_pos > 0.25 || S.gear_pos > 0.25) && ias_kt > 155.0);
+
     S.shake_amp = clamp(
         0.012 * S.torque_rel
         + 0.14 * buffet
@@ -1499,8 +1583,22 @@ static float steady_strut(int leg, float raw) {
     return drawn[leg];
 }
 
+// Hides the wing torn off by G or speed. DCS does not know about it (ed_fm_pop_simulation_event is
+// not used, it froze the game), so the damage arguments of the model are moved here.
+static void draw_torn_wing(float* array, size_t size) {
+    static const int ARGS[2][5] = {{225, 224, 223, 226, 227}, {215, 214, 213, 216, 217}}; // in, center, out, aileron, flap
+    static int drawn = -1;
+    if (size <= 227) return;
+    if (drawn >= 0 && drawn != S.torn_wing) for (int arg : ARGS[drawn]) array[arg] = 0.0f; // repaired
+    if (S.torn_wing >= 0) for (int arg : ARGS[S.torn_wing]) array[arg] = 1.0f;
+    drawn = S.torn_wing;
+}
+
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args_v2(float* array, size_t size) {
     if (!array) return;
+    draw_torn_wing(array, size);
+    // Bent and broken blades (PROP_BENT in a-29b.EDM), shown in place of the parked ones once stopped
+    if (size > 450) array[450] = (S.prop_health <= 0.0 && S.np_rpm < 1.0) ? 1.0f : 0.0f;
     if (size > 6) {
         if (strut_raw[0] >= 0.0f) array[1] = steady_strut(0, strut_raw[0]);
         if (strut_raw[1] >= 0.0f) array[6] = steady_strut(1, strut_raw[1]);
@@ -1583,6 +1681,8 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_release() {
     S.h_flaps_target   = nullptr;
     S.h_eng_limit_warn = nullptr;
     S.h_prop_reverse   = nullptr;
+    S.h_stall_warn = S.h_over_g = S.h_overspeed = S.h_g_load = S.h_eng_damage = S.h_prop_damage = S.h_eng_fire = nullptr;
+    S.h_fail_hyd = S.h_fail_ap = S.h_fuel_leak = S.h_fuel_ext = S.h_fuel_xfr_off = S.h_mass = nullptr;
     S.h_ap_on          = nullptr;
     S.h_ap_hdg         = nullptr;
     S.h_ap_hdg_err     = nullptr;
@@ -1748,7 +1848,13 @@ EXPORT_ED_FM_PHYSICS_IMP size_t ed_fm_debug_watch(int, char* buffer, size_t maxl
 }
 
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_plugin_data_install_path(const char*) {}
-EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_planned_failure(const char*) {}
+// Failures chosen in the mission editor (ids from the Failures table of A-29B.lua)
+EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_planned_failure(const char* id) {
+    if (!id || S.immortal) return;
+    if (!std::strcmp(id, "l_engine") || !std::strcmp(id, "r_engine")) S.eng_health = 0.0;
+    else if (!std::strcmp(id, "hydro"))                               S.fail_hyd   = true;
+    else if (!std::strcmp(id, "autopilot"))                           S.fail_ap    = true;
+}
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_damage(int Element, double element_integrity_factor) {
     if (S.immortal) return;
     const double intf = clamp(element_integrity_factor, 0.0, 1.0);
@@ -1756,6 +1862,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_damage(int Element, double element_integr
     switch (Element) {
         case 11: case 12: case 103: // Engine #1 (PT6A-68C)
             S.eng_health = std::min(S.eng_health, intf);
+            if (intf < 0.3) S.eng_fire = true;
             break;
         // Cell numbers: Scripts/Aircrafts/_Common/Damage.lua (odd = left, even = right on the wings)
         case 35: hit(S.dmg.wing_in[0]);  break;
@@ -1783,6 +1890,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_on_damage(int Element, double element_integr
 }
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_repair() {
     S.wing_damaged     = false;
+    S.torn_wing        = -1;
     S.flaps_jammed     = false;
     S.gear_damaged     = false;
     S.over_g_timer     = 0.0;
@@ -1794,10 +1902,13 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_repair() {
     S.prop_health      = 1.0;
     S.strike_shake     = 0.0;
     S.eng_limit_warn   = false;
+    S.eng_fire         = false;
+    S.fail_hyd         = false;
+    S.fail_ap          = false;
     S.dmg              = CombatDamage();
 }
 EXPORT_ED_FM_PHYSICS_IMP bool ed_fm_need_to_be_repaired() {
-    return S.wing_damaged || S.flaps_jammed || S.gear_damaged
+    return S.wing_damaged || S.flaps_jammed || S.gear_damaged || S.fail_hyd || S.fail_ap
         || S.eng_health < 0.95 || S.prop_health < 0.95 || S.dmg.worst() < 0.95;
 }
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_immortal(bool value) { S.immortal = value; }

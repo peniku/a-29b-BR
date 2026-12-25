@@ -7,7 +7,6 @@ dofile(LockOn_Options.script_path.."CMFD/CMFD_HSD_ID_defs.lua")
 local CMFDNumber=get_param_handle("CMFDNumber")
 local CMFDNu = CMFDNumber:get()
 
-local AVD_AREA_VERTEX_COUNT = get_param_handle("HSD_AVD_AREA_VERTEX_COUNT")
 
 DEFAULT_LEVEL = 9
 default_material = CMFD_FONT_DEF
@@ -37,15 +36,17 @@ stroke_fuzziness  = 0.3
 local HSI_radius = 0.3
 local HSI_tick_lenght = 0.035
 
-local HSI_Origin = addPlaceholder("HSI_Origin", {0, -0.33})
-local HSI_Origin_Rot = addPlaceholder("HSI_Origin_Rot", {0,0}, HSI_Origin.name)
+local HSI_Origin = addPlaceholder("HSD_HSI_Origin", {0, 0})        -- names must not repeat in another page
+HSI_Origin.element_params = {"HSD_HSI_ORIGIN"}
+HSI_Origin.controllers = {{"move_up_down_using_parameter", 0, GetScale()}}
+local HSI_Origin_Rot = addPlaceholder("HSD_HSI_Origin_Rot", {0,0}, HSI_Origin.name)
 HSI_Origin_Rot.element_params = {"AVIONICS_HDG"}
 HSI_Origin_Rot.controllers = {{"rotate_using_parameter", 0, math.rad(1)}}
 
 -- HSI
 for i = 0, 350, 10 do
     if i % 30 ~= 0 then
-        object = addStrokeLine("HSI_tick_"..i, HSI_tick_lenght, {HSI_radius * math.sin(math.rad(i)), HSI_radius * math.cos(math.rad(i))}, -i, HSI_Origin_Rot.name, nil, nil, nil, nil, "CMFD_IND_WHITE")
+        object = addStrokeLine("HSD_HSI_tick_"..i, HSI_tick_lenght, {HSI_radius * math.sin(math.rad(i)), HSI_radius * math.cos(math.rad(i))}, -i, HSI_Origin_Rot.name, nil, nil, nil, nil, "CMFD_IND_WHITE")
         object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT"}
         object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 0}, {"parameter_in_range", 2, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
     else
@@ -56,14 +57,14 @@ for i = 0, 350, 10 do
         elseif i == 270 then text = "W"
         else text = string.format("%02.0f", i/10)
         end
-        object = addStrokeText("HSI_text_"..i, text, CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {(HSI_radius+HSI_tick_lenght/2) * math.sin(math.rad(i)), (HSI_radius+HSI_tick_lenght/2) * math.cos(math.rad(i))}, HSI_Origin_Rot.name, nil, {"%s"},CMFD_FONT_W)
+        object = addStrokeText("HSD_HSI_text_"..i, text, CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {(HSI_radius+HSI_tick_lenght/2) * math.sin(math.rad(i)), (HSI_radius+HSI_tick_lenght/2) * math.cos(math.rad(i))}, HSI_Origin_Rot.name, nil, {"%s"},CMFD_FONT_W)
         object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "AVIONICS_HDG", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT"}
         object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 1, -math.rad(1)}, {"parameter_compare_with_number", 2, 0}, {"parameter_in_range", 3, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
     end
 end
 
 -- RAD SEL
-object = addStrokeText("HSI_RAD_SEL_text", "20", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {-0.9, 0.850}, nil, nil, {"%3.0f"})
+object = addStrokeText("HSD_HSI_RAD_SEL_text", "20", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {-0.9, 0.850}, nil, nil, {"%3.0f"})
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "HSD_RAD_SEL", "CMFD_HSD_FORMAT"}
 object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}, {"parameter_compare_with_number", 2, CMFD_HSD_FORMAT_IDS.HSD}}
 
@@ -78,22 +79,22 @@ object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_n
 -- GPS Arrow
 stroke_thickness  = 1.5 --0.25
 stroke_fuzziness  = 0.6
-local HSI_GPS_Origin = addPlaceholder("HSI_GPS_Origin", {0,0}, HSI_Origin_Rot.name)
+local HSI_GPS_Origin = addPlaceholder("HSD_HSI_GPS_Origin", {0,0}, HSI_Origin_Rot.name)
 HSI_GPS_Origin.element_params = {"ADHSI_GPS_HDG", "AVIONICS_ANS_MODE"}
 HSI_GPS_Origin.controllers = {{"rotate_using_parameter", 0, -math.rad(1)}, {"parameter_in_range",0 , -0.05, 360.05}, {"parameter_compare_with_number", 1, AVIONICS_ANS_MODE_IDS.GPS}}
-object = addStrokeBox("HSI_GPS_box", 0.02, 0.04, "CenterCenter", {0,-HSI_radius + 2* HSI_tick_lenght}, HSI_GPS_Origin.name, nil, "CMFD_IND_BLUE")
+object = addStrokeBox("HSD_HSI_GPS_box", 0.02, 0.04, "CenterCenter", {0,-HSI_radius + 2* HSI_tick_lenght}, HSI_GPS_Origin.name, nil, "CMFD_IND_BLUE")
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT"}
 object.controllers = {{"opacity_using_parameter", 0}}
-object = addStrokeBox("HSI_GPS_box1", 0.03, 0.03, "CenterCenter", {0,HSI_radius - 2* HSI_tick_lenght}, HSI_GPS_Origin.name, nil, "CMFD_IND_BLUE")
+object = addStrokeBox("HSD_HSI_GPS_box1", 0.03, 0.03, "CenterCenter", {0,HSI_radius - 2* HSI_tick_lenght}, HSI_GPS_Origin.name, nil, "CMFD_IND_BLUE")
 object.init_rot = {45}
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT"}
 object.controllers = {{"opacity_using_parameter", 0}}
 
 -- GPS DATA Indicator
-object = addStrokeText("HSI_GPS_DATA_text", "", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {-0.6, -0.086}, nil, nil, {"GPS\n", "%03.0f`\n", "%2.1f\n", "%02.0f:", "%02.0f"}, CMFD_FONT_B)
+object = addStrokeText("HSD_HSI_GPS_DATA_text", "", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {-0.6, -0.086}, nil, nil, {"GPS\n", "%03.0f`\n", "%2.1f\n", "%02.0f:", "%02.0f"}, CMFD_FONT_B)
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT",  "ADHSI_GPS_HDG", "ADHSI_GPS_DIST", "ADHSI_GPS_MIN", "ADHSI_GPS_SEC", "AVIONICS_ANS_MODE"}
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, -0.05, 360.05}, {"text_using_parameter", 1, 0}, {"text_using_parameter", 1, 1}, {"text_using_parameter", 2, 2}, {"text_using_parameter", 3, 3}, {"text_using_parameter", 4, 4}, {"parameter_compare_with_number", 5, AVIONICS_ANS_MODE_IDS.GPS}}
-object = addStrokeText("HSI_GPS_NOATA_text", "GPS\nXXX`\nX.XX\nXX:XX", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {-0.6, -0.086}, nil, nil, nil, CMFD_FONT_B)
+object = addStrokeText("HSD_HSI_GPS_NOATA_text", "GPS\nXXX`\nX.XX\nXX:XX", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {-0.6, -0.086}, nil, nil, nil, CMFD_FONT_B)
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT",  "ADHSI_GPS_HDG", "ADHSI_GPS_DIST", "ADHSI_GPS_MIN", "ADHSI_GPS_SEC", "AVIONICS_ANS_MODE"}
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, -1}, {"text_using_parameter", 1, 0}, {"text_using_parameter", 1, 1}, {"text_using_parameter", 2, 2}, {"text_using_parameter", 3, 3}, {"text_using_parameter", 4, 4}, {"parameter_compare_with_number", 5, AVIONICS_ANS_MODE_IDS.GPS}}
 
@@ -257,36 +258,27 @@ end
         object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 1}, {"parameter_compare_with_number", 6, 0}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_COLORS.PURPLE}}
     end
 
--- Avoid areas
-for k=110,130 do
-    for point=1,AVD_AREA_VERTEX_COUNT:get() do
-        -- ERROR the line should be dashed. I changed the addSimpleLine method, but apparently, it didn't work.
-        object = addSimpleLine(nil, 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, 0.1, 0.1, true, "CMFD_IND_RED")
-        object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_DIST", "CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_BRG", "CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_BRG2", "CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_X", "CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_Y", "CMFD_HSD_AVDAREA" .. k, "CMFD_HSD_FORMAT", "CMFD_HSD_INT_CHECKED"}
-        object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_compare_with_number", 6, 1}, {"parameter_in_range", 7, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 8, 0}}
-    end
-
-    object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {0,0}, HSI_Origin_Rot.name, nil, {" %2.0f"}, CMFD_FONT_R)
-    object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_AVDAREA" .. k .. "_DIST", "CMFD_HSD_AVDAREA" .. k .. "_BRG", "CMFD_HSD_AVDAREA" .. k .. "_ID", "AVIONICS_HDG", "CMFD_HSD_AVDAREA" .. k, "CMFD_HSD_FORMAT", "CMFD_HSD_INT_CHECKED"}
-    object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 1}, {"parameter_in_range", 6, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 7, 0}}
-end
-
 -- Ownship
-local mesh_poly
-mesh_poly                   = CreateElement "ceTexPoly"
-mesh_poly.name              = "adhsi_background" 
-mesh_poly.parent_element    = page_root.name
-mesh_poly.init_pos          = { 0, 0}
-mesh_poly.material          = "cmfd_tex_eicas"
-mesh_poly.primitivetype     = "triangles"
-mesh_poly.vertices          = { {-1, aspect}, {1,aspect}, {1,-aspect}, {-1, -aspect }}
-mesh_poly.indices           = default_box_indices
-mesh_poly.isvisible         = true
-mesh_poly.tex_coords 		= {{600/2048,800/2048}, {1200/2048,800/2048},{1200/2048,1600/2048},{600/2048,1600/2048}}
-mesh_poly.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT"}
-mesh_poly.controllers = {{"opacity_using_parameter", 0},{"parameter_in_range", 1, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
-AddElementObject2(mesh_poly)
-mesh_poly = nil
+-- Piece of the texture. x1, y1, x2, y2: its corners, in pixels of the 600 x 800 page; cx, cy: pixel at the origin of the parent
+local function add_texture(parent, x1, y1, x2, y2, cx, cy)
+    local mesh_poly = CreateElement "ceTexPoly"
+    mesh_poly.name = create_guid_string()
+    mesh_poly.parent_element = parent
+    mesh_poly.init_pos = {0, 0}
+    mesh_poly.material = "cmfd_tex_eicas"
+    mesh_poly.primitivetype = "triangles"
+    local l, r, t, b = (x1 - cx) / 300, (x2 - cx) / 300, (cy - y1) / 300, (cy - y2) / 300
+    mesh_poly.vertices = {{l, t}, {r, t}, {r, b}, {l, b}}
+    mesh_poly.indices = default_box_indices
+    mesh_poly.isvisible = true
+    local u, v = 600 / 2048, 800 / 2048
+    mesh_poly.tex_coords = {{u + x1 / 2048, v + y1 / 2048}, {u + x2 / 2048, v + y1 / 2048}, {u + x2 / 2048, v + y2 / 2048}, {u + x1 / 2048, v + y2 / 2048}}
+    mesh_poly.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT"}
+    mesh_poly.controllers = {{"opacity_using_parameter", 0},{"parameter_in_range", 1, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
+    AddElementObject2(mesh_poly)
+end
+add_texture(HSI_Origin.name, 255, 455, 345, 535, 300, 499)
+add_texture(page_root.name, 0, 600, 600, 630, 300, 400)
 
 -- OSS Menus
 

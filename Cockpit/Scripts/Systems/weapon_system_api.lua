@@ -183,6 +183,7 @@ WPN_WEAPONS_NAMES["{0D33DDAE-524F-4A4E-B5B8-621754FE3ADE}"] = "GBU16"
 WPN_WEAPONS_NAMES["{GBU_49}"]                               = "GBU49"
 WPN_WEAPONS_NAMES["{CBU_105}"]                              = "CBU105"
 WPN_WEAPONS_NAMES["AGM114x2_OH_58"]                         = "AGM114"
+WPN_WEAPONS_NAMES["{A29B_AGM114Kx2}"]                       = "AGM114"
 WPN_WEAPONS_NAMES["{BCE4E030-38E9-423E-98ED-24BE3DA87C32}"] = "MK82"
 WPN_WEAPONS_NAMES["{5335D97A-35A5-4643-9D9B-026C75961E52}"] = "CBU97"
 WPN_WEAPONS_NAMES["{Mk82SNAKEYE}"]                          = "MK82SE"
@@ -193,6 +194,11 @@ WPN_WEAPONS_NAMES["{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}"] = "MK20RE"
 -- APKWS: DCS declares it as a missile, the avionics handle it as a rocket
 function is_wpn_laser_rocket(name)
     return name == "AGR20" or name == "AGR20M"
+end
+
+-- Hellfire: also on the rocket path, but it flies to the laser spot, so it has no unguided aiming point
+function is_wpn_laser_missile(name)
+    return name == "AGM114"
 end
 
 function get_wpn_weapon_name(clsid)

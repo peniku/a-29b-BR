@@ -86,6 +86,8 @@ function post_initialize()
 	BFI_BARO_param:set(ALT_PRESSURE_STD)
 	-- set_aircraft_draw_argument_value(DRAW_FAN,-1)
     dev:performClickableAction(device_commands.EmerSpdBrk, -1, true)
+    dev:performClickableAction(device_commands.AUDIO_MSL_VOL, 0.8, true)
+    dev:performClickableAction(device_commands.AUDIO_VOL, 0.8, true)
 
 	-- set_aircraft_draw_argument_value(475,1)
 	-- set_aircraft_draw_argument_value(407,-1)
@@ -181,6 +183,12 @@ function update()
 end
 
 
+local iCommandViewPitCameraMoveUp = 484
+local iCommandViewPitCameraMoveDown = 485
+local iCommandViewPitCameraMoveStop = 490
+
+dev:listen_command(device_commands.SeatAdj)
+dev:listen_command(device_commands.EmerSpdBrk)
 dev:listen_command(iCommandAltimeterPressureIncrease)
 dev:listen_command(iCommandAltimeterPressureDecrease)
 
@@ -221,6 +229,10 @@ function SetCommand(command,value)
 		if value == 1 then 
 			bfi_bright = (bfi_bright + 0.1) % 1.0
 		end
+	elseif command == device_commands.SeatAdj then		-- moves the pilot's eyes while held
+		dispatch_action(nil, value > 0 and iCommandViewPitCameraMoveUp or value < 0 and iCommandViewPitCameraMoveDown or iCommandViewPitCameraMoveStop)
+	elseif command == device_commands.EmerSpdBrk and value > 0.5 then	-- CLOSE
+		dispatch_action(nil, Keys.PlaneAirBrakeOff)
 	end
 end
 

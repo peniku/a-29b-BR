@@ -561,3 +561,115 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Side effect:** hands off, propeller torque slowly banks the aircraft to the left (about 7 deg after 10 s, 43 deg of heading in 60 s). Use roll trim, or add `HDG`.
 - **Test:** 1 new check in `test_physics.cpp`.
 - **Status:** shipped in `v1.4.1`.
+
+### 2026-12-25 — Alarms, Hellfire, fuel transfer, planned failures (branch `pipo/systems-v1`, not tested in DCS)
+- **Goal:** fill the largest gaps in the aircraft systems. APKWS launch and laser guidance were confirmed in DCS by Pipo on this date.
+- **Voice and tone alarms** (`Systems/alarm_voice.lua`, new; `alarm.lua`, `alarm_api.lua`, 12 `.wav` and 12 `.sdef`): pull up, stall, over G, speed, landing gear, minimum (`DA/H` radar height), altitude (`DA/H` barometric), autopilot off, bingo, joker, plus a warning and a caution tone. One message at a time, the most important first; silent for 5 s after loading and without electrical power. The voice was made with the Microsoft Zira voice of Windows; no clear redistribution terms were found; Pipo decided to ship it in `v1.5.0`, a free, non-commercial mod.
+  - Limits come from the EFM: stall just before the buffet, over G at 7 / -3.5 G (5.5 / -2.5 G with stores), speed at 340 kt or 155 kt with gear or flaps. The `LMT` page limits are used only after the pilot changes them, because the defaults (220 kt, 0.45 Mach) are normal flight. The barometric altitude is also used only after it is changed from 2,000 ft.
+- **AGM-114** (`A-29B.lua`, `weapon_system.lua`, `weapon_system_api.lua`): `AGM114x2_OH_58` was commented out on the four wing pylons since commit `9bc59e5`; it is back. In CCIP the piper marks the point tracked by the FLIR. Without a FLIR point there is no piper, but the missile can still be released. Not known: how the launcher sits on the pylon, and if the missile follows the laser.
+- **EFM** (`FM/src/A29B_EFM.cpp`, `bin/A29B_EFM.dll`): new cockpit parameters `EFM_STALL_WARN`, `EFM_OVER_G`, `EFM_OVERSPEED`, `EFM_G_LOAD`, `EFM_ENG_DAMAGE`, `EFM_ENG_FIRE`, `EFM_PROP_DAMAGE`, `EFM_FAIL_HYD`, `EFM_FAIL_AP`, `EFM_FUEL_LEAK`, `EFM_FUEL_EXT`, and `EFM_FUEL_XFR_OFF` (input). No new exported function.
+  - Mission editor failures now work for `L-ENGINE` / `R-ENGINE` (engine stops), `HYDRO` (gear only falls, in 9 s; no airbrake; brakes at 60%) and `AUTOPILOT`. The other failures in the list still do nothing.
+  - Heavy combat damage to the engine turns on the `FIRE` warning.
+- **Fuel** (`fuel.lua`, `engine.lua`): `TRANSFER` at `OFF` keeps the fuel in the external tanks; the engine stops if the internal fuel ends. The main pump must be on `AUTO` to start the engine. `FUEL PRESS` and `FUEL XFER` cautions added.
+- **CMFD:** `PFL` lists active failures and `CLR` hides them; `BIT` shows the state of the systems instead of a debug list.
+- **UFCP:** `MARK` key 7 marks in the mode on the display (it always went back to `ONTOP`), so a FLIR point can be saved as a mark point. `FIX` uses its own mode, accepts the FLIR point and shows the distance to the waypoint. It still does not update the navigation.
+- **Other:** cabin pressure needs the engine and the air conditioner on; the `MSL` volume knob works; the last flare and the last chaff can be dropped; new key `Countermeasures Program Start/Stop` (5 pairs, 1 s apart).
+- **Checked outside the game:** 36 of 36 in `test_physics.cpp` (3 new); all changed Lua files compile; alarms, AGM-114 and APKWS selection and release, `PFL`, `BIT`, `MARK` and `FIX` run with stubbed DCS functions. The DLL has the same exported names.
+- **To check in DCS:** the mission loads (`Spawn Objects`); each voice and its volume; no false alarms in a normal circuit; AGM-114 fit, launch and laser guidance; `PFL` and `BIT` text; `MARK` with a FLIR point; cold start by hand and by auto start; a planned `HYDRO` failure.
+- **Still missing:** see block 2 below.
+- **Propeller after a strike (Issue #27):** not changed. The way the propeller speed is sent to DCS was corrected in `v1.2.0`, after the report, so first check if the problem still exists.
+
+### 2026-12-25 — Block 2: RWR, UFCP pages, dead controls (branch `pipo/systems-v1`, not tested in DCS)
+- **Goal:** fill the empty pages and the controls that did nothing.
+- **RWR and EW page** (`Systems/rwr.lua`, `CMFD/ew.lua`, `CMFD_EW.lua`, `devices.lua`, `device_init.lua`): native DCS device `avSimpleRWR`, up to 10 contacts, nose up, strong signals near the centre, `LOCK` and `LAUNCH` after the name. A name that starts with a number gets a `U` in front, because DCS turns text such as `29` into a number and drawing it crashes the game.
+  - **If the mission stops loading (`Spawn Objects`), set `RWR_INSTALLED = false` in `device_init.lua` and try again.** This is a new native device and the largest risk of this block.
+  - `SIGNAL` 1 search, 2 lock, 3 launch; `POWER` from 0 to 1; `AZIMUTH` in radians, positive to the left. Learned from how the community modules A-4E-C and UH-60L read the same device; no code copied. The first version of the page had left and right swapped, found in review.
+- **UFCP:**
+  - `FIX` closed by itself after 0.5 s (`ufcp_ins_only()` always returned to `MAIN`). The call was removed. The block 1 test had replaced that function, so it did not show the problem.
+  - `MARK` / `FIX` in `HUD` mode: the ground under the flight path marker, up to 20 km (`UFCP/designate.lua`, new). No point when climbing.
+  - `CRUS`: fuel flow, endurance, range, fuel at the waypoint. No wind forecast; it uses the present ground speed and fuel flow.
+  - `TK/L`: rotation, approach, touchdown and stall speeds for the present weight, from the 94 / 84 kt stall at 4,065 kg. The factors (1.1, 1.3, 1.15) are the usual ones, not from the manual.
+  - `ACAL`: barometric, GPS and radar altitude and the difference. It does not correct the altimeter.
+  - `TAC CTLN` / `TAC AVOID`: position, bearing, distance and radius of the cartridge points, read only.
+  - `IDNT` sends the identification for 18 s; key 3 on `MAIN` shows or hides `PFL` on the right CMFD.
+- **CMFD:** `MENU 2` `MSMD RST` restores the default pages and `SG RST` the brightness, from either CMFD. Old bug corrected: a home point on an empty waypoint stopped the update of both CMFDs (`eicas.lua`).
+- **Cockpit:** seat switch moves the pilot's eyes; emergency speed brake `CLOSE` retracts the brake; the `VOLUME` knob changes the alarm volume, never below 40%.
+- **EFM:** new output `EFM_MASS`. No new exported function.
+- **Checked outside the game:** 36 of 36 in `test_physics.cpp`; all changed Lua files compile; the UFCP and the CMFDs run complete, with stubbed DCS functions; the drawing of the EW page was only checked for structure.
+- **To check in DCS:** first, that the mission loads; then the EW page against a radar threat, `FIX`, `MARK` in `HUD` mode, each new page, seat and speed brake switches, alarm volume.
+- **Not done, and why:** `C/F`, `PARA`, `FTI` and data link pages (no description of what they do); ice (DCS gives no cloud or moisture data to the module); oxygen (no control in the cockpit; the cabin altitude alarms already exist); `COM3`, `COM4`, `ADF`, `NAV`, `MKR` audio knobs (no sound of our own to change); `DAY/NIGHT` (switch positions not confirmed); HF radio; rear seat.
+
+### 2026-12-25 — Wing torn off by G and bent propeller (branch `pipo/systems-v1`, not tested in DCS)
+- **Requests:** break the wing above a specific G; show a bent, broken and stopped propeller after it hits the ground (Issue #27).
+- **Wing** (`FM/src/A29B_EFM.cpp`): the limits are now constants at the top of the file (`G_LIMIT_*`, `G_BREAK_*`, `G_BREAK_TIME`). The values are the same as before:
+
+| | Alarm and shaking | Wing breaks (more than 0.35 s) |
+|---|---|---|
+| Up to 300 kg of stores | +7.0 / -3.5 G | +9.45 / -4.73 G |
+| More than 300 kg | +5.5 / -2.5 G | +7.43 / -3.38 G |
+
+  - Before, the wing "failed" with 35 % less lift and always rolled to the same side, with nothing to see. Now one whole wing tears off at the root, with the same physics as a wing shot off (half of the lift, roll, drag, fuel leak). The wing with more load goes first: stick right while pulling breaks the left wing. Speed above 385 KCAS for 1.5 s does the same.
+  - `ed_fm_pop_simulation_event`, the official way to tell DCS about the damage, is not used because it froze the game. The DLL moves the damage arguments of the model instead (225, 224, 223, 226, 227 left; 215, 214, 213, 216, 217 right).
+  - Reachable in level flight with full back stick (offline model): clean from about 310 kt, with 600 kg of stores from about 280 kt.
+- **Propeller** (`Shapes/a-29b.EDM` and the four LODs): new item `PROP_BENT`, made from the parked blades: five blades bent against the rotation, one of them snapped. Draw argument 450 shows it and hides the parked blades. Every other item and node was read back identical. The EFM sets the argument when the propeller is broken and stopped, and the propeller now stops in 0.7 s.
+- **Limits:** no wing debris; other players do not see either effect, because `net_animation` already has 39 entries for a limit of 32; the bent blades appear only for a broken propeller, not for light contact.
+- **Checked outside the game:** 41 of 41 in `test_physics.cpp` (5 new); same 46 exported names; the five models open in ModelViewer2 without model errors; pictures rendered in Blender.
+- **To check in DCS:** if DCS overwrites the damage arguments the wing stays visible; what happens to weapons and the wheel of the missing wing; the bent blades after a belly landing, and that no spinning blades are drawn over them; repair restores both.
+- **Rollback of the models (DCS closed):** `Dev/prop_bent_v1/voltar_helice_antiga.ps1` (local).
+
+### 2026-12-25 — Code review and test missions (branch `pipo/systems-v1`, not tested in DCS)
+
+- **Review of the branch:** one bug found and fixed, in `Systems/CMFD/ew.lua`: the EW page drew the contacts with left and right swapped.
+- **Test missions (local, not in the repository):** `Saved Games/DCS/Missions/A-29B testes`, built by `Dev/missoes_teste/gera.lua` from the Quick Start "Takeoff" mission. The briefing of each one has the check list.
+  - 1 normal flight; 2 RWR (SA-8 ahead to the right, 55G6 ahead to the left, immortal on); 3 Hellfire on four BTR-82A; 4 hydraulic failure at 1 to 2 min and autopilot failure at 3 to 4 min; 5 wing torn off by G; 5b the same with immortal on; 6 belly landing for the bent propeller.
+  - Checked outside the game only: the files load as Lua, no repeated ids, valid archives. They were not opened in the mission editor.
+
+### 2026-12-25 — First DCS test by Pipo and fixes (branch `pipo/systems-v1`)
+
+- **Confirmed in DCS by Pipo:** alarms; bent propeller after a ground strike ("perfect"); the wing tears off by G and disappears; the planned failures seem to work.
+- **RWR stayed on `RWR ON` with SA-3, SA-8 and SA-10 active.** `Sensors` in `A-29B.lua` was empty. The DCS aircraft that have an RWR, and the A-4E-C and UH-60L mods, declare `RWR = "Abstract RWR"`; now this one does too.
+- **EW page:** new `RNG` button (OSS 1), `FAR`, `MED`, `NEAR`. The receiver gives signal strength, not distance, so each step spreads the strong signals; weaker ones stay on the outer ring. Known radars show short names (`SA3`, `SA10`).
+- **Hellfire did not follow the laser.** The DCS AGM-114K seeker sees 8 degrees (APKWS: 40) and relies on the launching aircraft to point it. In level flight the spot is some 20 degrees below the nose. New own missile `A29B_AGM_114K` in `missiles.lua`, with the DCS airframe, motor and autopilot and a 60 degree seeker, on the DCS M272 rail (`{A29B_AGM114Kx2}`). It replaces `AGM114x2_OH_58` on the pylons, so saved missions must be loaded again with the new item.
+- **Stores of the lost wing kept flying in formation.** `weapon_system.lua` now jettisons the stations of a wing when its damage argument (225 / 224 left, 215 / 214 right) reaches 1. It also covers wings shot off.
+- **Checked outside the game:** selection and release of the new missile, jettison of the right stations, EW page names, sides and ranges, `missiles.lua` with stubbed DCS functions.
+- **To check in DCS:** contacts on the EW page and their side; Hellfire guidance and fit on the pylon; whether the Sidewinders and the rails also fall with the wing.
+
+### 2026-12-25 — Second DCS test by Pipo: EW contacts outside the screen, one Hellfire per pylon
+
+- **Confirmed in DCS:** the RWR now receives contacts (SA-10, P-19, E-3A), so the missing `RWR = "Abstract RWR"` was the cause.
+- **Contacts drawn outside the CMFD, over the scenery:** `move_up_down_using_parameter` works in metres, not in screen units. `CMFD_EW.lua` now multiplies the radius by `GetScale()`, as the FLIR page does.
+- **Two AGM-114 selected, one visible:** `dcs.log` had `Can't open model A29B_M272`. The rail did not load, its connectors were missing and both missiles sat on the same point. An adapter in `Elements` needs the name of the model file (`M272`).
+- **To check in DCS:** contacts inside the rings and on the right side; two missiles side by side on the rail; laser guidance; stores of a lost wing.
+
+### 2026-12-25 — RWR lock and launch tones; third DCS test by Pipo
+
+- **Confirmed in DCS by Pipo:** contacts inside the EW page, two Hellfires on the rail and laser guidance, wing torn off with its stores falling.
+- **New `Systems/alarm_rwr.lua`,** run by `alarm.lua`: DCS's own sounds `Aircrafts/Cockpits/RWR/LockNewUS` (a radar locked on us, `SIGNAL` 2) and `LaunchWarningUS` (missile guidance, `SIGNAL` 3), in their own channel so the voice alarms are still heard. The `avSimpleRWR` device does not play them by itself. `VOLUME` changes them, never below 40 %.
+- **Checked outside the game:** search is silent; lock, launch, back to lock, lost contact, RWR off, and launch together with a voice alarm.
+- **To check in DCS:** both tones are heard and stop when the threat ends.
+- **EW page kept as it is** (owner's decision). Threat rings belong on the HSD, as on the F-16.
+
+### 2026-12-25 — SAM rings of the mission on the HSD (as on the F-16)
+
+- **Goal:** show the enemy SAM sites known before take-off, with the maximum range of their type.
+- **New `Systems/CMFD/threats.lua`:** reads the mission that DCS leaves unpacked in `<temp>/DCS/Mission/mission`. The file is used only if it has our own route (`get_mission_route()`), which proves it is the mission being flown and gives our side. Any failure means no rings, never an error.
+- **Shown:** enemy vehicles of the `LAUNCHERS` table, launchers of one type within 5 km joined into one site. **Not shown:** groups hidden on the map or on the MFD, late activation, ships, guns.
+- **Fixed picture:** positions at the start of the mission. Moved or destroyed sites are not updated. The mission file has no live data.
+- **Ranges:** DCS's threat ranges as listed by the public pydcs project; SA-2, SA-5, Rapier and NASAMS match DCS's own open files.
+- **`hsd.lua`:** the 21 circles of the avoid areas are shared. The DTC has priority and keeps its numbers; the nearest SAM sites use the free ones and show a name. Lines are cut at the edge of the page. Updated 10 times per second instead of 50: `update_hsd` went from about 350 to 195 us per call outside the game.
+- **Pilot control:** `INT` on the DCTL page hides both, as it already did for the avoid areas.
+- **Checked outside the game** with the owner's mission (SA-3, SA-6, SA-10): rings at 20 and 80 NM, DTC area together with them, hidden groups, wrong mission, missing and broken file.
+- **To check in DCS:** rings and names on the page; a multiplayer client, where the unpacked mission may not exist.
+- **Not done:** AWACS tracks. No datalink device usable by a mod was found.
+
+### 2026-12-25 — HSD drawn over the ADHSI; ADHSI views; round rings; RWR tones until WARNING
+
+- **Pipo's test in DCS:** SAM rings shown and the launch tone heard. Problems: rings not round, HSD drawings over the attitude indicator of the ADHSI, no lock tone.
+- **Cause of the overlap:** since all the CMFD pages load as one page (Issue #15), they share one list of element names. `CMFD_HSD.lua` and `CMFD_ADHSI.lua` used the same names (`HSI_Origin`, `HSI_Origin_Rot`, `HSI_GPS_Origin`), so the HSD was drawn on the ADHSI, at the HSD range, and was missing from its own page. `CMFD_Menu1.lua` had the same problem with `osb_txt_*`. **Rule:** a name used as `parent_element` must not repeat in another page.
+- **New map** (`Systems/CMFD/map.lua`, `Indicator/CMFD_MAP.lua`, `CMFD_MAP_defs.lua`): one drawing for the HSD and the ADHSI, per CMFD, with the range of the page shown. 320 lines are shared by the circles according to their size (gap to a true circle up to 0.0015 of half the screen), and each circle is cut at the edge of the map. It replaces the 16-line circles of `hsd.lua`.
+- **ADHSI:** button OSS 25 `VIEW` changes between `SPLIT`, `ADI` (attitude only) and `HSI` (map only), separately for each CMFD. `RAD` (OSS 22/23) changes the range of the map in `SPLIT` and `HSI`. `DCLT` hides the rings and the extra waypoints.
+- **HSD:** the DEP/CTR button (OSS 7) used a parameter that was never created and gave a Lua error; it now moves the centre of the map. Rings and waypoints stop at the line above the message area.
+- **RWR tones** (`alarm_rwr.lua`), as asked by Pipo: they go on until the WARNING button is pressed, even if the threat ends. After that they return with a worse threat, or with a new one after 3 s without the last. DCS's `LockNewUS` was not heard (cause not found), so the lock tone is now our own `ToneRwrLock` (five 1 kHz pulses per second).
+- **Checked outside the game:** all pages load, no repeated parent name, drawings of the three ADHSI views and of the HSD, 21 circles at once, tones in sequence.
+- **To check in DCS:** the three views, the HSD page back in its place, DEP/CTR, the lock tone and the WARNING button.
+- **Result:** all confirmed in DCS by Pipo on 2026-12-25 ("everything works"). Goes in `v1.5.0`.

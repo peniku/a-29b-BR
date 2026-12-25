@@ -57,7 +57,14 @@ local function clamp_num(v, lo, hi)
     if v < lo then return lo elseif v > hi then return hi else return v end
 end
 
+local EFM_FAIL_AP = get_param_handle("EFM_FAIL_AP")
+
 function update()
+    if ap_on and EFM_FAIL_AP:get() == 1 then
+        ap_on = false
+        dispatch_action(nil, 408)       -- iCommandPlaneStabCancel
+    end
+
     AP_RP:set(ap_rp and 1 or 0)
     AP_HDG:set(ap_hdg and 1 or 0)
     AP_ALT:set(ap_alt and 1 or 0)
@@ -182,7 +189,7 @@ function SetCommand(command,value)
         if ap_on then
             ap_on = false
         else
-            ap_on = true
+            ap_on = EFM_FAIL_AP:get() ~= 1
         end
         -- dev:performClickableAction(device_commands.EngineStart, 0, true)
     elseif command == Keys.APDisengage and value == 1 then

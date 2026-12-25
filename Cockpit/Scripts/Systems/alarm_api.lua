@@ -86,6 +86,8 @@ VOICE_ID = {
     PULL_UP        = counter(),
     XFER_OVRD        = counter(),
     AUTOPILOT       = counter(),
+    BINGO           = counter(),
+    JOKER           = counter(),
 }
 
 -- alarm state 0 = off; 1 = on; 2 = acknowledged
@@ -118,12 +120,11 @@ function set_advice(id, state)
     end
 end
 
-function set_voice(id, state) -- TODO create voice alarms
-    state = state or 1
-    local alarm = GetDevice(devices.ALARM)
-    --if state == 0 then          alarm:SetCommand(device_commands.ALERTS_RESET_ADVICE,id)
-    --elseif state == 1 then      alarm:SetCommand(device_commands.ALERTS_SET_ADVICE,id)
-    --end
+-- Speaks a voice message once (see Systems/alarm_voice.lua)
+function set_voice(id, state)
+    if id and (state or 1) == 1 then
+        GetDevice(devices.ALARM):SetCommand(device_commands.ALERTS_SET_VOICE, id)
+    end
 end
 
 

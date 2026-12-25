@@ -605,5 +605,86 @@ int main() {
         ed_fm_repair();
     }
 
+    for (int leg = 0; leg < 3; ++leg) { ed_fm_suspension_info f = {}; ed_fm_suspension_feedback(leg, &f); } // off the ground
+
+    // Wing torn off by G: only above the break value, for long enough, on the loaded side
+    {
+        static float args[300];
+        auto pull = [&](double g, double stores, double roll, double secs, bool immortal = false) {
+            ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(true); ed_fm_set_immortal(immortal);
+            ed_fm_set_atmosphere(300.0, 286.2, 339.1, 1.19, 97773.0, 0, 0, 0); ed_fm_set_surface(-3000, -3000, 0, 0, 1, 0);
+            const double m = 3356.0 + S.internal_fuel + stores, v = 330.0 / MPS2KT;
+            ed_fm_set_external_fuel(0, stores, 0, 0, 0);
+            ed_fm_set_current_mass_state(m, -0.4697, -0.552, 0, 5800, 14500, 11500);
+            ed_fm_set_command(2002, (float)roll);
+            double a = 0.0;
+            for (double t = 0; t < secs; t += 0.006) {
+                ed_fm_set_current_state_body_axis(0, 0, 0, v * std::cos(a), -v * std::sin(a), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, a, 0);
+                ed_fm_simulate(0.006);
+                if (!S.wing_damaged) a = clamp(a + 0.004 * (g - S.g_load), -0.3, 0.3);
+            }
+            ed_fm_set_draw_args_v2(args, 300);
+            const int torn = S.torn_wing;
+            std::printf("        ask %.1f G, stores %.0f kg, stick %+.1f: %.2f G, torn wing %d\n", g, stores, roll, S.g_load, torn);
+            ed_fm_set_command(2002, 0.0f); ed_fm_set_immortal(false); ed_fm_set_external_fuel(0, 0, 0, 0, 0);
+            return torn; };
+        ok &= check(pull(9.0, 0, 0, 5) == -1 && args[225] == 0.0f && pull(9.8, 0, 1, 5) == 0 && args[225] == 1.0f && args[215] == 0.0f
+                    && pull(9.8, 0, -1, 5) == 1 && args[215] == 1.0f && args[225] == 0.0f && pull(-5.2, 0, 1, 5) == 1 && pull(-4.4, 0, 1, 5) == -1,
+                    "Wing tears off above the break G only, on the loaded side");
+        ok &= check(pull(6.8, 400, 1, 5) == -1 && pull(7.8, 400, 1, 5) == 0, "With heavy stores the wing breaks at a lower G");
+        ok &= check(pull(9.8, 0, 1, 5, true) == -1, "Immortal keeps the wing");
+        ed_fm_repair(); ed_fm_set_draw_args_v2(args, 300);
+        ok &= check(args[225] == 0.0f && args[215] == 0.0f && !ed_fm_need_to_be_repaired(), "Repair gives the wing back");
+    }
+
+    // Broken propeller: stops quickly, then the bent blades replace the parked ones; repair brings them back
+    {
+        static float args[500]; ed_fm_hot_start_in_air(); ed_fm_repair();
+        ed_fm_set_draw_args_v2(args, 500); const bool healthy = args[450] == 0.0f;
+        S.prop_health = 0.0; ed_fm_simulate(0.006); ed_fm_set_draw_args_v2(args, 500); const bool turning = args[450] == 0.0f && S.np_rpm > 100.0;
+        double t = 0; while (S.np_rpm >= 0.25 && t < 10) { ed_fm_simulate(0.006); t += 0.006; }
+        ed_fm_set_draw_args_v2(args, 500); const bool bent = args[450] == 1.0f;
+        ed_fm_repair(); ed_fm_set_draw_args_v2(args, 500);
+        std::printf("        propeller stopped in %.1f s\n", t);
+        ok &= check(healthy && turning && bent && t < 2.0 && args[450] == 0.0f, "Broken propeller stops and shows the bent blades until repair");
+    }
+
+    // Cockpit alarms: stall before full separation, speed only above the limit
+    {
+        auto fly = [&](double kt, double alpha_deg) {
+            ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(true);
+            ed_fm_set_atmosphere(300.0, 286.2, 339.1, 1.19, 97773.0, 0, 0, 0); ed_fm_set_surface(-3000, -3000, 0, 0, 1, 0);
+            ed_fm_set_current_mass_state(3900, -0.4697, -0.552, 0, 5800, 14500, 11500);
+            const double v = kt / MPS2KT, a = alpha_deg * DEG2RAD;
+            ed_fm_set_current_state_body_axis(0, 0, 0, v * std::cos(a), -v * std::sin(a), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, a, 0);
+            ed_fm_simulate(0.006); };
+        fly(220, 2.0);  const bool quiet = !S.stall_warn && !S.over_g_warn && !S.overspeed_warn;
+        fly(100, 13.0); const bool stall = S.stall_warn && !S.over_g_warn && !S.overspeed_warn;
+        fly(355, 0.5);  const bool speed = S.overspeed_warn && !S.stall_warn;
+        fly(300, 13.0); const bool g = S.over_g_warn;
+        ok &= check(quiet && stall && speed && g, "Stall, speed and over-G alarms fire only at their limits");
+        ed_fm_repair();
+    }
+
+    // Planned failures and the fuel transfer switch
+    {
+        ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(false);
+        ed_fm_set_current_state_body_axis(0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        ed_fm_set_internal_fuel(400.0); ed_fm_set_external_fuel(2, 200.0, 0, 0, 0);
+        auto run = [&](int n) { for (int i = 0; i < n; ++i) ed_fm_simulate(0.006); };
+        S.fuel_xfr_off = true;  run(1000); const bool held = S.external_fuel[2] == 200.0 && S.internal_fuel < 400.0;
+        const double left = S.internal_fuel;
+        S.fuel_xfr_off = false; run(1000); const bool used = S.external_fuel[2] < 200.0 && S.internal_fuel == left;
+        ok &= check(held && used, "Fuel transfer switch keeps or uses the external fuel");
+        ed_fm_set_external_fuel(2, 0.0, 0, 0, 0);
+
+        ed_fm_on_planned_failure("hydro"); ed_fm_set_command(CMD_AIRBRAKE_ON, 1.0f); ed_fm_set_command(CMD_GEAR_DOWN, 1.0f);
+        run(1700); const bool hyd = S.airbrake_pos < 0.01 && S.gear_pos > 0.99;
+        ed_fm_set_command(CMD_GEAR_UP, 1.0f); run(500); const bool stays = S.gear_pos > 0.99;
+        ed_fm_on_planned_failure("l_engine"); run(10); const bool eng = !S.engine_running && !S.eng_fire;
+        const bool need = ed_fm_need_to_be_repaired(); ed_fm_repair();
+        ok &= check(hyd && stays && eng && need && !S.fail_hyd && !ed_fm_need_to_be_repaired(), "Planned hydraulic and engine failures, and repair");
+    }
+
     return ok ? 0 : 1;
 }

@@ -1162,3 +1162,8 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - Not measured: FPS and frame time in DCS, on screen or in VR.
 - Cost: DDS files are larger on disk than PNG, so the replaced files grew from about 710 MB to 1.2 GB.
 - Status: prepared for `v1.4.0`; frame rate not measured. Undo: `Dev/otim_v1/instalar_otim_v1.ps1 -Desfazer`.
+
+## Bent propeller after a ground strike (December 25, 2026)
+- **Branch:** `pipo/systems-v1`, by Pipo. Not tested in DCS.
+- **Files:** `Shapes/a-29b.EDM`, `a-29b_lod1` to `a-29b_lod4`. New render item `PROP_BENT` on a new visibility node (argument 450, visible at 1). Node 120 (parked blades) is hidden by the same argument. Same material and textures as the parked blades.
+- Details, limits and test list: `FM_INVESTIGATION.md`, entry of the same date.

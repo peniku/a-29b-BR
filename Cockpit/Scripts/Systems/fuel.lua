@@ -1,5 +1,7 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
+dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
+dofile(LockOn_Options.script_path.."Systems/engine_api.lua")
 
 startup_print("fuel: load")
 
@@ -10,7 +12,28 @@ make_default_activity(update_time_step)
 
 local sensor_data = get_base_data()
 
+local EFM_FUEL_XFR_OFF = get_param_handle("EFM_FUEL_XFR_OFF")     -- read by A29B_EFM.dll: 1 keeps the fuel in the external tanks
+local EFM_FUEL_EXT = get_param_handle("EFM_FUEL_EXT")             -- kg left in the external tanks
+
+local press_caution, xfer_caution = false, false
+
 function update()
+    -- TRANSFER switch: 1 U-WING, 0 VENTRAL-AUTO, -1 OFF
+    local xfr_off = get_cockpit_draw_argument_value(803) < -0.5
+    EFM_FUEL_XFR_OFF:set(xfr_off and 1 or 0)
+
+    local running = get_engine_ng() > 0.5
+    local press = running and get_cockpit_draw_argument_value(801) < 0.5
+    if press ~= press_caution then
+        press_caution = press
+        set_caution(CAUTION_ID.FUEL_PRESS, press and 1 or 0)
+    end
+
+    local xfer = running and xfr_off and EFM_FUEL_EXT:get() > 1
+    if xfer ~= xfer_caution then
+        xfer_caution = xfer
+        set_caution(CAUTION_ID.FUEL_XFER, xfer and 1 or 0)
+    end
 end
 
 function post_initialize()

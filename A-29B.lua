@@ -251,6 +251,7 @@ A_29B =  {
 		},
 
 		Sensors = {
+			RWR = "Abstract RWR",	-- without it DCS sends no contact to the avSimpleRWR device
 		},
 
 		HumanRadio = {
@@ -353,7 +354,7 @@ A_29B =  {
 					{ CLSID = "{LAU-131 - 7 AGR-20 M282}" }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
 
 					-- { CLSID = "{CBU_105}" ,arg_increment = 0.0}, 		-- CBU-105	
-					-- { CLSID	= "AGM114x2_OH_58" }, 						--"AGM-114K * 2"
+					{ CLSID	= "{A29B_AGM114Kx2}" },    						--"AGM-114K * 2"
 					-- { CLSID = "{GBU_49}" ,arg_increment = 0.10 }, 		--FRENCH GBU-49
 
 					{ CLSID = "<CLEAN>", arg_value = 1 }, -- CLEAN --
@@ -383,7 +384,7 @@ A_29B =  {
 					{ CLSID = "{LAU-131 - 7 AGR-20 M282}" }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
 
 					-- { CLSID = "{CBU_105}" ,arg_increment = 0.0}, 		-- CBU-105	
-					-- { CLSID	= "AGM114x2_OH_58" }, 						--"AGM-114K * 2"
+					{ CLSID	= "{A29B_AGM114Kx2}" },    						--"AGM-114K * 2"
 					-- { CLSID = "{GBU_49}" ,arg_increment = 0.10 }, 		--FRENCH GBU-49
 	
 					{ CLSID = "<CLEAN>", arg_value = 1 }, -- CLEAN --
@@ -434,7 +435,7 @@ A_29B =  {
 					{ CLSID = "{LAU-131 - 7 AGR-20 M282}" }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
 
 					-- { CLSID = "{CBU_105}" ,arg_increment = 0.0}, 		-- CBU-105	
-					-- { CLSID	= "AGM114x2_OH_58" }, 						--"AGM-114K * 2"
+					{ CLSID	= "{A29B_AGM114Kx2}" },    						--"AGM-114K * 2"
 					-- { CLSID = "{GBU_49}" ,arg_increment = 0.10 }, 		--FRENCH GBU-49
 
 					{ CLSID = "<CLEAN>", arg_value = 1 }, -- CLEAN --
@@ -465,7 +466,7 @@ A_29B =  {
 					{ CLSID = "{LAU-131 - 7 AGR-20 M282}" }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
 
 					-- { CLSID = "{CBU_105}" ,arg_increment = 0.0}, 		-- CBU-105	
-					-- { CLSID	= "AGM114x2_OH_58" }, 						--"AGM-114K * 2"
+					{ CLSID	= "{A29B_AGM114Kx2}" },    						--"AGM-114K * 2"
 					-- { CLSID = "{GBU_49}" ,arg_increment = 0.10 }, 		--FRENCH GBU-49
 
 					{ CLSID = "<CLEAN>", arg_value = 1 }, -- CLEAN --

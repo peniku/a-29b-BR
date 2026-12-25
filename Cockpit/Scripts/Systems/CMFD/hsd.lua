@@ -1,5 +1,6 @@
 dofile(LockOn_Options.script_path.."Systems/ufcp_api.lua")
 dofile(LockOn_Options.script_path.."CMFD/CMFD_HSD_ID_defs.lua")
+dofile(LockOn_Options.script_path.."CMFD/CMFD_MAP_defs.lua")
 
 local hsd_rad_sel = 20
 
@@ -12,6 +13,9 @@ local ADHSI_DTK_DIST = get_param_handle("ADHSI_DTK_DIST")
 local ADHSI_DTK = get_param_handle("ADHSI_DTK")
 local CMFD_NAV_FYT = get_param_handle("CMFD_NAV_FYT")
 local HSD_DL_MODE = get_param_handle("CMFD_HSD_DL_MODE")
+
+local HSD_HSI_ORIGIN = get_param_handle("HSD_HSI_ORIGIN")
+HSD_HSI_ORIGIN:set(CMFD_MAP.HSD_DEP_Y)
 
 local HSD_DEP_CHECKED = get_param_handle("CMFD_HSD_DEP_CHECKED")
 local HSD_SYM_CHECKED = get_param_handle("CMFD_HSD_SYM_CHECKED")
@@ -44,16 +48,11 @@ HSD_DL_MODE:set(CMFD_HSD_DL_IDS.ALL)
 
 local format = CMFD_HSD_FORMAT_IDS.HSD
 
-local AVD_AREA_VERTEX_COUNT = 16
-local HSD_AVD_AREA_VERTEX_COUNT = get_param_handle("HSD_AVD_AREA_VERTEX_COUNT")
-HSD_AVD_AREA_VERTEX_COUNT:set(AVD_AREA_VERTEX_COUNT)
-
 local HSD = {
     WP = {},
     FLT_AREA = {},
     FLT_AREA_LABEL = {},
-    CNT_LINE = {},
-    AVD_AREA = {}
+    CNT_LINE = {}
 }
 
 local function calc_brg_dist_elev_time(dest_lat_m, dest_lon_m, dest_alt_m, orig_lat_m, orig_lon_m, orig_alt_m)
@@ -79,6 +78,14 @@ local function coord_project(orig_lat_m, orig_lon_m, brg, dist)
     return orig_lat_m, orig_lon_m
 end
 
+local AVIONICS_HDG = get_param_handle("AVIONICS_HDG")
+-- Distance on the HSD, in radii of the compass rose; 0 (hidden) below the map
+local function hsd_distance(brg, distance)
+    distance = distance * 0.000539957 / hsd_rad_sel
+    local height = distance * CMFD_MAP.HSD_RADIUS * math.cos(math.rad(brg - AVIONICS_HDG:get()))
+    return height + HSD_HSI_ORIGIN:get() > CMFD_MAP.HSD_BOTTOM + 0.04 and distance or 0
+end
+
 local function update_waypoints()
     for k=1,100 do
         if nav_fyt_list[k] and nav_fyt_list[k].lat >= -90 and nav_fyt_list[k].lat <= 90 and nav_fyt_list[k].lon >= -180 and nav_fyt_list[k].lon <= 180 then
@@ -92,10 +99,10 @@ local function update_waypoints()
 
             HSD.WP[k].ID:set(string.format("%02d", k-1))
             HSD.WP[k].BRG:set(hdg)
-            HSD.WP[k].DIST:set(distance * 0.000539957 / hsd_rad_sel)
+            HSD.WP[k].DIST:set(hsd_distance(hdg, distance))
 
             HSD.WP[k].DTK_BRG:set(hdg)
-            HSD.WP[k].DTK_DIST:set(distance * 0.000539957 / hsd_rad_sel)
+            HSD.WP[k].DTK_DIST:set(hsd_distance(hdg, distance))
             HSD.WP[k].DTK:set((ADHSI_DTK:get() == 1 and CMFD_NAV_FYT:get() == k-1) and 1 or 0)
 
             if ADHSI_DTK:get() == 1 and CMFD_NAV_FYT:get() == k-1 then 
@@ -105,7 +112,7 @@ local function update_waypoints()
                 hdg = math.deg(hdg) % 360
 
                 HSD.WP[k].BRG:set(hdg)
-                HSD.WP[k].DIST:set(distance * 0.000539957 / hsd_rad_sel)
+                HSD.WP[k].DIST:set(hsd_distance(hdg, distance))
             end
 
 
@@ -250,68 +257,10 @@ local function update_flight_areas()
     end
 end
 
-local function update_avoid_areas()
-    for k=110,130 do
-        if nav_fyt_list[k] and nav_fyt_list[k].lat >= -90 and nav_fyt_list[k].lat <= 90 and nav_fyt_list[k].lon >= -180 and nav_fyt_list[k].lon <= 180 then
-            local dest_lat_m = nav_fyt_list[k].lat_m
-            local dest_lon_m = nav_fyt_list[k].lon_m
-            local dest_alt_m = nav_fyt_list[k].altitude / 3.28084
-            local radius = nav_fyt_list[k].radius
-
-            local hdg, distance = calc_brg_dist_elev_time(dest_lat_m, dest_lon_m, dest_alt_m)
-            hdg = math.deg(hdg) % 360
-
-            HSD.AVD_AREA[k].BOOL:set(1)
-            HSD.AVD_AREA[k].ID:set(string.format("%2d", k-110))
-            HSD.AVD_AREA[k].BRG:set(hdg)
-            HSD.AVD_AREA[k].DIST:set(distance * 0.000539957 / hsd_rad_sel)
-
-            for point=1,AVD_AREA_VERTEX_COUNT do
-                local point_bearing = point * 360 / AVD_AREA_VERTEX_COUNT
-                local point_origin_lat_m, point_origin_lon_m = coord_project(dest_lat_m, dest_lon_m, point_bearing, radius/0.000539957)
-                
-                hdg, distance = calc_brg_dist_elev_time(point_origin_lat_m, point_origin_lon_m, 0)
-                hdg = math.deg(hdg) % 360
-
-                HSD.AVD_AREA[k].POINT[point].BRG:set(hdg)
-                HSD.AVD_AREA[k].POINT[point].DIST:set(distance * 0.000539957 / hsd_rad_sel)
-
-                local next_point = point + 1
-                if point == AVD_AREA_VERTEX_COUNT then
-                    next_point = 1
-                end
-                point_bearing = next_point * 360 / AVD_AREA_VERTEX_COUNT
-
-                local point_dest_lat_m, point_dest_lon_m = coord_project(dest_lat_m, dest_lon_m, point_bearing, radius/0.000539957)
-                hdg, distance = calc_brg_dist_elev_time(point_dest_lat_m, point_dest_lon_m, 0, point_origin_lat_m, point_origin_lon_m, 0)
-                hdg = math.deg(hdg) % 360
-
-                HSD.AVD_AREA[k].POINT[point].BRG2:set(hdg) -- Angle to next point
-                HSD.AVD_AREA[k].POINT[point].X:set(0)
-                HSD.AVD_AREA[k].POINT[point].Y:set(distance * 0.000539957 / hsd_rad_sel)
-            end
-        else
-            HSD.AVD_AREA[k].BOOL:set(0)
-            HSD.AVD_AREA[k].ID:set(string.format("%2d", k-110))
-            HSD.AVD_AREA[k].BRG:set(0)
-            HSD.AVD_AREA[k].DIST:set(0)
-
-            for point=1,AVD_AREA_VERTEX_COUNT do
-                HSD.AVD_AREA[k].POINT[point].BRG:set(0)
-                HSD.AVD_AREA[k].POINT[point].BRG2:set(0)
-                HSD.AVD_AREA[k].POINT[point].DIST:set(0)
-                HSD.AVD_AREA[k].POINT[point].X:set(0)
-                HSD.AVD_AREA[k].POINT[point].Y:set(0)
-            end
-        end
-    end
-end
-
 function update_hsd()
     update_waypoints()
     update_contact_line()
     update_flight_areas()
-    update_avoid_areas()
 
     HSD_RAD_SEL:set(hsd_rad_sel)
 
@@ -343,9 +292,9 @@ function SetCommandHsd(command,value, CMFD)
                 HSD_DEP_CHECKED:set(1 - HSD_DEP_CHECKED:get())
 
                 if HSD_DEP_CHECKED:get() == 1 then
-                    HSD_HSI_ORIGIN:set(-0.33)
+                    HSD_HSI_ORIGIN:set(CMFD_MAP.HSD_DEP_Y)
                 else
-                    HSD_HSI_ORIGIN:set(0)
+                    HSD_HSI_ORIGIN:set(CMFD_MAP.HSD_CTR_Y)
                 end
             -- Toggle SYM
             elseif (command==device_commands.CMFD1OSS9 or command==device_commands.CMFD2OSS9) then
@@ -478,25 +427,4 @@ function post_initialize_hsd()
             Y = get_param_handle("CMFD_HSD_CNTLINE" .. k .. "_Y")
         }
     end
-
-    for k=110,130 do
-        HSD.AVD_AREA[k] = {
-            BOOL = get_param_handle("CMFD_HSD_AVDAREA" .. k .. ""),
-            ID = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_ID"),
-            BRG = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_BRG"),
-            DIST = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_DIST"),
-            POINT = {}
-        }
-
-        for point=1,AVD_AREA_VERTEX_COUNT do
-            HSD.AVD_AREA[k].POINT[point] = {
-                BRG = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_BRG"),
-                BRG2 = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_BRG2"),
-                DIST = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_DIST"),
-                X = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_X"),
-                Y = get_param_handle("CMFD_HSD_AVDAREA" .. k .. "_POINT" .. point .. "_Y")
-            }
-        end
-    end
-
 end
