@@ -136,6 +136,7 @@ join(res.keyCommands,{
 -- {down = iCommandPlaneDropSnarOnce,                          up = iCommandPlaneDropSnarOnceOff,                  name = _('Countermeasures Release'),	                        category = _('Countermeasures') , features = {"Countermeasures"}},
 {down = iCommandPlaneDropFlareOnce,		                                                                        name = _('Countermeasures Flares Dispense'),					category = _('Countermeasures') , features = {"Countermeasures"}},
 {down = iCommandPlaneDropChaffOnce,		                                                                        name = _('Countermeasures Chaff Dispense'),						category = _('Countermeasures') , features = {"Countermeasures"}},
+{down = device_commands.CM_PROGRAM, name = _('Countermeasures Program Start/Stop'), category = _('Countermeasures'), value_down = 1.0, cockpit_device_id = devices.WEAPON_SYSTEM, features = {"Countermeasures"}},
 
 
 -- UFCP 

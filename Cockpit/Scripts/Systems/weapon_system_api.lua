@@ -195,6 +195,11 @@ function is_wpn_laser_rocket(name)
     return name == "AGR20" or name == "AGR20M"
 end
 
+-- Hellfire: also on the rocket path, but it flies to the laser spot, so it has no unguided aiming point
+function is_wpn_laser_missile(name)
+    return name == "AGM114"
+end
+
 function get_wpn_weapon_name(clsid)
     return WPN_WEAPONS_NAMES[clsid] or "NONAME"
 end

@@ -163,6 +163,7 @@ join(res.keyCommands,{
 -- {combos = {{key = 'Q'}},							                    down = iCommandPlaneDropSnarOnce,                   up = iCommandPlaneDropSnarOnceOff,          name = _('Countermeasures Release'),	                        category = _('Countermeasures') , features = {"Countermeasures"}},
 {combos = {{key = 'Delete'}},						                    down = iCommandPlaneDropFlareOnce,		                                                        name = _('Countermeasures Flares Dispense'),					category = _('Countermeasures') , features = {"Countermeasures"}},
 {combos = {{key = 'Insert'}},						                    down = iCommandPlaneDropChaffOnce,		                                                        name = _('Countermeasures Chaff Dispense'),						category = _('Countermeasures') , features = {"Countermeasures"}},
+{down = device_commands.CM_PROGRAM, name = _('Countermeasures Program Start/Stop'), category = _('Countermeasures'), value_down = 1.0, cockpit_device_id = devices.WEAPON_SYSTEM, features = {"Countermeasures"}},
 
 -- UFCP 
 {									                                    down = device_commands.UFCP_0,                  up = device_commands.UFCP_0,                    name = _('UFCP 0'),			                                    category = {_('UFCP')},			            value_down =  1.0,      value_up =  0.0,                                               cockpit_device_id = devices.UFCP},
