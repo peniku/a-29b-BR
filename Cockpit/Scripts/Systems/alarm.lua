@@ -124,7 +124,9 @@ function SetCommand(command,value)
     elseif command == device_commands.ALERTS_SET_ADVICE then  set_advice(value, 1)
     elseif command == device_commands.ALERTS_RESET_ADVICE then set_advice(value, 0)
     elseif command == device_commands.ALERTS_SET_VOICE then alarm_voice_say(value)
-    elseif command == device_commands.WARNING_PRESS then acknowledge_warnings()
+    elseif command == device_commands.WARNING_PRESS then
+        acknowledge_warnings()
+        alarm_rwr_silence()
     elseif command == device_commands.CAUTION_PRESS then acknowledge_cautions()
     elseif command == device_commands.UFCP_WARNRST and value == 1 then hud_warning_supress = 1
     end

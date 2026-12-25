@@ -6,6 +6,8 @@
 --
 -- IMPORTANT: Reset indicator globals before each sub-page so default_parent /
 -- default_controllers / default_material never leak from one page into the next!
+-- All the pages share one list of names: a name used as parent_element must not repeat in another page,
+-- or the children go to the wrong page.
 
 local cmfd_page_path = LockOn_Options.script_path .. "CMFD/Indicator/"
 
@@ -45,3 +47,4 @@ load_cmfd_page("CMFD_EW.lua")
 load_cmfd_page("CMFD_UFCP.lua")
 load_cmfd_page("CMFD_EICAS.lua")
 load_cmfd_page("CMFD_ADHSI.lua")
+load_cmfd_page("CMFD_MAP.lua")

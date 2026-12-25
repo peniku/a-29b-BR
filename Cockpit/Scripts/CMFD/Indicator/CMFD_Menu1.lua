@@ -61,7 +61,7 @@ for i=1, #(osb_txt) do
     if osb_txt[i].controller then
         text_strpoly.controllers    = osb_txt[i].controller
     end
-    text_strpoly.name = "osb_txt_" .. i
+    text_strpoly.name = "osb_txt_m1_" .. i
     if osb_txt[i].value ~= nil then
         text_strpoly.value = osb_txt[i].value
     else
@@ -77,7 +77,7 @@ for i=1, #(osb_txt) do
     if osb_txt[i].align == "LeftCenter" or osb_txt[i].align == "RightCenter" then
         mesh_poly                       = CreateElement "ceMeshPoly"
         mesh_poly.name                  = "OSBTITLE" .. i
-        mesh_poly.parent_element        = "osb_txt_" .. i
+        mesh_poly.parent_element        = "osb_txt_m1_" .. i
         if osb_txt[i].align == "LeftCenter" then
             mesh_poly.init_pos          = { HW, 0}
         elseif osb_txt[i].align == "RightCenter" then
@@ -108,7 +108,7 @@ end
 -- for i=1, #(osb_txt) do
 --         mesh_poly                = CreateElement "ceMeshPoly"
 --         mesh_poly.name             = "OSBUNDER" .. i
---         mesh_poly.parent_element= "osb_txt_" .. i
+--         mesh_poly.parent_element= "osb_txt_m1_" .. i
 --         if osb_txt[i].align == "LeftCenter" then
 --             mesh_poly.init_pos = { HW, 0}
 --         else
@@ -129,7 +129,7 @@ end
 -- for i=1, #(osb_txt) do
 --     mesh_poly                = CreateElement "ceMeshPoly"
 --     mesh_poly.name             = "OSBNA" .. i
---     mesh_poly.parent_element= "osb_txt_" .. i
+--     mesh_poly.parent_element= "osb_txt_m1_" .. i
 --     if osb_txt[i].align == "LeftCenter" then
 --         mesh_poly.init_pos = { HW, 0, 0}
 --     elseif osb_txt[i].align == "RightCenter" then

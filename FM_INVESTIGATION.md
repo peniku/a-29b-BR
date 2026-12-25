@@ -661,3 +661,14 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Checked outside the game** with the owner's mission (SA-3, SA-6, SA-10): rings at 20 and 80 NM, DTC area together with them, hidden groups, wrong mission, missing and broken file.
 - **To check in DCS:** rings and names on the page; a multiplayer client, where the unpacked mission may not exist.
 - **Not done:** AWACS tracks. No datalink device usable by a mod was found.
+
+### 2026-12-25 — HSD drawn over the ADHSI; ADHSI views; round rings; RWR tones until WARNING
+
+- **Pipo's test in DCS:** SAM rings shown and the launch tone heard. Problems: rings not round, HSD drawings over the attitude indicator of the ADHSI, no lock tone.
+- **Cause of the overlap:** since all the CMFD pages load as one page (Issue #15), they share one list of element names. `CMFD_HSD.lua` and `CMFD_ADHSI.lua` used the same names (`HSI_Origin`, `HSI_Origin_Rot`, `HSI_GPS_Origin`), so the HSD was drawn on the ADHSI, at the HSD range, and was missing from its own page. `CMFD_Menu1.lua` had the same problem with `osb_txt_*`. **Rule:** a name used as `parent_element` must not repeat in another page.
+- **New map** (`Systems/CMFD/map.lua`, `Indicator/CMFD_MAP.lua`, `CMFD_MAP_defs.lua`): one drawing for the HSD and the ADHSI, per CMFD, with the range of the page shown. 320 lines are shared by the circles according to their size (gap to a true circle up to 0.0015 of half the screen), and each circle is cut at the edge of the map. It replaces the 16-line circles of `hsd.lua`.
+- **ADHSI:** button OSS 25 `VIEW` changes between `SPLIT`, `ADI` (attitude only) and `HSI` (map only), separately for each CMFD. `RAD` (OSS 22/23) changes the range of the map in `SPLIT` and `HSI`. `DCLT` hides the rings and the extra waypoints.
+- **HSD:** the DEP/CTR button (OSS 7) used a parameter that was never created and gave a Lua error; it now moves the centre of the map. Rings and waypoints stop at the line above the message area.
+- **RWR tones** (`alarm_rwr.lua`), as asked by Pipo: they go on until the WARNING button is pressed, even if the threat ends. After that they return with a worse threat, or with a new one after 3 s without the last. DCS's `LockNewUS` was not heard (cause not found), so the lock tone is now our own `ToneRwrLock` (five 1 kHz pulses per second).
+- **Checked outside the game:** all pages load, no repeated parent name, drawings of the three ADHSI views and of the HSD, 21 circles at once, tones in sequence.
+- **To check in DCS:** the three views, the HSD page back in its place, DEP/CTR, the lock tone and the WARNING button.

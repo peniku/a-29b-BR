@@ -1,3 +1,9 @@
+dofile(LockOn_Options.script_path.."CMFD/CMFD_MAP_defs.lua")
+
+-- Part of the page shown by each CMFD (OSS 25)
+local ADHSI_VIEW = {get_param_handle("CMFD1_ADHSI_VIEW"), get_param_handle("CMFD2_ADHSI_VIEW")}
+for _, view in ipairs(ADHSI_VIEW) do view:set(ADHSI_VIEW_IDS.SPLIT) end
+
 local adhsi_ap_flash = 0
 local adhsi_ap_status_old = 0
 local adhsi_ap_status = 0
@@ -185,6 +191,11 @@ function SetCommandAdhsi(command,value, CMFD)
             
         elseif command==device_commands.CMFD1OSS24 or command==device_commands.CMFD2OSS24 then 
             adhsi_ans_mode = (adhsi_ans_mode + 1) % 4
+
+        -- Next view: split, attitude only, map only
+        elseif command==device_commands.CMFD1OSS25 or command==device_commands.CMFD2OSS25 then
+            local view = ADHSI_VIEW[command==device_commands.CMFD1OSS25 and 1 or 2]
+            view:set((view:get() + 1) % 3)
         end
     end
 end
