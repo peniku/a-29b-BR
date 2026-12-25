@@ -81,8 +81,10 @@ All CMFD pages load; button, slew, code entry, validation (0000-9999) and UFCP l
 6. HUD as DOI and TDC moved: no Lua error in `dcs.log`.
 
 ## Audit of missing functions
+**Update 2026-12-25 (branch `pipo/systems-v1`, not tested in DCS):** alarms with voice, PFL, BIT, and MARK / FIX on the FLIR point are done. See `FM_INVESTIGATION.md`.
+
 **Empty or partly done CMFD pages:** EW, HUD, PFL and BIT have no logic; most DVR sources are not connected; MENU OSS 2 and 4 (resets) do nothing; FLIR `COMP`, `BRT/C`, and the fixed `HI/HI/EN`, `DAY`, `AGN`, `MOD` texts.
-**UFCP:** ACAL, C/F, CRUS, PARA, FTI, TK/L, TAC CTLN and TAC AVOID are empty; FIX does not update the navigation; MARK ignores the designate button; LMT and minimum altitude alarms do not sound; TIP is not drawn on the HUD; wind does not move the piper; FLIR SCR/SCW values are not used by the DLL.
+**UFCP:** C/F, PARA and FTI are empty (ACAL, CRUS, TK/L, TAC CTLN and TAC AVOID done on 2026-12-25); FIX does not update the navigation; MARK ignores the designate button; LMT and minimum altitude alarms do not sound; TIP is not drawn on the HUD; wind does not move the piper; FLIR SCR/SCW values are not used by the DLL.
 **Suggested order:** (1) weapon follows the laser code (DLL); (2) FLIR point as waypoint or mark; (3) LMT and minimum altitude alarms; (4) PFL and BIT with real failures; (5) TK/L and CRUS calculations; (6) EW page.
 
 ## FLIR loses the target when passing over it (2026-12-24)
