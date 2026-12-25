@@ -17,9 +17,29 @@ for i = 1, EW_CONTACTS do
     contacts[i] = c
 end
 
+-- Range button (OSS 1). The receiver measures the strength of the signal, not the distance:
+-- each step spreads the strongest signals over the whole circle. Weaker ones stay on the outer ring.
+local EW_RANGE = get_param_handle("EW_RANGE")
+local RANGES = {{"FAR", 0}, {"MED", 0.5}, {"NEAR", 0.75}}       -- name, strength at the outer ring
+local range = 1
+EW_RANGE:set(RANGES[range][1])
+
+-- Short names of the radars, by a piece of the DCS unit name in small letters
+local NAMES = {
+    {"s-300", "SA10"}, {"snr s-125", "SA3"}, {"p-19", "P19"}, {"snr_75", "SA2"}, {"rpc_5n62", "SA5"}, {"rls_19j6", "SA5"},
+    {"kub", "SA6"}, {"osa", "SA8"}, {"buk", "SA11"}, {"tor ", "SA15"}, {"2s6", "SA19"}, {"shilka", "ZSU23"}, {"son_9", "SON9"},
+    {"hawk c", "HAWK"}, {"hawk s", "HAWK"}, {"hawk t", "HAWK"}, {"patriot", "PATRIOT"}, {"nasams", "NASAMS"}, {"roland", "ROLAND"},
+    {"rapier", "RAPIER"}, {"gepard", "GEPARD"}, {"ewr", "EWR"}, {"dog ear", "DOGEAR"},
+}
+
 -- Always starts with a letter: DCS turns a text such as "29" into a number, and drawing it crashes the game
 local function contact_text(unit, signal)
-    unit = tostring(unit):gsub("[^%w%-]", ""):sub(1, 7):upper()
+    unit = tostring(unit)
+    local lower, short = unit:lower(), nil
+    for _, n in ipairs(NAMES) do
+        if lower:find(n[1], 1, true) then short = n[2] break end
+    end
+    unit = short or unit:gsub("[^%w%-]", ""):sub(1, 7):upper()
     signal = tonumber(signal) or 0
     if not unit:match("^%a") then unit = "U" .. unit end
     return unit .. (signal >= 3 and " LAUNCH" or signal >= 2 and " LOCK" or "")
@@ -33,7 +53,8 @@ function update_ew()
         if valid then
             count = count + 1
             c.out_az:set(-math.deg(c.AZIMUTH:get()) % 360)      -- DCS: radians, positive to the left
-            c.out_radius:set(1 - 0.75 * math.min(power, 1))
+            local edge = RANGES[range][2]
+            c.out_radius:set(1 - 0.75 * math.max(0, math.min((power - edge) / (1 - edge), 1)))
             c.out_text:set(contact_text(unit, c.SIGNAL:get()))
         else
             c.out_radius:set(0)
@@ -43,7 +64,10 @@ function update_ew()
 end
 
 function SetCommandEw(command,value, CMFD)
-
+    if value == 1 and (command == device_commands.CMFD1OSS1 or command == device_commands.CMFD2OSS1) then
+        range = range % #RANGES + 1
+        EW_RANGE:set(RANGES[range][1])
+    end
 end
 
 function post_initialize_ew()

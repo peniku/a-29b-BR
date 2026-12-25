@@ -125,3 +125,218 @@ declare_loadout({
 		{ShapeName = "A29B_MAA1B", connector_name = "Point"},	-- height set by the AttachPoint inside the model
 	},
 })
+
+-- AGM-114K for the A-29B: airframe, motor and autopilot of DCS's own missile, with a wider seeker.
+-- DCS's seeker sees only 8 degrees around the nose and expects the aircraft to point it at the target. This avionics
+-- cannot do that, so in level flight the laser spot (some 20 degrees below the nose) was never seen.
+local function hellfire_warhead()
+	if predefined_warhead then return predefined_warhead("AGM_114K") end
+	return {
+		mass = 9.0, expl_mass = 9.0, piercing_mass = 1.8, caliber = 178,
+		other_factors = {1, 1, 1}, obj_factors = {1, 1}, concrete_factors = {1, 1, 1},
+		cumulative_factor = 10.0, concrete_obj_factor = 0.0, cumulative_thickness = 0.9,
+	}
+end
+
+local HELLFIRE =
+{
+	category		= CAT_MISSILES,
+	name			= "A29B_AGM_114K",
+	display_name 	= _('AGM-114K Hellfire (A-29B)'),
+	display_name_short = "AGM-114",
+	user_name		= _("AGM-114K (A-29B)"),
+	scheme			= "AGM-114K",
+	class_name		= "wAmmunitionLaserHoming",
+	model			= "agm-114K",
+
+	wsTypeOfWeapon 	= {wsType_Weapon,wsType_Missile,wsType_AS_Missile,WSTYPE_PLACEHOLDER},
+
+	shape_table_data =
+	{
+		{
+			file  = "agm-114K";
+			life  = 1;
+			fire  = {0, 1};
+			name  	 = "A29B_AGM114K";
+			username = "A29B_AGM114K";
+			index 	 = WSTYPE_PLACEHOLDER,
+		},
+	},
+
+    Escort = 1,
+    Head_Type = 4,
+	sigma = {4, 4, 4},
+	mass = 45.3,
+    M = 45.3,
+    H_max = 3600.0,
+    H_min = -1,
+    Diam = 178.0,
+    Cx_pil = 2,
+    D_max = 9000.0,
+    D_min = 500.0,
+    Head_Form = 1,
+    Life_Time = 45.0,
+	Nr_max = 15,
+	v_min = 0,
+	v_mid = 250.0,
+	Mach_max = 1.4,
+	t_b = 0.0,
+	t_acc = 2.5,
+	t_marsh = 0.0,
+	Range_max = 9000.0,
+	H_min_t = 0.0,
+	Fi_start = 0.44,
+	Fi_rak = 3.14152,
+	Fi_excort = 0.8,
+	Fi_search = 99.9,
+	OmViz_max = 99.9,
+	exhaust = {0.9, 0.9, 0.85, 0.1};
+	X_back = -0.88,
+	Y_back = 0.0,
+	Z_back = 0.0,
+	Reflection = 0.03,
+	KillDistance = 0.0,
+
+	warhead		= hellfire_warhead(),
+	warhead_air = hellfire_warhead(),
+
+	controller = {
+		boost_start = 0,
+		march_start = 0,
+	},
+
+	boost = {
+		impulse								= 0,
+		fuel_mass							= 0,
+		work_time							= 0.1,
+		nozzle_position						= {{-1.9, 0, 0}},
+		nozzle_orientationXYZ				= {{0.0, 0.0, 0.0}},
+		nozzle_exit_area 					= 0.0132,
+		tail_width							= 0.4,
+		smoke_color							= {0.8, 0.8, 0.8},
+		smoke_transparency					= 0.03,
+		custom_smoke_dissipation_factor		= 0.2,
+	},
+
+	march = {
+		impulse								= 228,
+		fuel_mass							= 9.3,
+		work_time							= 2.5,
+		nozzle_position						= {{-0.88, 0, 0}},
+		nozzle_orientationXYZ				= {{0.0, 0.0, 0.0}},
+		nozzle_exit_area 					= 0.0132,
+		tail_width							= 0.4,
+		smoke_color							= {0.8, 0.8, 0.8},
+		smoke_transparency					= 0.1,
+		custom_smoke_dissipation_factor		= 0.2,
+		smoke_opacity_type 					= 2,
+	},
+
+	fm = {
+		mass				= 45.4,
+		caliber				= 0.178,
+		wind_sigma			= 0.0,
+		wind_time			= 0.0,
+		tail_first			= 0,
+		fins_part_val		= 0,
+		rotated_fins_inp	= 0,
+		delta_max			= math.rad(20),
+		draw_fins_conv		= {math.rad(90),1,1},
+		L					= 0.178,
+		S					= 0.0248,
+		Ix					= 0.24,
+		Iy					= 9.8,
+		Iz					= 9.8,
+
+		Mxd					= 0.04 * 57.3,
+		Mxw					= -15.8,
+
+		table_scale	= 0.2,
+		table_degree_values = 1,
+	--	Mach	  | 0.0		0.2		0.4		0.6		0.8		1.0		1.2		1.4		1.6		1.8		2.0		2.2	  |
+		Cx0 	= {	0.289,	0.289,	0.289,	0.289,	0.306,	0.542,	0.712,	0.751,	0.751,	0.736,	0.719,	0.706 },
+		CxB 	= {	0.038,	0.038,	0.038,	0.038,	0.04,	0.126,	0.162,	0.154,	0.144,	0.132,	0.122,	0.114 },
+		K1		= { 0.00041,0.00041,0.00041,0.00041,0.00041,0.00052,0.00044,0.00042,0.0004,0.0003,0.0002,0.00015 },
+		K2		= {-0.00024,-0.00024,-0.00024,-0.00024,-0.00018,0.00005,0.0001,0.0001,0.0001,0.0001,0.0001,0.0001 },
+		Cya		= { 0.209,	0.209,	0.209,	0.209,	0.209,	0.244,	0.224,	0.205,	0.191,	0.178,	0.169,	0.161 },
+		Cza		= { 0.209,	0.209,	0.209,	0.209,	0.209,	0.244,	0.224,	0.205,	0.191,	0.178,	0.169,	0.161 },
+		Mya		= {-0.185,	-0.185,	-0.185,	-0.185,	-0.19,	-0.2,	-0.211,	-0.21,	-0.2,	-0.19,	-0.17,	-0.15 },
+		Mza		= {-0.185,	-0.185,	-0.185,	-0.185,	-0.19,	-0.2,	-0.211,	-0.21,	-0.2,	-0.19,	-0.17,	-0.15 },
+		Myw		= {-15.556,	-15.556,-15.556,-15.556,-16.321,-19.722,-19.702,-19.65,-19.515,-18.88,-17.748,-16.224 },
+		Mzw		= {-15.556,	-15.556,-15.556,-15.556,-16.321,-19.722,-19.702,-19.65,-19.515,-18.88,-17.748,-16.224 },
+		A1trim	= { 14.1,	14.1,	14.1,	14.1,	14.1,	15.1,	12.6,	10.8,	9.8,	9.1,	8.6,	8.3 },
+		A2trim	= { 14.1,	14.1,	14.1,	14.1,	14.1,	15.1,	12.6,	10.8,	9.8,	9.1,	8.6,	8.3 },
+
+		model_roll = math.rad(45),
+		fins_stall = 0,
+	},
+
+	sensor = {
+		FOV					= math.rad(60),	-- 8 in the DCS missile
+		max_seeker_range	= 16000,
+	},
+
+	gimbal = {
+		delay				= 0,
+		op_time				= 95,
+		pitch_max			= math.rad(30),
+		yaw_max				= math.rad(30),
+		max_tracking_rate	= math.rad(15),
+		tracking_gain		= 50,
+	},
+
+	autopilot = {
+		delay				= 0.2,
+		op_time				= 45,
+		dV_dt				= 25,
+		Knav				= 4,
+		Kbias				= 2,
+		Kloft				= 2,
+		Kloss				= 2,
+		Tf					= 0.2,
+		Kd					= 200,
+		Ki					= 2,
+		Kdx					= 0.2,
+		Kix					= 0.8,
+		null_roll			= math.rad(45),
+		gload_limit			= 16,
+		fins_limit			= math.rad(15),
+		fins_limit_x		= math.rad(10),
+	},
+
+	actuator = {
+		Tf					= 0.005,
+		D					= 250.0,
+		T1					= 0.002,
+		T2					= 0.006,
+		max_omega			= math.rad(400),
+		max_delta			= math.rad(20),
+		fin_stall			= 1,
+		sim_count			= 4,
+	},
+}
+declare_weapon(HELLFIRE)
+
+local M272_MASS = 64.0
+declare_loadout({
+	category			= CAT_MISSILES,
+	CLSID				= "{A29B_AGM114Kx2}",
+	Picture				= "agm114.png",
+	displayName			= _("M272 - 2 x AGM-114K Hellfire (laser guided)"),
+	wsTypeOfWeapon		= HELLFIRE.wsTypeOfWeapon,
+	attribute			= {wsType_Weapon,wsType_Missile,wsType_Container,WSTYPE_PLACEHOLDER},
+	Cx_pil				= 0.002,
+	Count				= 2,
+	Weight_Empty		= M272_MASS,
+	Weight				= M272_MASS + 2 * HELLFIRE.mass,
+	shape_table_data =
+	{
+		{name = "A29B_M272", file = "M272", life = 1, fire = {0, 1}, username = "A29B_M272", index = WSTYPE_PLACEHOLDER},
+	},
+	Elements =
+	{
+		{ShapeName = "A29B_M272", IsAdapter = true},
+		{ShapeName = "A29B_AGM114K", connector_name = "Point001"},
+		{ShapeName = "A29B_AGM114K", connector_name = "Point003"},
+	},
+})

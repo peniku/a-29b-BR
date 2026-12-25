@@ -966,11 +966,32 @@ local function update_cm_program()
     cm_program_wait = CM_PROGRAM_INTERVAL
 end
 
+-- Stores fall with the wing that carried them. Draw arguments of the damage model: 1 = segment gone.
+-- station = index of the avionics (0 left outer, 1 left inner, 3 right inner, 4 right outer)
+local LOST_WING = {{args = {225, 224}, station = 0}, {args = {225}, station = 1}, {args = {215}, station = 3}, {args = {215, 214}, station = 4}}
+
+local function update_lost_wing()
+    for _, w in ipairs(LOST_WING) do
+        local gone = false
+        for _, arg in ipairs(w.args) do gone = gone or get_aircraft_draw_argument_value(arg) > 0.95 end
+        if not gone then
+            w.tries = nil
+        elseif (w.tries or 0) < 3 and time_elapsed >= (w.next_try or 0) then
+            if w.tries == nil or (wpn_sto_count[w.station + 1] or 0) > 0 then
+                dev:emergency_jettison(w.station)
+                dev:emergency_jettison_rack(w.station)
+            end
+            w.tries, w.next_try = (w.tries or 0) + 1, time_elapsed + 0.5
+        end
+    end
+end
+
 function update()
 
     time_elapsed = time_elapsed + update_time_step
     update_cm_program()
     update_storages()
+    update_lost_wing()
     update_master_mode_changed()
 
 

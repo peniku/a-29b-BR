@@ -623,3 +623,13 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Test missions (local, not in the repository):** `Saved Games/DCS/Missions/A-29B testes`, built by `Dev/missoes_teste/gera.lua` from the Quick Start "Takeoff" mission. The briefing of each one has the check list.
   - 1 normal flight; 2 RWR (SA-8 ahead to the right, 55G6 ahead to the left, immortal on); 3 Hellfire on four BTR-82A; 4 hydraulic failure at 1 to 2 min and autopilot failure at 3 to 4 min; 5 wing torn off by G; 5b the same with immortal on; 6 belly landing for the bent propeller.
   - Checked outside the game only: the files load as Lua, no repeated ids, valid archives. They were not opened in the mission editor.
+
+### 2026-12-25 — First DCS test by Pipo and fixes (branch `pipo/systems-v1`)
+
+- **Confirmed in DCS by Pipo:** alarms; bent propeller after a ground strike ("perfect"); the wing tears off by G and disappears; the planned failures seem to work.
+- **RWR stayed on `RWR ON` with SA-3, SA-8 and SA-10 active.** `Sensors` in `A-29B.lua` was empty. The DCS aircraft that have an RWR, and the A-4E-C and UH-60L mods, declare `RWR = "Abstract RWR"`; now this one does too.
+- **EW page:** new `RNG` button (OSS 1), `FAR`, `MED`, `NEAR`. The receiver gives signal strength, not distance, so each step spreads the strong signals; weaker ones stay on the outer ring. Known radars show short names (`SA3`, `SA10`).
+- **Hellfire did not follow the laser.** The DCS AGM-114K seeker sees 8 degrees (APKWS: 40) and relies on the launching aircraft to point it. In level flight the spot is some 20 degrees below the nose. New own missile `A29B_AGM_114K` in `missiles.lua`, with the DCS airframe, motor and autopilot and a 60 degree seeker, on the DCS M272 rail (`{A29B_AGM114Kx2}`). It replaces `AGM114x2_OH_58` on the pylons, so saved missions must be loaded again with the new item.
+- **Stores of the lost wing kept flying in formation.** `weapon_system.lua` now jettisons the stations of a wing when its damage argument (225 / 224 left, 215 / 214 right) reaches 1. It also covers wings shot off.
+- **Checked outside the game:** selection and release of the new missile, jettison of the right stations, EW page names, sides and ranges, `missiles.lua` with stubbed DCS functions.
+- **To check in DCS:** contacts on the EW page and their side; Hellfire guidance and fit on the pylon; whether the Sidewinders and the rails also fall with the wing.

@@ -14,14 +14,14 @@ local EW_CONTACTS = 10          -- also in Systems/CMFD/ew.lua
 local EW_CENTER = {0, 0.45, 0}
 local EW_RADIUS = 0.62
 
-local function ew_text(name, stringdef, pos, params, controllers, value)
+local function ew_text(name, stringdef, pos, params, controllers, value, align, format)
     local e = CreateElement "ceStringPoly"
     e.name = name
     e.material = CMFD_FONT_DEF
     e.stringdefs = stringdef
     e.init_pos = pos
-    e.alignment = "CenterCenter"
-    e.formats = {"%s"}
+    e.alignment = align or "CenterCenter"
+    e.formats = {format or "%s"}
     e.value = value
     e.parent_element = page_root.name
     e.element_params = params
@@ -40,6 +40,9 @@ end
 ew_text("ew_own", CMFD_STRINGDEFS_DEF_X1, EW_CENTER, {BRIGHT}, {{"opacity_using_parameter", 0}}, "+")
 ew_text("ew_status", CMFD_STRINGDEFS_DEF_X08, {0, -0.32, 0}, {BRIGHT, "EW_STATUS"},
     {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}})
+
+ew_text("ew_range", CMFD_STRINGDEFS_DEF_X08, {CMFD_FONT_UD1_X, H2W_SCALE, 0}, {BRIGHT, "EW_RANGE"},
+    {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}}, nil, "CenterTop", "RNG\n%s")
 
 for i = 1, EW_CONTACTS do
     ew_text("ew_contact_"..i, CMFD_STRINGDEFS_DEF_X08, EW_CENTER, {BRIGHT, "EW_"..i.."_RADIUS", "EW_"..i.."_AZ", "EW_"..i.."_TEXT"},
