@@ -5,11 +5,12 @@ CMFD_MAP = {
     CIRCLES = 21,
     WAYPOINTS = 24,
 
-    LEGS = 24,              -- lines of the route on the HSD
+    LEGS = 79,              -- lines of the route on the HSD: waypoints 00 to 79
 
-    HSD_DEP_Y = -0.25, HSD_DEP_RADIUS = 0.9,    -- centre and compass rose of the HSD, depressed: more of what is ahead
-    HSD_CTR_Y = 0.04, HSD_CTR_RADIUS = 0.62,    -- centred: the same in all directions
-    HSD_SIDE = 0.74, HSD_BOTTOM = -0.70,        -- limits of the map: button labels and line above the data
+    HSD_ROSE = 0.42,                            -- compass rose of the HSD: the map goes past it, to the limits of the page
+    HSD_DEP_Y = -0.16, HSD_DEP_RADIUS = 1.26,   -- centre of the HSD and size of the selected range. Depressed: more of what is ahead, rose at 1/3 of the range
+    HSD_CTR_Y = 0.29, HSD_CTR_RADIUS = 0.98,    -- centred: the same in all directions
+    HSD_SIDE = 0.98, HSD_TOP = 1.28, HSD_BOTTOM = -0.70,        -- limits of the map: page and line above the data
     SPLIT_Y = -0.61, SPLIT_RADIUS = 0.445,      -- lower half of the ADHSI
     HSI_Y = 0, HSI_RADIUS = 0.68,               -- full page
     ADHSI_EDGE = 1.42,                          -- in radii: keeps the map below the dividing line
