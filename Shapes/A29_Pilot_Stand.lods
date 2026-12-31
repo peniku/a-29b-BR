@@ -1,0 +1,8 @@
+model={
+ lods={
+  {"A29_Pilot_Stand.edm",12.0};
+  {"A29_Pilot_Stand_lod1.edm",35.0};
+  {"A29_Pilot_Stand_lod2.edm",95.0};
+  {"A29_Pilot_Stand_lod3.edm",1800.0};
+ };
+}

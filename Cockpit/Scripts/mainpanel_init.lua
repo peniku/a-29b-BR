@@ -12,7 +12,7 @@ ambient_color_from_panels	 = {35, 25, 25}
 local ft_to_meter = 0.3048
 
 dusk_border					 = 0.4
-draw_pilot					 = false
+draw_pilot					 = true -- pilot body visible when the mission starts
 
 external_model_canopy_arg	 = 38
 
@@ -97,6 +97,20 @@ HideStick.arg_number            	= 153
 HideStick.parameter_name        	= "HIDE_STICK"
 HideStick.input                 	= {0.0, 1.0}
 HideStick.output                	= {0.0, 1.0}
+
+-- Pilot body: the standard DCS "Show Pilot Body" command toggles it
+PilotBody							= CreateGauge()
+PilotBody.arg_number				= 3100
+PilotBody.input						= {0, 1}
+PilotBody.output					= {-1, 1}
+PilotBody.controller				= controllers.pilot_draw
+
+-- Heads in the cockpit model: each player only sees the head of the other seat (CREW_SEAT: crew.lua, 0 front, 1 rear)
+PilotSeat							= CreateGauge("parameter")
+PilotSeat.arg_number				= 3101
+PilotSeat.input						= {0, 1}
+PilotSeat.output					= {0, 1}
+PilotSeat.parameter_name			= "CREW_SEAT"
 
 StickPitch							= CreateGauge("parameter")
 StickPitch.arg_number				= 3

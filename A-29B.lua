@@ -1073,4 +1073,16 @@ A_29B =  {
 }
 
 add_aircraft(A_29B)
-	
+
+-- Standing pilot, static object for the mission editor
+if type(add_structure) == "function" then
+ local ok,err = pcall(function()
+  add_structure({
+   Name="A29_Pilot_Stand", DisplayName=_("A-29B Pilot (Brazilian Air Force)"), Shape="A29_Pilot_Stand",
+   category="Fortifications", rate=1, life=1,
+   shape_table_data={{file="A29_Pilot_Stand",life=1,username="A29_Pilot_Stand",index=WSTYPE_PLACEHOLDER,classname="lLandObject",positioning="BYNORMAL"}},
+   attribute={wsType_Static,wsType_Standing,wsType_Fortification,WSTYPE_PLACEHOLDER,"Fortifications"}
+  })
+ end)
+ if not ok and log and log.write then log.write("A-29B pilot",log.ERROR,tostring(err)) end
+end

@@ -11,6 +11,9 @@ join(res.keyCommands,{
 {down = iCommandViewCockpitChangeSeat, value_down = 2, name = _('Occupy Rear Seat'),         category = _('Crew')},
 {down = iCommandNetCrewRequestControl,                 name = _('Request Aircraft Control'), category = _('Crew')},
 
+-- General
+{down = iCommandCockpitShowPilotOnOff, name = _('Show Pilot Body'), category = _('General')},
+
 
 
 
