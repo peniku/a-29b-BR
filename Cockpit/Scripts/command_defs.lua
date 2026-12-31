@@ -617,6 +617,12 @@ for display = 3, 4 do
 end
 -- Levers of the rear cockpit: lines of REAR_SWITCHES in REAR/REAR_switches.lua, with room for new ones
 for i = 1, 200 do device_commands["REAR_SWITCH_" .. i] = __counter() end
+-- Frequency sign on the rear right glass, 121.5 at the start: Systems/canopy.lua
+device_commands.SIGN_1215 = __counter()         -- put up / take down
+for i = 1, 4 do
+    device_commands["SIGN_UP_" .. i] = __counter()
+    device_commands["SIGN_DOWN_" .. i] = __counter()
+end
 
 
 local start_command   = 3000

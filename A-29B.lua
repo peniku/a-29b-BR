@@ -94,6 +94,11 @@ A_29B =  {
 		-- 399, -- back pilot head up down
 		407, -- propellerer
 		472, -- back pilot disapear
+		499, -- frequency sign on the rear right glass
+		533, -- its four digits
+		534,
+		535,
+		536,
     },
 
 	mapclasskey 		= "P0091000024",
