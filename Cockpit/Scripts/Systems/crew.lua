@@ -72,7 +72,16 @@ function CockpitEvent(event, value)
     elseif event == "NetCrewMemberDetach" then together = false end
 end
 
+-- Pilot bodies in the cockpit, 1 shown and 0 hidden. Read by mainpanel_init.lua.
+-- The standard DCS command is not used: in this two-seat aircraft it needed one more press to hide the bodies
+local pilot_body = get_param_handle("PILOT_BODY")
+pilot_body:set(1)
+dev:listen_command(Keys.ShowPilotBody)
+
 function SetCommand(command, value)
+    if command == Keys.ShowPilotBody and value > 0 then
+        pilot_body:set(pilot_body:get() > 0.5 and 0 or 1)
+    end
 end
 
 function update()

@@ -98,12 +98,12 @@ HideStick.parameter_name        	= "HIDE_STICK"
 HideStick.input                 	= {0.0, 1.0}
 HideStick.output                	= {0.0, 1.0}
 
--- Pilot body: the standard DCS "Show Pilot Body" command toggles it
-PilotBody							= CreateGauge()
+-- Pilot body: the "Show Pilot Body" command toggles it (PILOT_BODY: crew.lua, 0 hidden, 1 shown)
+PilotBody							= CreateGauge("parameter")
 PilotBody.arg_number				= 3100
 PilotBody.input						= {0, 1}
 PilotBody.output					= {-1, 1}
-PilotBody.controller				= controllers.pilot_draw
+PilotBody.parameter_name			= "PILOT_BODY"
 
 -- Heads in the cockpit model: each player only sees the head of the other seat (CREW_SEAT: crew.lua, 0 front, 1 rear)
 PilotSeat							= CreateGauge("parameter")

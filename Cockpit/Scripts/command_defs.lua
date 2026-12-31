@@ -134,6 +134,7 @@ Keys =
     AutoStop                 = __custom_counter(),
     ThrottleRate             = __custom_counter(), -- axis read by FM/src/A29B_EFM.cpp (10043)
     FlirWaypoint             = __custom_counter(), -- FLIR to the selected waypoint (Systems/CMFD/flir.lua)
+    ShowPilotBody            = __custom_counter(), -- pilot bodies in the cockpit (Systems/crew.lua)
 
 }
 

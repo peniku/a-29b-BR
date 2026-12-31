@@ -12,7 +12,7 @@ join(res.keyCommands,{
 {down = iCommandNetCrewRequestControl,                 name = _('Request Aircraft Control'), category = _('Crew')},
 
 -- General
-{down = iCommandCockpitShowPilotOnOff, name = _('Show Pilot Body'), category = _('General')},
+{down = Keys.ShowPilotBody, value_down = 1.0, name = _('Show Pilot Body'), category = _('General')},
 
 
 
