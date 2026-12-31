@@ -18,24 +18,16 @@ local HSD_HSI_ORIGIN = get_param_handle("HSD_HSI_ORIGIN")
 HSD_HSI_ORIGIN:set(CMFD_MAP.HSD_DEP_Y)
 
 local CMFD_NAV_FYT_VALID = get_param_handle("CMFD_NAV_FYT_VALID")
-local CMFD_NAV_FYT_DTK_BRG = get_param_handle("CMFD_NAV_FYT_DTK_BRG")
-local ADHSI_HDG_SEL = get_param_handle("ADHSI_HDG_SEL")
 local ADHSI_GPS_HDG = get_param_handle("ADHSI_GPS_HDG")
-local AVIONICS_HDG = get_param_handle("AVIONICS_HDG")
 
-local HSD_RAD_HALF = get_param_handle("CMFD_HSD_RAD_HALF")
-local HSD_HDG_SEL_IN = get_param_handle("CMFD_HSD_HDG_SEL_IN")
 local HSD_FYT_MARK = get_param_handle("CMFD_HSD_FYT_MARK")
 local HSD_GPS_MARK = get_param_handle("CMFD_HSD_GPS_MARK")
 local HSD_GS = get_param_handle("CMFD_HSD_GS")
 local HSD_TRK = get_param_handle("CMFD_HSD_TRK")
 local HSD_TRK_TEXT = get_param_handle("CMFD_HSD_TRK_TEXT")
 local HSD_TRK_VALID = get_param_handle("CMFD_HSD_TRK_VALID")
-local HSD_TRK_IN = get_param_handle("CMFD_HSD_TRK_IN")
 local HSD_WIND_DIR = get_param_handle("CMFD_HSD_WIND_DIR")
 local HSD_WIND_SPEED = get_param_handle("CMFD_HSD_WIND_SPEED")
-local ROSE = {}
-for brg = 0, 350, 10 do ROSE[brg] = get_param_handle("CMFD_HSD_ROSE" .. brg) end
 
 local HSD_DEP_CHECKED = get_param_handle("CMFD_HSD_DEP_CHECKED")
 local HSD_SYM_CHECKED = get_param_handle("CMFD_HSD_SYM_CHECKED")
@@ -68,6 +60,46 @@ HSD_DL_MODE:set(CMFD_HSD_DL_IDS.ALL)
 
 local format = CMFD_HSD_FORMAT_IDS.HSD
 
+-- ROUTE page: two digits of the first waypoint and two of the last one, then ENT
+local HSD_ROUTE_ENTRY = get_param_handle("CMFD_HSD_ROUTE_ENTRY")
+local HSD_ROUTE_ERROR = get_param_handle("CMFD_HSD_ROUTE_ERROR")
+local ROUTE_KEYS = {[28] = "1", [27] = "2", [26] = "3", [25] = "4", [24] = "5", [7] = "6", [8] = "7", [9] = "8", [10] = "9", [11] = "0"}
+local route_digits = {}
+for oss, digit in pairs(ROUTE_KEYS) do
+    route_digits[device_commands["CMFD1OSS" .. oss]] = digit
+    route_digits[device_commands["CMFD2OSS" .. oss]] = digit
+end
+local route_entry = ""
+
+-- The font of the CMFD has no "_"
+local function set_route_entry(entry, failed)
+    route_entry = entry
+    local text = entry .. string.rep("*", 4 - #entry)
+    HSD_ROUTE_ENTRY:set("NEW " .. text:sub(1, 2) .. "-" .. text:sub(3))
+    HSD_ROUTE_ERROR:set(failed and 1 or 0)
+end
+set_route_entry("")
+
+local function set_command_route(command)
+    if command == device_commands.CMFD1OSS1 or command == device_commands.CMFD2OSS1 then
+        set_route_entry("")
+        format = CMFD_HSD_FORMAT_IDS.HSD
+    -- CLR: the entry; with no entry, back to all the waypoints
+    elseif command == device_commands.CMFD1OSS2 or command == device_commands.CMFD2OSS2 then
+        if route_entry == "" then select_route() end
+        set_route_entry("")
+    elseif command == device_commands.CMFD1OSS3 or command == device_commands.CMFD2OSS3 then
+        if #route_entry == 4 and select_route(tonumber(route_entry:sub(1, 2)), tonumber(route_entry:sub(3))) then
+            set_route_entry("")
+            format = CMFD_HSD_FORMAT_IDS.HSD
+        elseif route_entry ~= "" then
+            set_route_entry(route_entry, true)
+        end
+    elseif route_digits[command] and #route_entry < 4 then
+        set_route_entry(route_entry .. route_digits[command])
+    end
+end
+
 local HSD = {
     WP = {},
     FLT_AREA = {},
@@ -98,12 +130,13 @@ local function coord_project(orig_lat_m, orig_lon_m, brg, dist)
     return orig_lat_m, orig_lon_m
 end
 
--- The map of the page, also used by map.lua. Screen units, from the centre; range: NM at the compass rose
+-- The map of the page, also used by map.lua. Screen units, from the centre; radius: length of the selected range, in NM
 function hsd_map()
-    local dep = HSD_DEP_CHECKED:get() == 1
     local y, radius = CMFD_MAP.HSD_CTR_Y, CMFD_MAP.HSD_CTR_RADIUS
-    if dep then y, radius = CMFD_MAP.HSD_DEP_Y, CMFD_MAP.HSD_DEP_RADIUS end
-    return {y = y, radius = radius, edge = radius, range = hsd_rad_sel, bottom = CMFD_MAP.HSD_BOTTOM - y, side = CMFD_MAP.HSD_SIDE}
+    if HSD_DEP_CHECKED:get() == 1 then y, radius = CMFD_MAP.HSD_DEP_Y, CMFD_MAP.HSD_DEP_RADIUS end
+    local top, bottom, side = CMFD_MAP.HSD_TOP - y, CMFD_MAP.HSD_BOTTOM - y, CMFD_MAP.HSD_SIDE
+    local edge = math.sqrt(math.max(top, -bottom) ^ 2 + side ^ 2)       -- past the corners: only the straight limits cut
+    return {y = y, radius = radius, edge = edge, range = hsd_rad_sel, bottom = bottom, top = top, side = side}
 end
 
 local map, scale        -- of this update; scale: screen units in 1 m
@@ -281,25 +314,9 @@ local function update_flight_areas()
     end
 end
 
--- 1 if a mark of the compass rose is on the page and clear of the ADHSI label of OSS 26
-local function on_page(brg, distance)
-    local angle = math.rad(brg - AVIONICS_HDG:get())
-    local x, y = distance * math.sin(angle), distance * math.cos(angle)
-    return math.abs(x) < 0.8 and y > map.bottom + 0.03 and not (x < -0.6 and math.abs(y + map.y - 0.43) < 0.08)
-end
-
-local function update_rose()
-    for brg, handle in pairs(ROSE) do handle:set(on_page(brg, map.radius + 0.0175) and 1 or 0) end
-    HSD_HDG_SEL_IN:set(on_page(ADHSI_HDG_SEL:get(), map.radius) and 1 or 0)
-
-    -- 1: on the rose; 2: on the inner ring
-    local mark = 0
-    if CMFD_NAV_FYT_VALID:get() == 1 then mark = on_page(CMFD_NAV_FYT_DTK_BRG:get(), map.radius + 0.09) and 1 or 2 end
-    HSD_FYT_MARK:set(mark)
-    mark = 0
-    local gps = ADHSI_GPS_HDG:get()
-    if gps >= 0 and AVIONICS_ANS_MODE:get() == AVIONICS_ANS_MODE_IDS.GPS then mark = on_page(gps, map.radius - 0.1) and 1 or 2 end
-    HSD_GPS_MARK:set(mark)
+local function update_marks()
+    HSD_FYT_MARK:set(CMFD_NAV_FYT_VALID:get() == 1 and 1 or 0)
+    HSD_GPS_MARK:set(ADHSI_GPS_HDG:get() >= 0 and AVIONICS_ANS_MODE:get() == AVIONICS_ANS_MODE_IDS.GPS and 1 or 0)
 end
 
 local function update_speed()
@@ -312,7 +329,6 @@ local function update_speed()
     HSD_TRK:set(track)
     HSD_TRK_TEXT:set(math.floor(track + 0.5) % 360)
     HSD_TRK_VALID:set(valid and 1 or 0)
-    HSD_TRK_IN:set(valid and on_page(track, map.radius) and 1 or 0)
 
     -- Same as the NAV page: where the wind comes from
     local wind = math.sqrt((ax - vx) ^ 2 + (az - vz) ^ 2) * 1.94384
@@ -323,14 +339,13 @@ end
 function update_hsd()
     map = hsd_map()
     scale = 0.000539957 / map.range * map.radius
-    update_rose()
+    update_marks()
     update_speed()
     update_waypoints()
     update_contact_line()
     update_flight_areas()
 
     HSD_RAD_SEL:set(hsd_rad_sel)
-    HSD_RAD_HALF:set(hsd_rad_sel / 2)
     HSD_HSI_ORIGIN:set(map.y)
 
     HSD_FORMAT:set(format)
@@ -346,7 +361,7 @@ function SetCommandHsd(command,value, CMFD)
             if command==device_commands.CMFD1OSS27 or command==device_commands.CMFD2OSS27 then 
                 hsd_rad_sel = math.max(10, hsd_rad_sel / 2) -- increase zoom
             elseif command==device_commands.CMFD1OSS28 or command==device_commands.CMFD2OSS28 then 
-                hsd_rad_sel = math.min(1280, hsd_rad_sel * 2) -- decrease zoom
+                hsd_rad_sel = math.min(160, hsd_rad_sel * 2) -- decrease zoom
             -- Select ADHSI format
             elseif command==device_commands.CMFD1OSS26 or command==device_commands.CMFD2OSS26 then 
                 selected=SUB_PAGE_ID.ADHSI
@@ -423,9 +438,7 @@ function SetCommandHsd(command,value, CMFD)
                 HSD_STRM120_CHECKED:set(1 - HSD_STRM120_CHECKED:get())
             end
         elseif format == CMFD_HSD_FORMAT_IDS.ROUTE then
-            if (command==device_commands.CMFD1OSS1 or command==device_commands.CMFD2OSS1) then
-                format = CMFD_HSD_FORMAT_IDS.HSD
-            end
+            set_command_route(command)
         end
 
         if selected > 0 then

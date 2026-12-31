@@ -16,7 +16,9 @@ local ADHSI_RAD_SEL = get_param_handle("ADHSI_RAD_SEL")
 local HSD_ROUT_CHECKED = get_param_handle("CMFD_HSD_ROUT_CHECKED")
 local HSD_SYM_CHECKED = get_param_handle("CMFD_HSD_SYM_CHECKED")
 local HSD_WP_CHECKED = get_param_handle("CMFD_HSD_WP_CHECKED")
+local HSD_ROUTE_FIRST = get_param_handle("CMFD_HSD_ROUTE_FIRST")
 local HSD_ROUTE_LAST = get_param_handle("CMFD_HSD_ROUTE_LAST")
+local HSD_ROUTE_SELECTED = get_param_handle("CMFD_HSD_ROUTE_SELECTED")
 local AVIONICS_HDG = get_param_handle("AVIONICS_HDG")
 local CMFD_NAV_FYT = get_param_handle("CMFD_NAV_FYT")
 
@@ -37,6 +39,7 @@ local FIRST_AIRFIELD, LAST_AIRFIELD = 91, 100       -- nearest airfields at the 
 local threats = {}
 local route = {}              -- of the mission, for the phone
 local nav_route = {}          -- waypoints of the aircraft, for the HSD
+local first_wp, last_wp       -- chosen on the ROUTE page of the HSD; nil: all of them
 local displays = {}
 local elapsed = PERIOD
 
@@ -66,7 +69,7 @@ local function phone_map()
 end
 
 -- What this CMFD shows. y: centre of the map; radius: compass rose; edge: limit of the map;
--- bottom: lowest point, from the centre; side: limit to the left and to the right (screen units)
+-- bottom, top: lowest and highest points, from the centre; side: limit to the left and to the right (screen units)
 local function cmfd_map(display)
     local page = display.FORMAT:get()
     if page == SUB_PAGE_ID.HSD then
@@ -91,21 +94,21 @@ local function limits(map, x, y)
     local heading = math.rad(AVIONICS_HDG:get())
     local up = x * math.cos(heading) + y * math.sin(heading)
     local right = y * math.cos(heading) - x * math.sin(heading)
-    return up - (map.bottom or -100), (map.side or 100) - right, (map.side or 100) + right
+    return up - (map.bottom or -100), (map.side or 100) - right, (map.side or 100) + right, (map.top or 100) - up
 end
 
 function inside_map(map, x, y, margin)
     margin = margin or 0
-    local bottom, right, left = limits(map, x, y)
-    return x * x + y * y < (map.edge - margin) ^ 2 and bottom > margin and right > margin and left > margin
+    local bottom, right, left, top = limits(map, x, y)
+    return x * x + y * y < (map.edge - margin) ^ 2 and bottom > margin and right > margin and left > margin and top > margin
 end
 
 -- Cuts the part of the line past the straight limits of the map
 local function cut_line(map, x1, y1, x2, y2)
-    if not map.bottom and not map.side then return x1, y1, x2, y2 end
+    if not map.bottom and not map.side and not map.top then return x1, y1, x2, y2 end
     local from, to = {limits(map, x1, y1)}, {limits(map, x2, y2)}
     local t1, t2 = 0, 1
-    for i = 1, 3 do
+    for i = 1, 4 do
         local a, b = from[i], to[i]
         if a <= 0 and b <= 0 then return nil end
         if a < 0 then t1 = math.max(t1, a / (a - b)) elseif b < 0 then t2 = math.min(t2, a / (a - b)) end
@@ -270,15 +273,33 @@ local function draw_route(display, map, points, own_x, own_y, scale)
     end
 end
 
--- Waypoints 00 and up, until the first empty one. 80 to 89 are the MARK points
+local function route_point(number)
+    local point = nav_fyt_list[number + 1]
+    return valid(point) and point.lat_m and point or nil
+end
+
+-- Route shown on the HSD, from one waypoint to another; without them, all. 80 to 89 are the MARK points.
+-- Returns false, and changes nothing, if it is not a route
+function select_route(first, last)
+    if first and not (first < last and last <= 79 and route_point(first) and route_point(last)) then return false end
+    first_wp, last_wp = first, last
+    return true
+end
+
+-- Chosen waypoints, past the empty ones; or 00 and up, until the first empty one
 local function find_route()
     nav_route = {}
-    for k = 1, 79 do
-        local point = nav_fyt_list[k]
-        if not (valid(point) and point.lat_m) then break end
-        nav_route[k] = {x = point.lat_m, y = point.lon_m}
+    for number = first_wp or 0, last_wp or 79 do
+        local point = route_point(number)
+        if point then
+            nav_route[#nav_route + 1] = {x = point.lat_m, y = point.lon_m}
+        elseif not first_wp then
+            break
+        end
     end
-    HSD_ROUTE_LAST:set(math.max(#nav_route - 1, 0))
+    HSD_ROUTE_FIRST:set(first_wp or 0)
+    HSD_ROUTE_LAST:set(last_wp or math.max(#nav_route - 1, 0))
+    HSD_ROUTE_SELECTED:set(first_wp and 1 or 0)
 end
 
 -- Nearest SAM ring: how far we are from it. threats is sorted by that distance

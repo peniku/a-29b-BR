@@ -43,12 +43,12 @@ local HSI_Origin_Rot = addPlaceholder("HSD_HSI_Origin_Rot", {0,0}, HSI_Origin.na
 HSI_Origin_Rot.element_params = {"AVIONICS_HDG"}
 HSI_Origin_Rot.controllers = {{"rotate_using_parameter", 0, math.rad(1)}}
 
--- Compass rose and what is on it. The rose of the depressed map (DEP) is larger and goes past the page:
--- Systems/CMFD/hsd.lua tells which marks are inside. dep: 1 for DEP, 0 for CTR
-local function add_rose(dep, HSI_radius)
+-- Compass rose and what is on it. Small, as on the real display: the map goes past it
+do
+    local HSI_radius = CMFD_MAP.HSD_ROSE
     local rose = addPlaceholder(nil, {0, 0}, HSI_Origin.name)
-    rose.element_params = {"CMFD_HSD_DEP_CHECKED", "CMFD_HSD_SYM_CHECKED"}
-    rose.controllers = {{"parameter_compare_with_number", 0, dep}, {"parameter_compare_with_number", 1, 0}}
+    rose.element_params = {"CMFD_HSD_SYM_CHECKED"}
+    rose.controllers = {{"parameter_compare_with_number", 0, 0}}
     local north = addPlaceholder(nil, {0, 0}, rose.name)
     north.element_params = {"AVIONICS_HDG"}
     north.controllers = {{"rotate_using_parameter", 0, math.rad(1)}}
@@ -57,39 +57,31 @@ local function add_rose(dep, HSI_radius)
     for i = 0, 350, 10 do
         local x, y = math.sin(math.rad(i)), math.cos(math.rad(i))
         if i % 30 ~= 0 then
-            object = addStrokeLine(nil, 0.035, {HSI_radius * x, HSI_radius * y}, -i, north.name, nil, nil, nil, nil, "CMFD_IND_WHITE")
-            object.element_params = {BRIGHT, "CMFD_HSD_ROSE"..i}
-            object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1}}
+            addStrokeLine(nil, 0.035, {HSI_radius * x, HSI_radius * y}, -i, north.name, nil, nil, nil, nil, "CMFD_IND_WHITE")
         else
             local text = ({[0] = "N", [90] = "E", [180] = "S", [270] = "W"})[i] or string.format("%02.0f", i/10)
             object = addStrokeText(nil, text, CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {(HSI_radius + 0.0175) * x, (HSI_radius + 0.0175) * y}, north.name, nil, {"%s"}, CMFD_FONT_W)
-            object.element_params = {BRIGHT, "AVIONICS_HDG", "CMFD_HSD_ROSE"..i}
-            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 1, -math.rad(1)}, {"parameter_compare_with_number", 2, 1}}
+            object.element_params = {BRIGHT, "AVIONICS_HDG"}
+            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 1, -math.rad(1)}}
         end
     end
 
-    -- Ring at half of the range
-    stroke_thickness, stroke_fuzziness = 0.25, 0.3
-    object = addStrokeLine(nil, 0, {0, 0}, 0, rose.name, nil, nil, nil, nil, "CMFD_IND_GREY")
-    local vertices, indices = {}, {}
-    for i = 0, 71 do
-        vertices[i + 1] = {HSI_radius / 2 * math.cos(math.rad(i * 5)), HSI_radius / 2 * math.sin(math.rad(i * 5))}
-        indices[2 * i + 1], indices[2 * i + 2] = i, (i + 1) % 72
+    -- Fixed marks around the rose: ahead (longer), sides and behind
+    for i = 0, 270, 90 do
+        local x, y = math.sin(math.rad(i)), math.cos(math.rad(i))
+        addStrokeLine(nil, i == 0 and 0.08 or 0.045, {(HSI_radius + 0.055) * x, (HSI_radius + 0.055) * y}, -i, rose.name, nil, nil, nil, nil, "CMFD_IND_WHITE")
     end
-    object.vertices, object.indices = vertices, indices
-    local label = HSI_radius / 2 * math.sqrt(0.5) - 0.045
-    object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X07, "CenterCenter", {-label, label}, rose.name, nil, {"%1.0f"})
-    object.element_params = {BRIGHT, "CMFD_HSD_RAD_HALF"}
-    object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}}
 
-    -- From the rose to the heading box
-    object = addStrokeLine(nil, 0.1, {0, HSI_radius + 0.06}, 0, rose.name, nil, nil, nil, nil, "CMFD_IND_WHITE")
-
-    -- Mark that turns with a bearing. shown, value: when it is seen
-    local function add_mark(bearing, shown, value, radius, vertices, indices, material)
+    -- Mark that turns with a bearing, seen when shown is 1 (nil: always)
+    local function add_mark(bearing, shown, radius, vertices, indices, material)
         local mark = addPlaceholder(nil, {0, 0}, north.name)
-        mark.element_params = {bearing, shown}
-        mark.controllers = {{"rotate_using_parameter", 0, -math.rad(1)}, {"parameter_compare_with_number", 1, value}}
+        if shown then
+            mark.element_params = {bearing, shown}
+            mark.controllers = {{"rotate_using_parameter", 0, -math.rad(1)}, {"parameter_compare_with_number", 1, 1}}
+        else
+            mark.element_params = {bearing}
+            mark.controllers = {{"rotate_using_parameter", 0, -math.rad(1)}}
+        end
         object = addStrokeLine(nil, 0, {0, radius}, 0, mark.name, nil, nil, nil, nil, material)
         object.vertices, object.indices = vertices, indices
         return mark
@@ -97,24 +89,20 @@ local function add_rose(dep, HSI_radius)
 
     stroke_thickness, stroke_fuzziness = 0.8, 0.6
     -- Selected heading (the autopilot HDG mode follows it) and ground track
-    add_mark("ADHSI_HDG_SEL", "CMFD_HSD_HDG_SEL_IN", 1, HSI_radius - 0.012, {{-0.035, 0}, {-0.035, -0.04}, {-0.012, -0.04}, {0, -0.015}, {0.012, -0.04}, {0.035, -0.04}, {0.035, 0}},
+    add_mark("ADHSI_HDG_SEL", nil, HSI_radius - 0.012, {{-0.035, 0}, {-0.035, -0.04}, {-0.012, -0.04}, {0, -0.015}, {0.012, -0.04}, {0.035, -0.04}, {0.035, 0}},
         {0,1, 1,2, 2,3, 3,4, 4,5, 5,6, 6,0}, "CMFD_IND_CYAN")
-    add_mark("CMFD_HSD_TRK", "CMFD_HSD_TRK_IN", 1, HSI_radius - 0.012, {{0, 0}, {0.022, -0.03}, {0, -0.06}, {-0.022, -0.03}}, {0,1, 1,2, 2,3, 3,0}, "CMFD_IND_DEF")
+    add_mark("CMFD_HSD_TRK", "CMFD_HSD_TRK_VALID", HSI_radius - 0.012, {{0, 0}, {0.022, -0.03}, {0, -0.06}, {-0.022, -0.03}}, {0,1, 1,2, 2,3, 3,0}, "CMFD_IND_DEF")
 
-    -- Waypoint: arrow on the rose. When that part of the rose is not on the page, the arrow is on the inner ring
+    -- Waypoint: arrow outside of the rose
     local arrow, arrow_lines = {{0,0.07}, {0.035, 0.02}, {0.015, 0.02}, {0.015,0}, {-0.015, 0}, {-0.015, 0.02}, {-0.035, 0.02}}, {0,1, 1,2, 2,3, 3,4, 4,5, 5,6, 6,0}
-    add_mark("CMFD_NAV_FYT_DTK_BRG", "CMFD_HSD_FYT_MARK", 1, HSI_radius + 0.055, arrow, arrow_lines, "CMFD_IND_MAGENTA")
-    add_mark("CMFD_NAV_FYT_DTK_BRG", "CMFD_HSD_FYT_MARK", 2, HSI_radius / 2 - 0.075, arrow, arrow_lines, "CMFD_IND_MAGENTA")
+    add_mark("CMFD_NAV_FYT_DTK_BRG", "CMFD_HSD_FYT_MARK", HSI_radius + 0.055, arrow, arrow_lines, "CMFD_IND_MAGENTA")
 
     -- GPS diamond
     local diamond, diamond_lines = {{0, 0.022}, {0.022, 0}, {0, -0.022}, {-0.022, 0}}, {0,1, 1,2, 2,3, 3,0}
-    add_mark("ADHSI_GPS_HDG", "CMFD_HSD_GPS_MARK", 1, HSI_radius - 0.1, diamond, diamond_lines, "CMFD_IND_CYAN")
-    add_mark("ADHSI_GPS_HDG", "CMFD_HSD_GPS_MARK", 2, HSI_radius / 2 - 0.1, diamond, diamond_lines, "CMFD_IND_CYAN")
+    add_mark("ADHSI_GPS_HDG", "CMFD_HSD_GPS_MARK", HSI_radius - 0.1, diamond, diamond_lines, "CMFD_IND_CYAN")
 end
-add_rose(1, CMFD_MAP.HSD_DEP_RADIUS)
-add_rose(0, CMFD_MAP.HSD_CTR_RADIUS)
 
--- Heading, above the map. Below the line: waypoint, ground speed and track, wind
+-- Below the line: waypoint; heading, ground speed and track; wind
 stroke_thickness, stroke_fuzziness = 0.5, 0.6
 local HSI_Data = addPlaceholder(nil, {0, 0}, page_root.name)
 HSI_Data.element_params = {"CMFD_HSD_FORMAT"}
@@ -134,19 +122,17 @@ local function add_data(x, y, align, formats, params, font, shown, value)
     end
     object.element_params, object.controllers = element_params, controllers
 end
-add_data(0, 0.86, "CenterCenter", {"%03.0f`"}, {"AVIONICS_HDG"}, CMFD_FONT_W)
-addStrokeBox(nil, 0.24, 0.084, "CenterCenter", {0, 0.86}, HSI_Data.name, nil, "CMFD_IND_WHITE")
 
 local DATA_Y = -0.89
 add_data(-0.93, DATA_Y, "LeftCenter", {"FT %02.0f\n", "%03.0f`\n", "%2.1f NM\n", "%02.0f:", "%02.0f"},
     {"CMFD_NAV_FYT", "CMFD_NAV_FYT_DTK_BRG_TEXT", "CMFD_NAV_FYT_DTK_DIST", "CMFD_NAV_FYT_DTK_MINS", "CMFD_NAV_FYT_DTK_SECS"}, CMFD_FONT_MAGENTA, "CMFD_NAV_FYT_VALID", 1)
 add_data(-0.93, DATA_Y, "LeftCenter", {"FT %02.0f\nXXX`\nX.X NM\nXX:XX"}, {"CMFD_NAV_FYT"}, CMFD_FONT_MAGENTA, "CMFD_NAV_FYT_VALID", 0)
-add_data(-0.2, DATA_Y, "LeftCenter", {"GS  %1.0f KT\n", "TRK %03.0f`"}, {"CMFD_HSD_GS", "CMFD_HSD_TRK_TEXT"}, CMFD_FONT_W, "CMFD_HSD_TRK_VALID", 1)
-add_data(-0.2, DATA_Y, "LeftCenter", {"GS  %1.0f KT\nTRK XXX`"}, {"CMFD_HSD_GS"}, CMFD_FONT_W, "CMFD_HSD_TRK_VALID", 0)
+add_data(-0.2, DATA_Y, "LeftCenter", {"HDG %03.0f`\n", "GS  %1.0f KT\n", "TRK %03.0f`"}, {"AVIONICS_HDG", "CMFD_HSD_GS", "CMFD_HSD_TRK_TEXT"}, CMFD_FONT_W, "CMFD_HSD_TRK_VALID", 1)
+add_data(-0.2, DATA_Y, "LeftCenter", {"HDG %03.0f`\n", "GS  %1.0f KT\nTRK XXX`"}, {"AVIONICS_HDG", "CMFD_HSD_GS"}, CMFD_FONT_W, "CMFD_HSD_TRK_VALID", 0)
 add_data(0.48, DATA_Y, "LeftCenter", {"WIND\n%03.0f`/", "%02.0f"}, {"CMFD_HSD_WIND_DIR", "CMFD_HSD_WIND_SPEED"}, CMFD_FONT_W)
 
--- RAD SEL
-object = addStrokeText("HSD_HSI_RAD_SEL_text", "20", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {-0.9, 0.850}, nil, nil, {"%3.0f"})
+-- RAD SEL. Between the arrows, a little towards the centre of the page, as on the real display
+object = addStrokeText("HSD_HSI_RAD_SEL_text", "20", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {-0.828, 0.850}, nil, nil, {"%1.0f"})
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "HSD_RAD_SEL", "CMFD_HSD_FORMAT"}
 object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}, {"parameter_compare_with_number", 2, CMFD_HSD_FORMAT_IDS.HSD}}
 
@@ -318,7 +304,8 @@ local function add_texture(parent, x1, y1, x2, y2, cx, cy)
     AddElementObject2(mesh_poly)
 end
 stroke_thickness, stroke_fuzziness = 0.5, 0.5
-add_ownship(HSI_Origin.name)
+object = add_ownship(HSI_Origin.name)
+object.vertices = {{0, 0.035}, {0, -0.075}, {-0.055, 0}, {0.055, 0}, {-0.025, -0.06}, {0.025, -0.06}}      -- smaller than on the phone, for the small rose
 stroke_thickness, stroke_fuzziness = 0.5, 0.6
 add_texture(page_root.name, 0, 600, 600, 630, 300, 400)
 
@@ -340,9 +327,9 @@ object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT"}
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, CMFD_HSD_FORMAT_IDS.HSD}}
 
 -- Route
-object = addOSSText(5, "", page_root.name, nil, nil, {"ROUTE\n00-%02.0f"})
-object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT", "CMFD_HSD_ROUTE_LAST"}
-object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, CMFD_HSD_FORMAT_IDS.HSD}, {"text_using_parameter", 2, 0}}
+object = addOSSText(5, "", page_root.name, nil, nil, {"ROUTE\n%02.0f-", "%02.0f"})
+object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT", "CMFD_HSD_ROUTE_FIRST", "CMFD_HSD_ROUTE_LAST"}
+object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, CMFD_HSD_FORMAT_IDS.HSD}, {"text_using_parameter", 2, 0}, {"text_using_parameter", 3, 1}}
 
 -- DEP/CTR
 object = addOSSText(7, "D\nE\nP", page_root.name)
@@ -445,6 +432,19 @@ object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT",
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, CMFD_HSD_FORMAT_IDS.DL}, {"parameter_compare_with_number", 2, 1}}
 
 -- Route format
+
+-- Route in use, new one and result
+local function add_route_text(y, value, formats, params, controllers, font)
+    object = addStrokeText(nil, value, CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {0, y}, page_root.name, nil, formats, font)
+    local element_params, all = {BRIGHT, "CMFD_HSD_FORMAT"}, {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, CMFD_HSD_FORMAT_IDS.ROUTE}}
+    for _, param in ipairs(params) do element_params[#element_params + 1] = param end
+    for _, controller in ipairs(controllers) do all[#all + 1] = controller end
+    object.element_params, object.controllers = element_params, all
+end
+add_route_text(0.4, "", {"ROUTE %02.0f-", "%02.0f"}, {"CMFD_HSD_ROUTE_FIRST", "CMFD_HSD_ROUTE_LAST"}, {{"text_using_parameter", 2, 0}, {"text_using_parameter", 3, 1}}, CMFD_FONT_MAGENTA)
+add_route_text(0.3, "ALL WAYPOINTS", nil, {"CMFD_HSD_ROUTE_SELECTED"}, {{"parameter_compare_with_number", 2, 0}}, CMFD_FONT_MAGENTA)
+add_route_text(0.1, "", {"%s"}, {"CMFD_HSD_ROUTE_ENTRY"}, {{"text_using_parameter", 2, 0}}, CMFD_FONT_W)
+add_route_text(0, "INVALID ROUTE", nil, {"CMFD_HSD_ROUTE_ERROR"}, {{"parameter_compare_with_number", 2, 1}}, CMFD_FONT_Y)
 
 object = addOSSText(1, "HSD", page_root.name)
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT"}
