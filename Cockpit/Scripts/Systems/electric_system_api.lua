@@ -60,6 +60,9 @@ end
 
 
 
+elec_bus_voltage=get_param_handle("ELEC_BUS_VOLTAGE") -- V, 0 without power
+elec_battery_current=get_param_handle("ELEC_BATTERY_CURRENT") -- A, charging or discharging
+MIN_START_VOLTAGE = 22     -- V, below it the battery cannot start the engine
 elec_avionics_ok=get_param_handle("ELEC_AVIONICS_OK") -- 1 or 0
 elec_avionics_emergency_ok=get_param_handle("ELEC_AVIONICS_EMEGENCY_OK") -- 1 or 0
 elec_main_bar_ok=get_param_handle("ELEC_MAIN_BAR_OK") -- 1 or 0

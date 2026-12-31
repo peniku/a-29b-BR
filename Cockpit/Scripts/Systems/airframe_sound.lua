@@ -30,7 +30,10 @@ local function play(snd, gain, pitch)
         return
     end
     snd:update(pitch, gain, nil)
-    if not snd:is_playing() then snd:play_continue() end
+    if not snd:is_playing() then
+        snd:play_continue()
+        snd:update(pitch, gain, nil)        -- so that it does not start at full volume
+    end
 end
 
 -- Outside sounds in the cockpit. s: canopy (0 closed, 1 open), np (propeller), ng (turbine), power, ias (kt). Pitch, gain.
@@ -65,10 +68,11 @@ end
 -- Phases of the engine. s: up (starter turning), spark, down (engine stopping), ng, np, rpm (propeller), power,
 -- blades (0 normal pitch, 0.5 flat, 1 reverse), pump, air, canopy. Pitch, gain.
 local PROP_REV_TIME = 3.0   -- s, same as the flight model
+local PUMP_FADE_IN = 1.2    -- s
 local prop_reverse = get_param_handle("EFM_PROP_REVERSE")
 local phase = {up = 0, spark = 0, down = 0, ng = 0, np = 0, rpm = 0, power = 0, blades = 0, pump = 0, air = 0, canopy = 0}
 local ng_rising, ng_mark = true, nil
-local starter_on, was_starting, phase_ready
+local starter_on, starter_relay, igniter_slow, was_starting, phase_ready
 
 local phase_layers = {
     {name = "cpt_fuel",     f = function(s) return 1, s.pump * (1 - ramp(s.ng, 0.10, 0.45)) end},
@@ -93,17 +97,26 @@ local function follow_ng(ng)
     end
 end
 
+local elec_power = get_param_handle("ELEC_EMERGENCY_OK")     -- electric_system.lua
+local relay_chatter = get_param_handle("ELEC_RELAY_CHATTER")  -- engine.lua
+
 local function update_phases()
     local ng = math.max(0, math.min(1.1, get_engine_ng()))
-    local battery = get_cockpit_draw_argument_value(961) == 0
+    local powered = elec_power:get() == 1       -- from any source: battery, generator or external power
     follow_ng(ng)
     local starting = ng_rising and ng > 0.012 and ng < 0.60
     if starting and not was_starting and ng < 0.10 and starter_on then starter_on:play_once() end
     was_starting = starting
 
+    local chatter = relay_chatter:get()
+    local ignition = get_cockpit_draw_argument_value(922)       -- 1 ON, 0 AUTO, -1 OFF
+    if starter_relay then play(starter_relay, chatter, 1) end
+    -- igniters under the relay, with more time between the clicks. In ON the normal sound is already playing.
+    if igniter_slow then play(igniter_slow, (ignition > -0.5 and ignition < 0.5) and 0.7 * chatter or 0, 1) end
+
     local s = phase
     -- the igniters are heard only in the start, or all the time with the switch in ON
-    s.spark = ((starting and ng > 0.03 and ng < 0.52) or (battery and get_cockpit_draw_argument_value(922) > 0.5)) and 1 or 0
+    s.spark = ((starting and ng > 0.03 and ng < 0.52) or (powered and ignition > 0.5)) and 1 or 0
     local step = update_time_step / PROP_REV_TIME
     s.blades = math.max(0, math.min(1, s.blades + (prop_reverse:get() > 0.5 and step or -step)))
     local np = math.max(0, math.min(1.1, sensor_data.getEngineLeftRPM()))
@@ -114,13 +127,17 @@ local function update_phases()
         np = np,
         rpm = np * 2000,
         power = open_state.power,
-        pump = (battery and switch_value(801) > 0.5) and 1 or 0,
+        pump = (powered and switch_value(801) > 0.5) and 1 or 0,
         air = switch_value(832) > 0.5 and 1 or 0,
         canopy = open_state.canopy,
     }
     local share = phase_ready and SMOOTH or 1      -- no fuel pump or slow blades for a moment when the engine is already running
     phase_ready = true
+    local pump = s.pump
     for key, value in pairs(new) do s[key] = s[key] + (value - s[key]) * share end
+    if new.pump == 1 and share < 1 then     -- the fuel pump comes in slowly; the fade-out stays as above
+        s.pump = math.min(1, math.sqrt(pump) + update_time_step / PUMP_FADE_IN) ^ 2
+    end
     for _, layer in ipairs(phase_layers) do
         if layer.snd then
             local pitch, gain = layer.f(s)
@@ -140,6 +157,8 @@ function post_initialize()
         layer.snd = host:create_sound("Aircrafts/A-29B/Engine/" .. layer.name)
     end
     starter_on = host:create_sound("Aircrafts/A-29B/Engine/cpt_starter_on")
+    starter_relay = host:create_sound("Aircrafts/A-29B/Engine/cpt_starter_relay")
+    igniter_slow = host:create_sound("Aircrafts/A-29B/Engine/cpt_igniter_slow")
 end
 
 function update()

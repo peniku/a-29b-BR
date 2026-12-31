@@ -1,0 +1,7 @@
+wave = "Effects/Aircrafts/A-29B/Engine/igniter_slow"
+gain = 0.40
+inner_radius = 10
+outer_radius = 100
+attack = 0.01
+release = 0.2
+nodoppler = true

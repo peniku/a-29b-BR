@@ -408,15 +408,14 @@ function update_eicas()
     end
 
     ------------------- indicador digital de bateria
-    local bat_amp = 127
+    local bat_amp = elec_battery_current:get()
     bat_amp = round_to(bat_amp,5)
     if bat_amp < 0 then bat_amp = 0 end
     if bat_amp > 950 then bat_amp = 950 end
     if bat_amp <= 400 then bat_amp_cor = 0 
     else bat_amp_cor = 1 end
 
-    local bat_volt = 24
-    if get_generator_on() and get_engine_on() then bat_volt = 28.8 end
+    local bat_volt = elec_bus_voltage:get()
 
     bat_volt = round_to(bat_volt,0.1)
     if bat_volt < 0 then bat_volt = 0 end

@@ -3,6 +3,7 @@ dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
+dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 dofile(LockOn_Options.script_path.."Systems/engine_api.lua")
 dofile(LockOn_Options.script_path.."utils.lua")
 
@@ -30,6 +31,11 @@ local ENGINE = {
 local EFM_ENG_LIMIT_WARN = get_param_handle("EFM_ENG_LIMIT_WARN")
 local EFM_ENG_FIRE = get_param_handle("EFM_ENG_FIRE")
 local ENG_BLEED_LOSS = get_param_handle("ENG_BLEED_LOSS")
+local bus_voltage = get_param_handle("ELEC_BUS_VOLTAGE")     -- electric_sources.lua
+local starter = get_param_handle("ELEC_STARTER")
+local relay_chatter = get_param_handle("ELEC_RELAY_CHATTER")  -- 1 while a weak battery cannot hold the starter relay, read by airframe_sound.lua
+local start_held = false
+relay_chatter:set(0)
 local separator_open = false
 
 local ENGINE_STATE_IDS = {
@@ -80,6 +86,9 @@ function update()
     end
     ENGINE.THROTTLE:set(throttle_position_wma:get_WMA(throttle))
     update_bleed_loss()
+    local voltage = bus_voltage:get()
+    relay_chatter:set((start_held and starter:get() == 0 and voltage > 0 and voltage < MIN_START_VOLTAGE) and 1 or 0)
+    if starter:get() == 1 and bus_voltage:get() <= 0 then engine_try_start_interrupt() end     -- the power was lost during the start
 
     -- Heavy combat damage with the engine still turning: fire warning until it is shut down
     ENGINE_ON_FIRE:set((EFM_ENG_FIRE:get() == 1 and get_engine_ng() > 0.3) and 1 or 0)
@@ -142,6 +151,7 @@ dev:listen_command(Keys.Cutoff)
 function SetCommand(command,value)
     debug_message_to_user("engine: command "..tostring(command).." = "..tostring(value))
     if command==device_commands.EngineStart then
+        start_held = value == 1
         if value==1 then 
             engine_try_start()
         elseif value==-1 then
@@ -174,21 +184,23 @@ function SetCommand(command,value)
 end
 
 function engine_try_start()
-    local bat_sw=get_cockpit_draw_argument_value(961) == 0
+    local power = bus_voltage:get() >= MIN_START_VOLTAGE   -- from the battery or from the external power
     local ign_sw=get_cockpit_draw_argument_value(922) >= 0
     local fuelbld_sw=switch_value(871) <= 0
     local fuelmainpump_sw=switch_value(801) > 0.5
     local pmu_sw=get_cockpit_draw_argument_value(921) == 1
     
-    if bat_sw and ign_sw and fuelbld_sw and fuelmainpump_sw and pmu_sw then
+    if power and ign_sw and fuelbld_sw and fuelmainpump_sw and pmu_sw then
         debug_message_to_user("Starter On")
         dispatch_action(nil,iCommandEnginesStart,0)
+        if get_engine_ng() < 0.5 then starter:set(1) end
     end
 end
 
 function engine_try_start_interrupt()
     if get_engine_ng()*100 <= 50 then
         debug_message_to_user("Starter Interrupt")
+        starter:set(0)
         dispatch_action(nil,iCommandEnginesStop,0)
     end
 end
@@ -196,6 +208,7 @@ end
 function engine_stop()
     debug_message_to_user("Engine stopping")
     dispatch_action(nil,iCommandEnginesStop,0)
+    starter:set(0)
 end
 
 
