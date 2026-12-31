@@ -83,7 +83,7 @@ local start_sequence = {
     {wait = 0.5, run = function() click(devices.ENGINE, device_commands.ThrottleClick, 0) end},
     {text = "Starter: ON", wait = 0.5, run = function() click(devices.ENGINE, device_commands.EngineStart, 1) end},
     {run = function() click(devices.ENGINE, device_commands.EngineStart, 0) end,
-     done = function() return ng() > 0.10 end, limit = 10, fail = "AUTO START stopped: the engine did not turn. Check the fuel."},
+     done = function() return ng() > 0.10 end, limit = 10, fail = "AUTO START stopped: the engine did not turn. Check the fuel and the battery voltage."},
     {done = function() return ng() > 0.57 end, limit = 60, fail = "AUTO START stopped: the engine did not reach idle."},
     {text = "Throttle lever: IDLE", wait = 0.5, run = function()
         if THROTTLE_LEVER:get() < -0.1 then click(devices.ENGINE, device_commands.ThrottleClick, 1) end

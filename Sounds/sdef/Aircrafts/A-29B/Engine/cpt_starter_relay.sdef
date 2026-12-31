@@ -1,0 +1,7 @@
+wave = "Effects/Aircrafts/A-29B/Engine/starter_relay"
+gain = 0.24
+inner_radius = 10
+outer_radius = 100
+attack = 0.01
+release = 0.05
+nodoppler = true
