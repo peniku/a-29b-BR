@@ -62,6 +62,36 @@ PhoneOut.parameter_name           	= "PHONE_OUT"
 PhoneOut.input                    	= {0.0, 1.0}
 PhoneOut.output                   	= {0.0, 1.0}
 
+Sign1215                        	= CreateGauge("parameter")     -- frequency sign on the rear right glass
+Sign1215.arg_number             	= 499
+Sign1215.parameter_name         	= "SIGN_1215"
+Sign1215.input                  	= {0.0, 1.0}
+Sign1215.output                 	= {0.0, 1.0}
+
+SignDigit1                      	= CreateGauge("parameter")     -- digit 1 of the sign, 0.0 to 0.9
+SignDigit1.arg_number           	= 533
+SignDigit1.parameter_name       	= "SIGN_DIGIT_1"
+SignDigit1.input                	= {0.0, 1.0}
+SignDigit1.output               	= {0.0, 1.0}
+
+SignDigit2                      	= CreateGauge("parameter")     -- digit 2 of the sign, 0.0 to 0.9
+SignDigit2.arg_number           	= 534
+SignDigit2.parameter_name       	= "SIGN_DIGIT_2"
+SignDigit2.input                	= {0.0, 1.0}
+SignDigit2.output               	= {0.0, 1.0}
+
+SignDigit3                      	= CreateGauge("parameter")     -- digit 3 of the sign, 0.0 to 0.9
+SignDigit3.arg_number           	= 535
+SignDigit3.parameter_name       	= "SIGN_DIGIT_3"
+SignDigit3.input                	= {0.0, 1.0}
+SignDigit3.output               	= {0.0, 1.0}
+
+SignDigit4                      	= CreateGauge("parameter")     -- digit 4 of the sign, 0.0 to 0.9
+SignDigit4.arg_number           	= 536
+SignDigit4.parameter_name       	= "SIGN_DIGIT_4"
+SignDigit4.input                	= {0.0, 1.0}
+SignDigit4.output               	= {0.0, 1.0}
+
 HideStick                       	= CreateGauge("parameter")
 HideStick.arg_number            	= 153
 HideStick.parameter_name        	= "HIDE_STICK"

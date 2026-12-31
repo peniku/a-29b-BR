@@ -24,6 +24,11 @@ end
 
 dev:listen_command(Keys.Canopy)
 dev:listen_command(Keys.ToggleStick)
+dev:listen_command(device_commands.SIGN_1215)
+for i = 1, 4 do
+    dev:listen_command(device_commands["SIGN_UP_" .. i])
+    dev:listen_command(device_commands["SIGN_DOWN_" .. i])
+end
 
 dev:listen_event("repair")
 
@@ -37,6 +42,42 @@ else
     stick_vis_state = 0
 end
 
+-- Frequency sign on the rear right glass: same arguments in the cockpit and in the exterior model
+local SIGN_ARG = 499
+local SIGN_DIGIT_ARG = 532          -- 533 to 536, value 0.0 to 0.9
+local SIGN_CLICKS = {}               -- connectors in clickabledata.lua
+for band = 1, 4 do
+    for i = 1, 3 do SIGN_CLICKS[#SIGN_CLICKS + 1] = "PNT_SIGN_GLASS_" .. i .. "_" .. band end
+    for i = 1, 4 do SIGN_CLICKS[#SIGN_CLICKS + 1] = "PNT_SIGN_DIGIT_" .. i .. "_" .. band end
+end
+local sign = 0                      -- 0 = down, 1 = up
+local sign_digits = {1, 2, 1, 5}    -- 121.5
+local sign_param = get_param_handle("SIGN_1215")
+local sign_digit_param, sign_step = {}, {}
+for i = 1, 4 do
+    sign_digit_param[i] = get_param_handle("SIGN_DIGIT_" .. i)
+    sign_step[device_commands["SIGN_UP_" .. i]] = {i, 1}
+    sign_step[device_commands["SIGN_DOWN_" .. i]] = {i, -1}
+end
+
+local function sign_click(command)
+    local step = sign_step[command]
+    if not step or sign == 0 then   -- while the sign is down any click on the glass puts it up
+        sign = 1 - sign
+    else
+        sign_digits[step[1]] = (sign_digits[step[1]] + step[2]) % 10
+    end
+end
+
+local function sign_update()
+    sign_param:set(sign)
+    set_aircraft_draw_argument_value(SIGN_ARG, sign)
+    for i = 1, 4 do
+        sign_digit_param[i]:set(sign_digits[i] / 10)
+        set_aircraft_draw_argument_value(SIGN_DIGIT_ARG + i, sign_digits[i] / 10)
+    end
+end
+
 -- getCanopyPos
 -- getCanopyState
 
@@ -47,6 +88,8 @@ function SetCommand(command,value)
         end
     elseif command == Keys.ToggleStick then
         stick_vis_state = 1 - stick_vis_state
+    elseif command == device_commands.SIGN_1215 or sign_step[command] then
+        if value > 0 then sign_click(command) end     -- 0 = button released
 	end
 end
 
@@ -68,8 +111,20 @@ local crew_canopy = crew_share("CANOPY", function()
     if CANOPY_COMMAND <= 1 then return CANOPY_COMMAND end
 end, function(value) if CANOPY_COMMAND <= 1 then CANOPY_COMMAND = value end end)
 
+local crew_sign = crew_share("SIGN_1215", function() return sign end, function(value) sign = value end)
+local crew_sign_freq = crew_share("SIGN_FREQ", function()
+    return sign_digits[1] * 1000 + sign_digits[2] * 100 + sign_digits[3] * 10 + sign_digits[4]
+end, function(value)
+    for i = 4, 1, -1 do
+        sign_digits[i] = value % 10
+        value = math.floor(value / 10)
+    end
+end)
+
 function update()
     crew_canopy.update(update_time_step)
+    crew_sign.update(update_time_step)
+    crew_sign_freq.update(update_time_step)
     local current_canopy_position = get_aircraft_draw_argument_value(canopy_ext_anim_arg)
     if current_canopy_position > 0.95 then
         CANOPY_COMMAND = 2 -- canopy was jettisoned
@@ -98,6 +153,10 @@ function update()
     if prev_canopy_val ~= cockpit_lever then
         local canopy_lever_clickable_ref = get_clickable_element_reference("PNT_129")
         canopy_lever_clickable_ref:update() -- ensure the connector moves too
+        for _, name in ipairs(SIGN_CLICKS) do
+            local ref = get_clickable_element_reference(name)
+            if ref then ref:update() end
+        end
         prev_canopy_val = cockpit_lever
     end
     if current_canopy_position > 0 and canopy_warning == 0 then 
@@ -108,6 +167,7 @@ function update()
         canopy_warning = 0
     end
     stick_vis_param:set(stick_vis_state)
+    sign_update()
 end
 
 function CockpitEvent(event, val)

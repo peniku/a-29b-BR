@@ -40,6 +40,9 @@ for _, com in ipairs({"COM1", "COM2"}) do
     end
 end
 
+CREW_SYNC_VALUES[#CREW_SYNC_VALUES + 1] = {"SIGN_1215", 1}      -- canopy.lua
+CREW_SYNC_VALUES[#CREW_SYNC_VALUES + 1] = {"SIGN_FREQ", 9999}   -- the same, 1215 = 121.5
+
 local CONFLICT_TIME = 1     -- s: both players changed the value in this time, the one of the pilot wins
 local CONFIRM_TIME = 1      -- s after any change: the pilot's PC sends the value once more, so both always end equal
 local APPLY_TIME = 1        -- s for a received value to appear in get()

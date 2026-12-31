@@ -361,3 +361,31 @@ if REAR_CLICKS_INSTALLED then
         end
     end
 end
+
+-- Frequency sign on the right glass of the rear seat. Glass around the digits: put up or take down.
+-- Digit: left button next number, right button previous one. 1 pressed, 0 released, like the phone.
+-- Each area is four thin connectors that follow the curve of the glass.
+for band = 1, 4 do
+    for i = 1, 3 do
+        local name = "PNT_SIGN_GLASS_" .. i .. "_" .. band
+        elements[name] = default_button("Frequency Sign", devices.CANOPY, device_commands.SIGN_1215, nil)
+        elements[name].use_OBB = true
+        elements[name].crew_member_access = {CREW_REAR}
+    end
+    for i = 1, 4 do
+        local up, down = device_commands["SIGN_UP_" .. i], device_commands["SIGN_DOWN_" .. i]
+        elements["PNT_SIGN_DIGIT_" .. i .. "_" .. band] = {
+            class = {class_type.BTN, class_type.BTN},
+            hint = "Frequency Sign, Digit " .. i,
+            device = devices.CANOPY,
+            action = {up, down},
+            stop_action = {up, down},
+            arg = {nil, nil},
+            arg_value = {1, 1},
+            arg_lim = {{0, 1}, {0, 1}},
+            use_release_message = {true, true},
+            use_OBB = true,
+            crew_member_access = {CREW_REAR}
+        }
+    end
+end
