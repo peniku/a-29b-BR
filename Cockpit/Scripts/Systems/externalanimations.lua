@@ -1,6 +1,7 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
+dofile(LockOn_Options.script_path.."Systems/standby_horizon.lua")
 
 -- dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 -- dofile(LockOn_Options.script_path.."Systems/hydraulic_system_api.lua")
@@ -113,6 +114,8 @@ local EICAS_NP = get_param_handle("EICAS_NP")
 local EICAS_RPM = get_param_handle(8)
 
 function update()
+	update_standby_horizon(update_time_step)
+
 	if adjust then -- workaround for getBarometricAltitude
 		local x, y, z = sensor_data.getSelfCoordinates()
 		local dif = math.floor(y/10) - math.floor(sensor_data.getBarometricAltitude()/10)
@@ -190,10 +193,13 @@ local iCommandViewPitCameraMoveStop = 490
 
 dev:listen_command(device_commands.SeatAdj)
 dev:listen_command(device_commands.EmerSpdBrk)
+dev:listen_command(device_commands.ASICage)
+dev:listen_command(Keys.AutoStart)
 dev:listen_command(iCommandAltimeterPressureIncrease)
 dev:listen_command(iCommandAltimeterPressureDecrease)
 
 function SetCommand(command,value)
+	standby_horizon_command(command, value)
 	if command==device_commands.AltPressureKnob then
 		if value>0 then
 			dispatch_action(nil, iCommandAltimeterPressureIncrease)
