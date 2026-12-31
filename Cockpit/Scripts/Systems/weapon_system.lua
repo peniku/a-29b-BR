@@ -1246,6 +1246,8 @@ dev:listen_command(Keys.iCommandPlanePickleOff)
 
 dev:listen_command(device_commands.Mass)
 dev:listen_command(device_commands.LateArm)
+dev:listen_command(Keys.LateArmGuard)
+dev:listen_command(Keys.LateArmSafe)
 dev:listen_command(device_commands.Salvo)
 dev:listen_command(device_commands.WPN_SELECT_STO)
 dev:listen_command(device_commands.WPN_AG_LAUNCH_OP_STEP)
@@ -1302,6 +1304,16 @@ function SetCommand(command,value)
         WPN_MASS:set(value)
     elseif command == device_commands.LateArm then
         WPN_LATEARM:set(value)
+    elseif command == Keys.LateArmGuard then
+        -- Guard closed: open it, in SAFE. Open, in SAFE or ON: close it, which also puts the switch in SAFE.
+        if value > 0 then
+            move_own_switch(dev, device_commands.LateArm, get_wpn_latearm() == WPN_LATEARM_IDS.GUARD and WPN_LATEARM_IDS.SAFE or WPN_LATEARM_IDS.GUARD)
+        end
+    elseif command == Keys.LateArmSafe then
+        -- Only lowers the switch: with the guard closed it does nothing
+        if value > 0 and get_wpn_latearm() == WPN_LATEARM_IDS.ON then
+            move_own_switch(dev, device_commands.LateArm, WPN_LATEARM_IDS.SAFE)
+        end
     elseif command == Keys.JettisonWeapons then
         move_own_switch(dev, device_commands.Salvo, value)
     elseif command == device_commands.Salvo then
