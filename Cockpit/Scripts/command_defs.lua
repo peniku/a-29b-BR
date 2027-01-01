@@ -135,6 +135,8 @@ Keys =
     ThrottleRate             = __custom_counter(), -- axis read by FM/src/A29B_EFM.cpp (10043)
     FlirWaypoint             = __custom_counter(), -- FLIR to the selected waypoint (Systems/CMFD/flir.lua)
     ShowPilotBody            = __custom_counter(), -- pilot bodies in the cockpit (Systems/crew.lua)
+    LateArmGuard             = __custom_counter(), -- opens and closes the Late Arm guard (Systems/weapon_system.lua)
+    LateArmSafe              = __custom_counter(), -- Late Arm switch from ON to SAFE, guard left open (Systems/weapon_system.lua)
 
 }
 
