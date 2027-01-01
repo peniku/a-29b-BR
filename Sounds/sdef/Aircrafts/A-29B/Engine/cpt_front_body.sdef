@@ -1,0 +1,7 @@
+wave = "Effects/Aircrafts/A-29B/Engine/ext_prop_body"
+gain = 0.60
+inner_radius = 10
+outer_radius = 100
+attack = 0.05
+release = 0.2
+nodoppler = true
