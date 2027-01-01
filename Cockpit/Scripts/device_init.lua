@@ -137,5 +137,16 @@ end
 -- } 
 
 ---------------------------------------------
+local before_kneeboard = #indicators
 dofile(LockOn_Options.common_script_path.."KNEEBOARD/declare_kneeboard_device.lua")
+-- DCS gives the kneeboard picture 4 (render_target_4), already used by the rear right CMFD: its FLIR page showed the kneeboard map.
+-- The kneeboard pages read their picture number from here, so it moves to number 5, which nothing else uses.
+if REAR_DISPLAYS_INSTALLED then
+    for i = before_kneeboard + 1, #indicators do
+        local geometry = indicators[i][4]
+        if geometry and geometry[3] == 4 then
+            geometry[3] = 5
+        end
+    end
+end
 ---------------------------------------------
