@@ -1,0 +1,7 @@
+wave = "Effects/Aircrafts/A-29B/Engine/ext_exhaust"
+gain = 0.45
+inner_radius = 10
+outer_radius = 100
+attack = 0.05
+release = 0.2
+nodoppler = true

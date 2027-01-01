@@ -1,6 +1,7 @@
 -- Sounds of the airframe in the cockpit: buffet before the stall and at high G, the air around gear and flaps,
 -- the outside sounds that come in when the canopy is open or lost, and the phases of the engine: fuel pump, starter,
 -- igniters, run-down, slow blades, reverse and air conditioning.
+-- In the front seat also part of the outside engine sound, because DCS plays the closed cockpit more muffled there.
 -- The engine, propeller and wind are in Sounds/Sounders/Aircraft/Planes/A-29B.lua.
 dofile(LockOn_Options.common_script_path.."devices_defs.lua")
 dofile(LockOn_Options.script_path.."command_defs.lua")
@@ -44,6 +45,34 @@ local open_layers = {
     {name = "cpt_open_whine",   f = function(s) return s.ng, ramp(s.ng, 0.12, 0.64) ^ 2 * (1.00 - 0.35 * s.power) end},
     {name = "cpt_open_wind",    f = function(s) return 0.75 + 0.35 * ramp(s.ias, 40, 260), math.max(ramp(s.ias, 15, 220) ^ 0.8 * (1.00 - 0.40 * s.power), 0.22 * s.np * s.power) end},
 }
+
+-- Front seat only, canopy closed: the outside engine sounds, with the gains of A-29B.lua in Sounds/Sounders.
+-- FRONT_SHARE: 0 as before, 1 all of the outside sound. The rear seat never plays them.
+local FRONT_SHARE = 0.73
+local front_gain = 0
+local front_layers = {
+    {name = "cpt_front_prop",    f = function(s) return s.np, ramp(s.np, 0.30, 0.95) * (0.40 + 0.60 * s.power) end},
+    {name = "cpt_front_body",    f = function(s) return s.np, ramp(s.np, 0.04, 0.60) * (0.45 + 0.55 * s.power) end},
+    {name = "cpt_front_low",     f = function(s) return s.np, ramp(s.np, 0.15, 0.80) * (0.35 + 0.65 * s.power) end},
+    {name = "cpt_front_exhaust", f = function(s) return 0.75 + 0.25 * s.power, ramp(s.ng, 0.15, 0.70) * (0.30 + 0.70 * s.power) end},
+    {name = "cpt_front_whine",   f = function(s) return s.ng, ramp(s.ng, 0.12, 0.64) ^ 2 * (1.00 - 0.35 * s.power) end},
+}
+
+-- After update_open_canopy, which updates open_state
+local function update_front_seat()
+    local s = open_state
+    if get_player_crew_index() == 0 then
+        front_gain = front_gain + (FRONT_SHARE * (1 - s.canopy) - front_gain) * SMOOTH
+    else
+        front_gain = 0      -- at once, so that the rear seat never hears them
+    end
+    for _, layer in ipairs(front_layers) do
+        if layer.snd then
+            local pitch, gain = layer.f(s)
+            play(layer.snd, gain * front_gain, math.max(0.05, pitch))
+        end
+    end
+end
 
 local function update_open_canopy(ias)
     local ng = get_engine_ng()
@@ -153,6 +182,9 @@ function post_initialize()
     for _, layer in ipairs(open_layers) do
         layer.snd = host:create_sound("Aircrafts/A-29B/Engine/" .. layer.name)
     end
+    for _, layer in ipairs(front_layers) do
+        layer.snd = host:create_sound("Aircrafts/A-29B/Engine/" .. layer.name)
+    end
     for _, layer in ipairs(phase_layers) do
         layer.snd = host:create_sound("Aircrafts/A-29B/Engine/" .. layer.name)
     end
@@ -180,6 +212,7 @@ function update()
     play(buffet, buffet_gain, 0.9 + 0.2 * buffet_gain)
     play(drag, drag_gain, 0.85 + 0.3 * ramp(ias, 60, 200))
     update_open_canopy(ias)
+    update_front_seat()
     update_phases()
 end
 
