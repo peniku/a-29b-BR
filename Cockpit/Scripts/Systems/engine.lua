@@ -147,6 +147,7 @@ dev:listen_command(device_commands.FuelHydBleed)
 dev:listen_command(device_commands.ThrottleAxis)
 
 dev:listen_command(Keys.Cutoff)
+dev:listen_command(Keys.ThrottleLever)
 
 function SetCommand(command,value)
     debug_message_to_user("engine: command "..tostring(command).." = "..tostring(value))
@@ -172,6 +173,15 @@ function SetCommand(command,value)
             engine_stop()
         else
             ENGINE_state = ENGINE_STATE_IDS.ST
+        end
+    elseif command == Keys.ThrottleLever then
+        if value == -1 then
+            ENGINE_state = ENGINE_STATE_IDS.CUTOFF
+            engine_stop()
+        elseif value == 0 then
+            ENGINE_state = ENGINE_STATE_IDS.ST
+        elseif value == 1 then
+            ENGINE_state = ENGINE_STATE_IDS.ON
         end
     elseif command == iCommandPlaneThrustCommon then
     elseif command == device_commands.FuelHydBleed and value == 1 then
