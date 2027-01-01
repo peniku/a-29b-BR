@@ -14,9 +14,11 @@ page_root.element_params = {"CMFD"..CMFDNu.."Format"}
 page_root.controllers = {{"parameter_compare_with_number",0,SUB_PAGE_ID.HUD}}
 
 local PREFIX   = "cmfd_hud_"               -- all the pages of a CMFD share one list of names
-local SIZE     = 1 / 105                   -- page units per HUD milliradian: 105 mil from the center to the side
-local CENTER_Y = 0.13
-local TOP, BOTTOM = 85, -103               -- mil, limits of the picture
+local SIZE     = 1 / 112                   -- page units per HUD milliradian: 112 mil from the center to the side
+local CENTER_Y = 0.22
+-- Limits of the picture, mil. Systems/hud.lua stops the FPM at 105 mil to the side and 136 mil up or down; at the bottom the
+-- picture goes past that, or the FPM would disappear at high angle of attack.
+local TOP, BOTTOM = 105, -145
 
 -- Movements and text sizes are in metres. The HUD ones use these values of its own page, as DCS calculates them:
 -- the distance to PTR-HUD-CENTER * 0.001, and the height / width of the PTR-HUD points.
