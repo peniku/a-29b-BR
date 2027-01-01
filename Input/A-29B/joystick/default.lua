@@ -30,6 +30,9 @@ join(res.keyCommands,{
 {pressed = iCommandThrottleIncrease,                        up = iCommandThrottleStop,                          name = _('Throttle Up'),			                            category = _('Flight Control')},
 {pressed = iCommandThrottleDecrease,                        up = iCommandThrottleStop,                          name = _('Throttle Down'),			                            category = _('Flight Control')},
 {down = Keys.Cutoff,               		                    up = Keys.Cutoff,                                   name = _('Engine Cutoff else other'),		                    category = _('Flight Control'),                value_down =  1.0,		value_up = 0.0},
+{down = Keys.ThrottleLever, name = _('Throttle Cutoff'), category = _('Flight Control'), value_down = -1.0},
+{down = Keys.ThrottleLever, name = _('Throttle ST'), category = _('Flight Control'), value_down = 0.0},
+{down = Keys.ThrottleLever, name = _('Throttle Idle'), category = _('Flight Control'), value_down = 1.0},
 
 
 {down = Keys.AutoStart,     name = _('Auto Start'),     category = {_('Flight Control'), _('Systems')},     value_down = 1.0},
