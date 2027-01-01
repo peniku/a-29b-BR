@@ -90,7 +90,7 @@ if PHONE_INSTALLED then
 end
 -- Rear cockpit. The indicators come after the front ones, which count themselves (CMFDNumber).
 -- The last number of a ccSimplestMFD is its picture (render_target_n) and the param with its page (CMFDnFormat): avSimplest.dll
--- draws the camera of the FLIR for that display while the page is the FLIR one. So the rear CMFDs are number 3 and 4.
+-- draws the camera of the FLIR for that display while the page is the FLIR one (cmfds.lua decides). So the rear CMFDs are number 3 and 4.
 dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
 if REAR_DISPLAYS_INSTALLED then
     local rear = LockOn_Options.script_path.."REAR/"

@@ -115,11 +115,14 @@ dev:listen_command(Keys.FlirWaypoint)       -- works with any page on the displa
 local CMFDNumber=get_param_handle("CMFDNumber")
 CMFDNumber:set(0)
 
-local CMFD1Format=get_param_handle("CMFD1Format")
-CMFD1Format:set(SUB_PAGE_ID.ADHSI)
+-- Page of each front display. What the display draws goes to CMFDnFormat: publish_formats()
+local CMFD1Page=get_param_handle("CMFD1Page")
+CMFD1Page:set(SUB_PAGE_ID.ADHSI)
+get_param_handle("CMFD1Format"):set(SUB_PAGE_ID.ADHSI)
 
-local CMFD2Format=get_param_handle("CMFD2Format")
-CMFD2Format:set(SUB_PAGE_ID.EICAS)
+local CMFD2Page=get_param_handle("CMFD2Page")
+CMFD2Page:set(SUB_PAGE_ID.EICAS)
+get_param_handle("CMFD2Format"):set(SUB_PAGE_ID.EICAS)
 
 local CMFDDoi=get_param_handle("CMFDDoi")
 CMFDDoi:set(1)  -- Set FWD LCMFD as default DOI. This is set by DTE, but usually the aircraft has this as set.
@@ -198,7 +201,7 @@ publish_brightness()
 local DMSLeftElapsed = -1
 local DMSRightElapsed = -1
 local CREW_SEAT = get_param_handle("CREW_SEAT")       -- crew.lua
-local publish_rear, restore_front_levers
+local publish_rear, publish_formats, restore_front_levers
 local starting = 1                                      -- s, post_initialize() sets the front power switches from any seat
 
 -- The display management switch moves the DOI between the displays of the cockpit where the player sits
@@ -253,6 +256,7 @@ function update()
     restore_front_levers()
     publish_brightness()
     publish_rear()
+    publish_formats()
     
     if DMSLeftElapsed > 0 then
         DMSLeftElapsed = DMSLeftElapsed - update_time_step
@@ -309,7 +313,7 @@ local CMFD = {{},{}}
 CMFD[1]["Number"]          = 1
 CMFD[1]["DCLT"]            = CMFD1DCLT
 CMFD[1]["Primary"]         = CMFD1Primary
-CMFD[1]["Format"]          = CMFD1Format
+CMFD[1]["Format"]          = CMFD1Page
 CMFD[1]["SelLeft"]         = CMFD1SelLeft
 CMFD[1]["SelRight"]        = CMFD1SelRight
 CMFD[1]["SelLeftName"]     = CMFD1SelLeftName
@@ -321,7 +325,7 @@ CMFD[1]["SwOn"]            = CMFD1SwOn
 CMFD[2]["Number"]          = 2
 CMFD[2]["DCLT"]            = CMFD2DCLT
 CMFD[2]["Primary"]         = CMFD2Primary
-CMFD[2]["Format"]          = CMFD2Format
+CMFD[2]["Format"]          = CMFD2Page
 CMFD[2]["SelLeft"]         = CMFD2SelLeft
 CMFD[2]["SelRight"]        = CMFD2SelRight
 CMFD[2]["SelLeftName"]     = CMFD2SelLeftName
@@ -341,11 +345,10 @@ local FORMAT_DEFAULTS = {
 
 -- Rear CMFDs (3 left, 4 right), by Pipo. Each one keeps its own pages here. With IND on (OSS 20) it shows them;
 -- with IND off it repeats the front CMFD of its side, and its buttons work on that one.
--- What the display draws goes to the params CMFD3* and CMFD4*. The camera of the FLIR follows CMFDnFormat (avSimplest.dll),
--- so nothing is published while nobody looks at the rear displays.
+-- What the display draws goes to the params CMFD3* and CMFD4*. Nothing is published while nobody looks at the rear displays.
 local REAR_DISPLAYS = get_param_handle("REAR_DISPLAYS")      -- crew.lua
 local IND = {get_param_handle("CMFD_IND1"), get_param_handle("CMFD_IND2")}
-local PUBLISHED = {DCLT = "DCLT", Primary = "Primary", Format = "Format", Sel = "Sel", SelLeft = "SelLeft", SelRight = "SelRight",
+local PUBLISHED = {DCLT = "DCLT", Primary = "Primary", Format = "Page", Sel = "Sel", SelLeft = "SelLeft", SelRight = "SelRight",
     SelLeftName = "SelLeftName", SelRightName = "SelRightName", On = "On", SwOn = "SwOn", View = "_ADHSI_VIEW"}
 
 local function own_value(value)
@@ -385,6 +388,34 @@ function publish_rear()
         else
             rear_out[i].Format:set(SUB_PAGE_ID.BLANK)
         end
+    end
+end
+
+-- avSimplest.dll draws a camera for each display whose CMFDnFormat is the FLIR page, and each camera costs frame rate.
+-- CMFDnPage always has the real page; CMFDnFormat is what the display draws.
+-- Options > Special > A-29B, frontFlirFromRear: 0 the front displays have no FLIR picture while the player sits in the rear,
+-- 1 they keep it. Read when the mission starts; each PC uses its own setting.
+local ok, front_flir_option = pcall(function() return get_plugin_option_value("A-29B", "frontFlirFromRear", "local") end)
+local FRONT_FLIR_FROM_REAR = ok and tonumber(front_flir_option) == 1
+-- The DLL cuts the decimals of CMFDnFormat: 3.96 draws no camera. StreamDeck/A-29B.lua takes it as the FLIR page (within 0.05).
+local FLIR_NO_CAMERA = SUB_PAGE_ID.FLIR - 0.04
+local out = {}
+for i = 1, 4 do
+    out[i] = {Page = get_param_handle("CMFD" .. i .. "Page"), Format = get_param_handle("CMFD" .. i .. "Format"),
+        On = get_param_handle("CMFD" .. i .. "On"), SwOn = get_param_handle("CMFD" .. i .. "SwOn")}
+end
+for i = 3, 4 do out[i].Format:set(SUB_PAGE_ID.BLANK) end
+
+local function has_picture(i)
+    if out[i].On:get() ~= 1 or out[i].SwOn:get() ~= 1 then return false end
+    return FRONT_FLIR_FROM_REAR or (i > 2) == (CREW_SEAT:get() == 1)
+end
+
+function publish_formats()
+    for i = 1, 4 do
+        local page = out[i].Page:get()
+        if page == SUB_PAGE_ID.FLIR and not has_picture(i) then page = FLIR_NO_CAMERA end
+        out[i].Format:set(page)
     end
 end
 
@@ -485,12 +516,12 @@ function SetCommand(command,value)
     end
 
     if command == device_commands.CMFD1OSS1 and value == -100 then -- Salvo Pressed
-        CMFD1Format:set(SUB_PAGE_ID.SMS)
+        CMFD1Page:set(SUB_PAGE_ID.SMS)
         SetCommandSms(command, value, CMFD[cmfdnumber])
         return 0
     elseif command == device_commands.CMFD1OSS1 and value == -200 then -- E-J Finished
         SetCommandSms(command, value, CMFD[cmfdnumber])
-        CMFD1Format:set(CMFD1Sel:get())
+        CMFD1Page:set(CMFD1Sel:get())
         return 0
     elseif command == device_commands.NAV_INC_FYT or command == device_commands.NAV_DEC_FYT or command == device_commands.NAV_SET_FYT then
         SetCommandNav(command, value)
@@ -659,9 +690,9 @@ function SetCommand(command,value)
             selected2:set(seltemp)
             name2:set(nametemp)
             CMFD1Sel:set(selected1:get())
-            CMFD1Format:set(selected1:get())
+            CMFD1Page:set(selected1:get())
             CMFD2Sel:set(selected2:get())
-            CMFD2Format:set(selected2:get())
+            CMFD2Page:set(selected2:get())
         elseif command == device_commands.CMFD1OSS20 or command == device_commands.CMFD2OSS20 then
             -- OSS 20 (IND) – Tem a função de individualizar a seleção dos formatos dos CMFDs dianteiro e traseiro de um mesmo lado.
             -- Esta função está habilitada somente na nacele traseira e a sua ativação e desativação é feita pressionando-se o OSS 20. Entretanto, a legenda é apresentada nas duas naceles.

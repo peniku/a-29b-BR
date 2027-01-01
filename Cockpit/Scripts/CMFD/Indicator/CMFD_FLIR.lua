@@ -22,7 +22,7 @@ default_element_params={"CMFD"..tostring(CMFDNu).."_BRIGHT"}
 default_controllers={{"opacity_using_parameter", 0}}
 
 local page_root = create_page_root()
-page_root.element_params = {"CMFD"..CMFDNu.."Format"}
+page_root.element_params = {"CMFD"..CMFDNu.."Page"}
 page_root.controllers = {{"parameter_compare_with_number",0,SUB_PAGE_ID.FLIR}}
 default_parent      = page_root.name
 
@@ -34,9 +34,14 @@ local CMFD_BRIGHT = "CMFD"..tostring(CMFDNu).."_BRIGHT"
 
 -- FLIR Video
 
-local FLIR_Video = addTextureBox(nil, 2, 1.5, "CenterCenter", {0, aspect / 4}, nil, nil, "render_target_"..string.format("%d",GetRenderTarget() + 1));
+local FLIR_Video = addPlaceholder(nil, {0, aspect / 4}, page_root.name)
 FLIR_Video.element_params = {"FLIR_STATUS"}
 FLIR_Video.controllers = {{"parameter_compare_with_number", 0, 1, 1}}
+
+-- The camera gives no picture while CMFDnFormat is a little under the number of this page: cmfds.lua
+object = addTextureBox(nil, 2, 1.5, "CenterCenter", {0, 0}, FLIR_Video.name, nil, "render_target_"..string.format("%d",GetRenderTarget() + 1))
+object.element_params = {"CMFD"..CMFDNu.."Format"}
+object.controllers = {{"parameter_in_range", 0, SUB_PAGE_ID.FLIR - 0.02, SUB_PAGE_ID.FLIR + 0.02}}
 
 -- The BRT rocker darkens the video with a black shade over it, under the symbols. The shade writes only colour: the video stays
 -- opaque, or the lit surface of the display would show through. SYM does not change the video.

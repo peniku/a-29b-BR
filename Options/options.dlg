@@ -8,7 +8,7 @@ dialog = {
 							["h"] = 25,
 							["w"] = 188,
 							["x"] = 58,
-							["y"] = 205,
+							["y"] = 245,
 						},
 						["enabled"] = true,
 						["text"] = "$CPDICT",
@@ -29,7 +29,7 @@ dialog = {
 							["h"] = 25,
 							["w"] = 180,
 							["x"] = 261,
-							["y"] = 205,
+							["y"] = 245,
 						},
 						["enabled"] = true,
 						["tabOrder"] = 0,
@@ -90,6 +90,49 @@ dialog = {
 						},
 					},
 					["type"] = "CheckBox",
+				},
+				["frontFlirFromRearComboList"] = {
+					["params"] = {
+						["bounds"] = {
+							["h"] = 25,
+							["w"] = 180,
+							["x"] = 261,
+							["y"] = 205,
+						},
+						["enabled"] = true,
+						["tabOrder"] = 0,
+						["text"] = "Item1",
+						["tooltip"] = "$FRONT_FLIR_TOOLTIP",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = {
+						["params"] = {
+							["name"] = "comboListSkin_options",
+						},
+					},
+					["type"] = "ComboList",
+				},
+				["frontFlirFromRearLabel"] = {
+					["params"] = {
+						["bounds"] = {
+							["h"] = 25,
+							["w"] = 200,
+							["x"] = 57,
+							["y"] = 205,
+						},
+						["enabled"] = true,
+						["text"] = "$FRONT_FLIR_FROM_REAR",
+						["tooltip"] = "$FRONT_FLIR_TOOLTIP",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = {
+						["params"] = {
+							["name"] = "staticOptionsCaptionSkin",
+						},
+					},
+					["type"] = "Static",
 				},
 				["gunCameraComboList"] = {
 					["params"] = {

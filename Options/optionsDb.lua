@@ -10,6 +10,8 @@ return {
 	gunCamera				= DbOption.new():setValue(0):combo({DbOption.Item(_('OFF')):Value(0),
 																DbOption.Item(_('ONLY FOR TRACKS')):Value(1),
 																DbOption.Item(_('ON')):Value(2),}),
+	frontFlirFromRear		= DbOption.new():setValue(0):combo({DbOption.Item(_('Off (More FPS)')):Value(0),
+																DbOption.Item(_('ON')):Value(1),}),
 	aiHelper				= DbOption.new():setValue(false):checkbox(),
     CPLocalList				= oms.getCPLocalList("Cockpit_A29B"),	
 }
