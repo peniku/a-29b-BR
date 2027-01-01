@@ -15,7 +15,7 @@ import struct
 import sys
 
 ORIGINAL = "fb473c7e06d59e2465590cba59c253ee4ca53e097c0b81324a49c4dd38226ef7"
-PATCHED = "bca68b424b25230d30cf67121195903a529d87619968801d8eee1dee911b4244"
+PATCHED = "b99d52fd7a74b4797b03569c526f1c8e16697190dc462bfa2d2ce0d5b5b7fb30"
 
 TEXT = 0x1000               # start of the .text section
 TEXT_TO_FILE = 0xC00        # RVA - offset in the file, inside .text
@@ -200,7 +200,7 @@ def build(dll):
         ("48 8B CB", "mov rcx, rbx           ; device"),
         ("84 C0", "test al, al"))
     code += rel32(b"\x0F\x85", 0x789C + len(code), power_off)  # jne power_off
-    code += call(0x789C + len(code), 0x48B0)                # both on
+    code += call(0x789C + len(code), 0x49E0)                # power_on, below
     replace(0x789C, "48 8D 8B 00 03 00 00 48 8B 01 48 8B 5C 24 40"
                     " 0F 28 74 24 20 48 83 C4 30 5F 48 FF 60 08", code)
     code = call(power_off, 0x48E0)                          # both off
@@ -243,10 +243,96 @@ def build(dll):
     replace(0x79EE, "48 8B CB FF 15 71 5E 02 00 48 8B CB FF 15 48 5C 02 00"
                     " 2C 03 48 8B CB 3C 01 76 1F", code)
 
-    # The FLIR works with any item on its own station, not only with a pod:
-    # the checks of the second and third type numbers are gone.
-    replace(0x49A6, "75 44", b"")
-    replace(0x49AF, "75 3B", b"")
+    # Turret on the FLIR station? Called in every frame, it connects the FLIR to
+    # the electrical system or cuts it off. The camera stays off after a change:
+    # a turret added by the ground crew starts with FLIR POWER, not by itself.
+    # In a hot start the electrical system is connected later. Written again, shorter, to make room
+    # for the two functions below. Any item on its own station is accepted: our
+    # turret is a rail ({4, 4, 32} in loadout.lua), not a pod ({4, 15, 44}).
+    a = installed = 0x4960
+    code = asm(
+        ("48 89 5C 24 08", "mov [rsp+8], rbx"),
+        ("57", "push rdi"),
+        ("48 83 EC 20", "sub rsp, 20h"),
+        ("48 8B F9", "mov rdi, rcx           ; device"))
+    code += call_import(a + len(code), 0x2D7E0)             # c_payload
+    code += asm(
+        ("4C 8B 00", "mov r8, [rax]"),
+        ("48 8B C8", "mov rcx, rax"),
+        ("8B 97 F8 0D 00 00", "mov edx, [rdi+0DF8h]   ; station"),
+        ("41 FF 90 98 00 00 00", "call [r8+98h]          ; type of the item"),
+        ("80 38 04", "cmp byte [rax], 4      ; 0: nothing there"),
+        ("0F 94 C3", "sete bl"),
+        ("48 8D 8F 80 14 00 00", "lea rcx, [rdi+1480h]   ; switch of the station"),
+        ("48 8B 01", "mov rax, [rcx]"),
+        ("FF 90 F0 00 00 00", "call [rax+0F0h]        ; is it on?"),
+        ("3A C3", "cmp al, bl"),
+        ("74 14", "je same"),
+        ("48 8D 8F 80 14 00 00", "lea rcx, [rdi+1480h]"),
+        ("48 8B 01", "mov rax, [rcx]"),
+        ("8A D3", "mov dl, bl"),
+        ("FF 90 F8 00 00 00", "call [rax+0F8h]        ; set it"),
+        ("EB 0D", "jmp off                ; a new turret waits for FLIR POWER"),
+        ("84 DB", "same: test bl, bl"),
+        ("75 11", "jne done"),
+        ("80 BF 08 03 00 00 00", "cmp byte [rdi+308h], 0 ; power of the camera"),
+        ("74 08", "je done"),
+        ("48 8B CF", "off: mov rcx, rdi"))
+    code += call(a + len(code), 0x48E0)                     # both off
+    code += asm(
+        ("8A C3", "done: mov al, bl"),
+        ("48 8B 5C 24 30", "mov rbx, [rsp+30h]"),
+        ("48 83 C4 20", "add rsp, 20h"),
+        ("5F", "pop rdi"),
+        ("C3", "ret"))
+    body = pad16(code)
+
+    # FLIR POWER command, switching on: nothing happens without the turret.
+    # Before, the command powered the camera of an empty station.
+    #    In: rcx = device. Same stack as the function above.
+    a = installed + len(body)
+    assert a == 0x49E0                                      # called from 0x78B4
+    code = asm(
+        ("48 89 5C 24 08", "mov [rsp+8], rbx"),
+        ("57", "push rdi"),
+        ("48 83 EC 20", "sub rsp, 20h"),
+        ("48 8B F9", "mov rdi, rcx"),
+        ("48 8B 01", "mov rax, [rcx]"),
+        ("FF 90 88 00 00 00", "call [rax+88h]         ; turret installed?"),
+        ("84 C0", "test al, al"),
+        ("74 08", "je end"),
+        ("48 8B CF", "mov rcx, rdi"))
+    code += call(a + len(code), 0x48B0)                     # both on
+    code += asm(
+        ("48 8B 5C 24 30", "end: mov rbx, [rsp+30h]"),
+        ("48 83 C4 20", "add rsp, 20h"),
+        ("5F", "pop rdi"),
+        ("C3", "ret"))
+    body += pad16(code)
+
+    # Hot start: the FLIR is ready at once only if it has power. Before, its
+    # status went to 5 (ready) also without the turret, and stayed there.
+    #    In: rcx = FLIR.
+    a = hot_start = installed + len(body)
+    code = asm(
+        ("80 B9 38 02 00 00 00", "cmp byte [rcx+238h], 0 ; power of the camera"),
+        ("75 01", "jne on"),
+        ("C3", "ret"))
+    code += rel32(b"\xFF\x25", a + len(code), 0x2D848)      # on: on_hot_air_start
+    body += pad16(code)
+
+    replace(installed, "48 89 5C 24 08 57 48 83 EC 20 48 8B F9 FF 15 6D 8E 02 00 48"
+                    " 8D 8F D0 00 00 00 48 8B D8 FF 15 ED 8E 02 00 48 8B 13 48 8B"
+                    " CB 4C 8B 82 98 00 00 00 8B D0 41 FF D0 48 8B 10 80 FA 04 75"
+                    " 4F 48 8B C2 48 C1 E8 08 3C 0F 75 44 48 C1 EA 10 80 FA 2C 75"
+                    " 3B 48 8B 87 80 14 00 00 48 8D 8F 80 14 00 00 FF 90 F0 00 00"
+                    " 00 84 C0 75 16 48 8B 87 80 14 00 00 48 8D 8F 80 14 00 00 B2"
+                    " 01 FF 90 F8 00 00 00 B0 01 48 8B 5C 24 30 48 83 C4 20 5F C3"
+                    " 48 8B 87 80 14 00 00 48 8D 8F 80 14 00 00 FF 90 F0 00 00 00"
+                    " 84 C0 74 16 48 8B 87 80 14 00 00 48 8D 8F 80 14 00 00 33 D2"
+                    " FF 90 F8 00 00 00 48 8B 5C 24 30 32 C0 48 83 C4 20 5F C3",
+            body.ljust(0x4A27 - installed, b"\xCC"))
+    replace(0x6F67, "FF 15 DB 68 02 00", call(0x6F67, hot_start))
 
     # Same checks in the update. The laser takes their place: it does not
     # overheat or wear out.

@@ -179,9 +179,12 @@ object = addStrokeLine(nil, 0.5, {0.5, 0}, -90, FLIR_recticle_WFOV.name, nil, ni
 -- FLIR format text
 local FLIR_Info = addPlaceholder(nil, {0, -0.9}, CMFD_FLIR_origin.name)
 
-object = addStrokeText(nil, "FLIR DEGRADED\nOR NOT AVAILABLE", CMFD_STRINGDEFS_DEF_X15, "CenterCenter", {0, 0}, FLIR_Info.name, nil, {"%s"}, CMFD_FONT_R)
-object.element_params = {CMFD_BRIGHT, "FLIR_STATUS"}
-object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1, -1}}   -- 0: no FLIR on the pylon or no power
+-- FLIR_STATUS 0: no FLIR on the pylon or no power
+for installed, msg in pairs({[0] = "FLIR NOT AVAILABLE", [1] = "FLIR OFF"}) do
+    object = addStrokeText(nil, msg, CMFD_STRINGDEFS_DEF_X15, "CenterCenter", {0, 0}, CMFD_FLIR_origin.name)
+    object.element_params = {CMFD_BRIGHT, "FLIR_STATUS", "FLIR_INSTALLED"}
+    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1, -1}, {"parameter_compare_with_number", 2, installed}}
+end
 
 -- 1, 2 and 3: the camera is starting (27 + 23 + 65 s in CockpitBase.dll), 5: ready
 object = addStrokeText(nil, "FLIR COOLING\nPLEASE WAIT", CMFD_STRINGDEFS_DEF_X15, "CenterCenter", {0, aspect / 4 - 0.3}, CMFD_FLIR_origin.name, nil, nil, CMFD_FONT_Y)

@@ -50,6 +50,7 @@ local max_gar8_snd_pitch=1.1   -- seek tone pitch adjustment when "good lock"
 local gar8_snd_pitch_delta=(max_gar8_snd_pitch-min_gar8_snd_pitch)
 
 local station_count = 6
+local FLIR_INSTALLED = get_param_handle("FLIR_INSTALLED")      -- 1 with the turret on its station
 local wpn_sto_name = {}
 local wpn_sto_count = {}
 local wpn_sto_container = {}
@@ -171,6 +172,7 @@ local function update_storages()
         wpn_sto_count[i+1] = station_info["count"]
         
         if i==2 then WPN_VENTRAL_FREE:set(station_info["count"] == 0 and 1 or 0) end
+        if i==5 then FLIR_INSTALLED:set(station_info.weapon.level1 == 4 and 1 or 0) end     -- same check as avSimplest.dll
         
         if wname ~= nil then 
             wpn_sto_total_count[wname] = (wpn_sto_total_count[wname] or 0) + station_info["count"]
