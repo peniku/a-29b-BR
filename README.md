@@ -659,7 +659,7 @@ Full notes in [`RELEASE_NOTES_v0.9.1.md`](./release_notes/RELEASE_NOTES_v0.9.1.m
 - **Ground Propeller Reverse / Beta Pitch (`LAlt + R` / HOTAS):** ground-only braking thrust (`-3.5` to `-7.3 kN`) that auto-disengages airborne.
 - **PT6A-68C Thermal (`T5`/ITT) & Torque Limits + Combat Damage (`ed_fm_on_damage`):** `ENG LMTS` warning above `98.5% TQ` / `845 °C` with progressive power loss beyond `180 s`, plus aerodynamic/engine battle damage (restored on repair).
 - **Landing Gear & Flaps Warnings:** airborne low-throttle `LDG GEAR` warning with working `BEEP SUPPRESS`, plus on-screen overspeed messages and **Master Warning** (`GEAR OVSPD` / `FLAPS OVSPD`) until acknowledged.
-- **Built-in Kneeboard (`RShift + K`):** 12 built-in checklist pages (`Cockpit/Scripts/KNEEBOARD/pages/`): cold start, hot start, takeoff and landing, limits, autopilot and keys, and each weapon.
+- **Built-in Kneeboard (`RShift + K`):** 12 built-in checklist pages (`Cockpit/Scripts/KNEEBOARD/pages/`): cold start, hot start, takeoff and landing, limits, autopilot and keys, and each weapon. A night version is in `docs/kneeboard/night/`: close DCS and copy its 12 files over the ones in `pages/`. PDF files of both versions are in `docs/kneeboard/`.
 - **Cockpit v10 & v11 3D Overhaul (`Cockpit/Shape/Cockpit_A-29B.EDM`):** milky-white backlit landing gear handle with red transit lamp, larger domed green gear lights (`5.5 -> 8.7 mm`), black T-cap on the `LDG` switch, rounded console edges, and 3D bolted sheet-metal plates beside the legs, consoles, center pedestal, and seat with pressed recesses, real panel gaps, **213 Phillips screws, and 108 rivets** (painted black lines removed/faded).
 
 ### Fixed
