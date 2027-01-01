@@ -16,13 +16,13 @@ local faults = {
 for _, fault in ipairs(faults) do fault.handle = get_param_handle(fault.param) end
 
 local UFCP_PFL_KEY = get_param_handle("UFCP_PFL_KEY")
-local PFL_CMFD_FORMAT = get_param_handle("CMFD2Format")
+local PFL_CMFD_PAGE = get_param_handle("CMFD2Page")
 local PFL_CMFD_SEL = get_param_handle("CMFD2Sel")
 
 function update_pfl()
     if UFCP_PFL_KEY:get() == 1 then     -- key 3 of the UFCP: PFL on the right CMFD, again returns
         UFCP_PFL_KEY:set(0)
-        PFL_CMFD_FORMAT:set(PFL_CMFD_FORMAT:get() ~= SUB_PAGE_ID.PFL and SUB_PAGE_ID.PFL or PFL_CMFD_SEL:get())
+        PFL_CMFD_PAGE:set(PFL_CMFD_PAGE:get() ~= SUB_PAGE_ID.PFL and SUB_PAGE_ID.PFL or PFL_CMFD_SEL:get())
     end
 
     local lines = {}

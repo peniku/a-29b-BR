@@ -67,12 +67,12 @@ local function update_master_mode_changed()
         sms_mode = SMS_MODE_IDS.AG
     elseif master_mode == AVIONICS_MASTER_MODE_ID.EJ then
         sms_mode = SMS_MODE_IDS.EJ
-        local CMFD1Format=get_param_handle("CMFD1Format")
-        cmfd_page_last = CMFD1Format:get()
-        CMFD1Format:set(SUB_PAGE_ID.SMS)
+        local CMFD1Page=get_param_handle("CMFD1Page")
+        cmfd_page_last = CMFD1Page:get()
+        CMFD1Page:set(SUB_PAGE_ID.SMS)
     elseif master_mode_last == AVIONICS_MASTER_MODE_ID.EJ then
-        local CMFD1Format=get_param_handle("CMFD1Format")
-        CMFD1Format:set(cmfd_page_last)
+        local CMFD1Page=get_param_handle("CMFD1Page")
+        CMFD1Page:set(cmfd_page_last)
     elseif master_mode == AVIONICS_MASTER_MODE_ID.SJ then
         sms_mode = SMS_MODE_IDS.SJ
     else 

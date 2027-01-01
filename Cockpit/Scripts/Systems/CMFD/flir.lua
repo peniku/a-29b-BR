@@ -70,7 +70,7 @@ local function slew_stop(flir)
 end
 
 local function flir_shown(cmfdnumber)
-    return get_param_handle("CMFD"..cmfdnumber.."Format"):get() == SUB_PAGE_ID.FLIR
+    return get_param_handle("CMFD"..cmfdnumber.."Page"):get() == SUB_PAGE_ID.FLIR
         and get_param_handle("CMFD"..cmfdnumber.."On"):get() == 1
 end
 
