@@ -174,6 +174,25 @@ function springloaded_3_pos_tumb(hint_, device_, command_, arg_, inversed_, soun
     }
 end
 
+-- One end of a spring-loaded rocker that has a connector at each end: any mouse button presses this end.
+-- Not animated: a command that comes while an animated lever still moves can be lost, and quick touches of a key stuttered
+function rocker_end(hint_, device_, command_, arg_, value_, sound_)
+    return {
+        class               = {class_type.BTN, class_type.BTN},
+        hint                = hint_,
+        device              = device_,
+        action              = {command_, command_},
+        stop_action         = {command_, command_},
+        arg                 = {arg_, arg_},
+        arg_value           = {value_, value_},
+        arg_lim             = {{-1, 1}, {-1, 1}},
+        updatable           = true,
+        use_OBB             = true,
+        use_release_message = true,
+        sound               = sound_ and {{sound_, sound_}} or nil
+    }
+end
+
 -- rotary axis with no end stops. suitable for continuously rotating knobs
 function default_axis(hint_, device_, command_, arg_, default_, gain_, updatable_, relative_)
     local default = default_ or 1

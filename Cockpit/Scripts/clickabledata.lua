@@ -165,6 +165,13 @@ elements["PNT_751"] =
 	use_OBB 			= true,
 }
 
+-- Rockers of the CMFDs: PNT_n is the upper end (+) and PNT_n_DOWN the lower one (-)
+local function add_cmfd_rocker(display, name, button, number)
+    local command = device_commands["CMFD"..display.."Button"..button]
+    elements["PNT_"..number]          = rocker_end("CMFD #"..display.." "..name.." +", devices.CMFD, command, number, 1, PUSHPRESS)
+    elements["PNT_"..number.."_DOWN"] = rocker_end("CMFD #"..display.." "..name.." -", devices.CMFD, command, number, -1, PUSHPRESS)
+end
+
 -- CMFD1
 elements["PNT_501"] = default_button("CMFD #1 OSS 1",                                        devices.CMFD, device_commands.CMFD1OSS1,         501)
 elements["PNT_502"] = default_button("CMFD #1 OSS 2",                                        devices.CMFD, device_commands.CMFD1OSS2,         502)
@@ -195,9 +202,9 @@ elements["PNT_526"] = default_button("CMFD #1 OSS 26",                          
 elements["PNT_527"] = default_button("CMFD #1 OSS 27",                                       devices.CMFD, device_commands.CMFD1OSS27,        527)
 elements["PNT_528"] = default_button("CMFD #1 OSS 28",                                       devices.CMFD, device_commands.CMFD1OSS28,        528)
 elements["PNT_529"] = default_2_position_tumb("CMFD #1 Power (On/Off)",                      devices.CMFD, device_commands.CMFD1ButtonOn,        529, KNOBCLICK_MID_FWD)
-elements["PNT_530"] = springloaded_3_pos_tumb("CMFD #1 Gain",                                devices.CMFD, device_commands.CMFD1ButtonGain,      530, true, PUSHPRESS)
-elements["PNT_531"] = springloaded_3_pos_tumb("CMFD #1 Symbology",                           devices.CMFD, device_commands.CMFD1ButtonSymb,      531, true, PUSHPRESS)
-elements["PNT_532"] = springloaded_3_pos_tumb("CMFD #1 Bright",                              devices.CMFD, device_commands.CMFD1ButtonBright,    532, true, PUSHPRESS)
+add_cmfd_rocker(1, "Gain",       "Gain",   530)
+add_cmfd_rocker(1, "Symbology",  "Symb",   531)
+add_cmfd_rocker(1, "Brightness", "Bright", 532)
 
 -- CMFD2
 elements["PNT_551"] = default_button("CMFD #2 OSS 1",                                        devices.CMFD, device_commands.CMFD2OSS1,         551)
@@ -229,9 +236,9 @@ elements["PNT_576"] = default_button("CMFD #2 OSS 26",                          
 elements["PNT_577"] = default_button("CMFD #2 OSS 27",                                       devices.CMFD, device_commands.CMFD2OSS27,        577)
 elements["PNT_578"] = default_button("CMFD #2 OSS 28",                                       devices.CMFD, device_commands.CMFD2OSS28,        578)
 elements["PNT_579"] = default_2_position_tumb("CMFD #2 Power (On/Off)",                      devices.CMFD, device_commands.CMFD2ButtonOn,        579, KNOBCLICK_MID_FWD)
-elements["PNT_580"] = springloaded_3_pos_tumb("CMFD #2 Gain",                                devices.CMFD, device_commands.CMFD2ButtonGain,      580, true, PUSHPRESS)
-elements["PNT_581"] = springloaded_3_pos_tumb("CMFD #2 Symbology",                           devices.CMFD, device_commands.CMFD2ButtonSymb,      581, true, PUSHPRESS)
-elements["PNT_582"] = springloaded_3_pos_tumb("CMFD #2 Bright",                              devices.CMFD, device_commands.CMFD2ButtonBright,    582, true, PUSHPRESS)
+add_cmfd_rocker(2, "Gain",       "Gain",   580)
+add_cmfd_rocker(2, "Symbology",  "Symb",   581)
+add_cmfd_rocker(2, "Brightness", "Bright", 582)
 
 -- CLOCK
 elements["PNT_491"] = default_button("Clock SEL - C/ET (hold 3 s: display test)",           devices.CLOCK,   device_commands.ClockSel,           491)

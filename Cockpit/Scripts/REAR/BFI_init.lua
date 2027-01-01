@@ -1,4 +1,4 @@
--- Rear backup instrument: repeats the front one
+-- Rear backup instrument: repeats the front one, with a brightness of its own
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.common_script_path.."devices_defs.lua")
 dofile(LockOn_Options.script_path.."BFI/materials.lua")

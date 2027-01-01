@@ -1,6 +1,7 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
+dofile(LockOn_Options.script_path.."BFI/BFI_BRT_defs.lua")
 dofile(LockOn_Options.script_path.."Systems/standby_horizon.lua")
 
 -- dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
@@ -24,7 +25,8 @@ local HDD001_PFD_param = get_param_handle("HDD001_PFD")
 local HDD002_PFD_param = get_param_handle("HDD002_PFD")
 local HDD002_Engine_Status_param = get_param_handle("HDD002_Engine_Status")
 local BFI_param = get_param_handle("BFI")
-local BFI_brightness_param = get_param_handle("BFI_brightness")
+local BFI_brightness_param = {[0] = get_param_handle("BFI_brightness"), get_param_handle("BFI_brightness_REAR")}	-- front, rear
+local BFI_step_param = {[0] = get_param_handle("BFI_BRT_STEP"), get_param_handle("BFI_BRT_STEP_REAR")}
 
 
 
@@ -83,7 +85,7 @@ function post_initialize()
     HDD002_PFD_param:set(1.0)
     HDD002_Engine_Status_param:set(1.0)
     BFI_param:set(1.0)
-    BFI_brightness_param:set(1.0)
+    for seat = 0, 1 do BFI_brightness_param[seat]:set(1.0) end
 
 	BFI_BARO_param:set(ALT_PRESSURE_STD)
 	-- set_aircraft_draw_argument_value(DRAW_FAN,-1)
@@ -105,7 +107,9 @@ local DRAW_FAN			 = 	407
 local PropStepLim		 =  0.0833
 local propState         =   0
 local propMaxRPM		= 2000
-local bfi_bright = 1
+local bfi_step = {[0] = 0, 0}				-- front, rear: steps of BRT below the maximum
+local CREW_SEAT = get_param_handle("CREW_SEAT")				-- crew.lua
+local BFI_REAR_BUTTON = get_param_handle("SW_REAR_951")		-- REAR/REAR_switches.lua: 1 = the rear button was the last one
 
 local adjust = true
 
@@ -141,7 +145,10 @@ function update()
 	IAS_param:set(sensor_data.getIndicatedAirSpeed()*MPS_TO_KNOTS)
 	BFI_ROLL_param:set(sensor_data.getRoll())
 	BFI_PITCH_param:set(sensor_data.getPitch())
-	BFI_brightness_param:set(2^(-10+bfi_bright*10))
+	for seat = 0, 1 do
+		BFI_step_param[seat]:set(bfi_step[seat])
+		BFI_brightness_param[seat]:set(bfi_light(bfi_step[seat]))
+	end
 
 
 	BFI_MB_param:set(BFI_BARO_param:get()*33.8639)
@@ -234,7 +241,9 @@ function SetCommand(command,value)
 		end
 	elseif command==device_commands.BFI_BRIGHT then
 		if value == 1 then 
-			bfi_bright = (bfi_bright + 0.1) % 1.0
+			-- Each seat has its own. The key only knows the front button: it works the one of the seat of the player
+			local seat = (BFI_REAR_BUTTON:get() == 1 or CREW_SEAT:get() == 1) and 1 or 0
+			bfi_step[seat] = (bfi_step[seat] + 1) % (BFI_BRT_STEPS + 1)
 		end
 	elseif command == device_commands.SeatAdj then		-- moves the pilot's eyes while held
 		dispatch_action(nil, value > 0 and iCommandViewPitCameraMoveUp or value < 0 and iCommandViewPitCameraMoveDown or iCommandViewPitCameraMoveStop)

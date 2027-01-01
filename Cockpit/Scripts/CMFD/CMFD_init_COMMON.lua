@@ -92,6 +92,11 @@ mat_tbl = {
 
     "render_target_1",
 }
+for _, name in ipairs(CMFD_DIMMED_MATERIALS) do
+    for step = 1, CMFD_BRT_STEPS do
+        mat_tbl[#mat_tbl + 1] = cmfd_dimmed_material(name, step)
+    end
+end
 
 -- MFCD Colors
 brightness_sensitive_materials = mat_tbl

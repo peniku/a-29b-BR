@@ -1,5 +1,11 @@
 dofile(LockOn_Options.script_path.."BFI/definitions.lua")
 
+dofile(LockOn_Options.script_path.."BFI/BFI_BRT_defs.lua")
+
+-- REAR/BFI_page.lua has its own brightness
+local BRIGHTNESS = "BFI_brightness"..(BFI_SEAT or "")
+local BRT_STEP = "BFI_BRT_STEP"..(BFI_SEAT or "")
+
 SetScale(METERS)
 
 -- dofile(LockOn_Options.script_path.."Scripts/symbols.lua")
@@ -109,7 +115,7 @@ BFI_origin.level			= DISPLAY_DEFAULT_LEVEL
 BFI_origin.isvisible      	= false -- IMPORTANT: do not show this MeshPoly, used as mask poly
 BFI_origin.vertices 		= {{-GetHalfWidth(), GetHalfHeight()}, { GetHalfWidth(), GetHalfHeight()}, { GetHalfWidth(),-GetHalfHeight()}, {-GetHalfWidth(),-GetHalfHeight()}}
 BFI_origin.indices			= default_box_indices	
-BFI_origin.element_params  = {"BFI_brightness", "ELEC_EMERGENCY_RESERVE_OK"} 
+BFI_origin.element_params  = {BRIGHTNESS, "ELEC_EMERGENCY_RESERVE_OK"} 
 BFI_origin.controllers 	 = 	{
 								{"opacity_using_parameter", 0},
 								{"parameter_compare_with_number",1,1}
@@ -144,24 +150,26 @@ BFI_Horiz_origin.use_mipfilter    = true
 Add(BFI_Horiz_origin)
 
 
-local BFIhorizon	    	= CreateElement "ceTexPoly"
-BFIhorizon.name 			= "BFIhorizon"
-BFIhorizon.material   		= "BFI_Horizon"
-BFIhorizon.vertices 		= {{-1.5*GetHalfWidth(), 5*GetHalfHeight()}, { 1.5*GetHalfWidth(), 5*GetHalfHeight()}, { 1.5*GetHalfWidth(),-5*GetHalfHeight()}, {-1.5*GetHalfWidth(),-5*GetHalfHeight()}}
-BFIhorizon.indices			= default_box_indices	
-BFIhorizon.tex_coords 		= {{0,0},{1,0},{1,1},{0,1}}
-BFIhorizon.init_pos   		= {0,0} 
--- BFIhorizon.blend_mode 		= blend_mode.IBM_NO_WRITECOLOR
-BFIhorizon.parent_element 	= "BFI_Horiz_origin"
-BFIhorizon.element_params 	= {"BFI_brightness", "BFI_PITCH"}
-BFIhorizon.controllers 		= {{"opacity_using_parameter", 0}, {"move_up_down_using_parameter",1,-0.0291910*GetHalfHeight()*180/math.pi}}
-BFIhorizon.use_mipfilter    = true
-BFIhorizon.additive_alpha   = true
-BFIhorizon.h_clip_relation = h_clip_relations.COMPARE
-BFIhorizon.level			= DISPLAY_DEFAULT_LEVEL+1
--- BFIhorizon.blend_mode 		= blend_mode.IBM_REGULAR
-BFIhorizon.collimated 		= true
-Add(BFIhorizon)
+for step = 0, BFI_BRT_STEPS do		-- opaque, one for each step of BRT
+	local BFIhorizon	    	= CreateElement "ceTexPoly"
+	BFIhorizon.name 			= "BFIhorizon_"..step
+	BFIhorizon.material   		= bfi_dimmed_material("BFI_Horizon", step)
+	BFIhorizon.vertices 		= {{-1.5*GetHalfWidth(), 5*GetHalfHeight()}, { 1.5*GetHalfWidth(), 5*GetHalfHeight()}, { 1.5*GetHalfWidth(),-5*GetHalfHeight()}, {-1.5*GetHalfWidth(),-5*GetHalfHeight()}}
+	BFIhorizon.indices			= default_box_indices	
+	BFIhorizon.tex_coords 		= {{0,0},{1,0},{1,1},{0,1}}
+	BFIhorizon.init_pos   		= {0,0} 
+	-- BFIhorizon.blend_mode 		= blend_mode.IBM_NO_WRITECOLOR
+	BFIhorizon.parent_element 	= "BFI_Horiz_origin"
+	BFIhorizon.element_params 	= {BRT_STEP, "BFI_PITCH"}
+	BFIhorizon.controllers 		= {{"parameter_compare_with_number", 0, step}, {"move_up_down_using_parameter",1,-0.0291910*GetHalfHeight()*180/math.pi}}
+	BFIhorizon.use_mipfilter    = true
+	BFIhorizon.additive_alpha   = true
+	BFIhorizon.h_clip_relation = h_clip_relations.COMPARE
+	BFIhorizon.level			= DISPLAY_DEFAULT_LEVEL+1
+	-- BFIhorizon.blend_mode 		= blend_mode.IBM_REGULAR
+	BFIhorizon.collimated 		= true
+	Add(BFIhorizon)
+end
 
 local BFIbank	    	= CreateElement "ceTexPoly"
 BFIbank.name 			= "BFIbank"
@@ -173,7 +181,7 @@ BFIbank.init_pos   		= {0,0}
 -- BFIbank.blend_mode 		= blend_mode.IBM_REGULAR_RGB_ONLY
 BFIbank.parent_element 	= "BFI_Horiz_origin"
 BFIbank.level			= DISPLAY_DEFAULT_LEVEL
-BFIbank.element_params 	= {"BFI_brightness"}
+BFIbank.element_params 	= {BRIGHTNESS}
 BFIbank.controllers 		= {{"opacity_using_parameter", 0}}
 BFIbank.use_mipfilter    = true
 Add(BFIbank)
@@ -193,7 +201,7 @@ HDD001_PFD.init_pos   = {0,0}
 HDD001_PFD.level			= DISPLAY_DEFAULT_LEVEL
 HDD001_PFD.h_clip_relation  = h_clip_relations.REWRITE_LEVEL
 HDD001_PFD.parent_element = "BFI_origin"
-HDD001_PFD.element_params 	= {"BFI_brightness"}
+HDD001_PFD.element_params 	= {BRIGHTNESS}
 --HDD001_PFD.controllers 		= {{"opacity_using_parameter", 0}}
 HDD001_PFD.use_mipfilter    = true
 Add(HDD001_PFD)
@@ -212,7 +220,7 @@ local function Add_BFI_Tape(name, material, x0, x1, ofs)
 	tape.tex_coords			= {{0,0},{1,0},{1,1},{0,1}}
 	tape.init_pos			= {0,0}
 	tape.parent_element		= "BFI_origin"
-	tape.element_params		= {"BFI_brightness", ofs}
+	tape.element_params		= {BRIGHTNESS, ofs}
 	tape.controllers		= {{"opacity_using_parameter",0},{"move_up_down_using_parameter",1,-tapeStep}}
 	tape.level				= DISPLAY_DEFAULT_LEVEL
 	tape.h_clip_relation	= h_clip_relations.COMPARE
@@ -230,7 +238,7 @@ local function Add_BFI_Tape_Labels(prefix, x, height, width)
 		label.stringdefs		= {height, width, -width/2.0, 0}
 		label.init_pos			= {x - width/2.0, (i-3)*tapeStep}
 		label.parent_element	= "BFI_origin"
-		label.element_params	= {"BFI_brightness", prefix.."_L"..i, prefix.."_OFS"}
+		label.element_params	= {BRIGHTNESS, prefix.."_L"..i, prefix.."_OFS"}
 		label.controllers		= {
 			{"opacity_using_parameter",0},
 			{"text_using_parameter",1,0},
@@ -251,24 +259,26 @@ Add_BFI_Tape("BFI_ALT_TAPE", "BFI_Alt",  0.5442*GetHalfWidth(),  0.6467*GetHalfW
 Add_BFI_Tape_Labels("BFI_IAS", -0.79*GetHalfWidth(), GetHalfHeight()*0.15, GetHalfWidth()*0.105)
 Add_BFI_Tape_Labels("BFI_ALT",  0.98*GetHalfWidth(), GetHalfHeight()*0.15, GetHalfWidth()*0.105)
 
-HDD001_PFD	    = CreateElement "ceTexPoly"
-HDD001_PFD.name 		= "BFIbase"
-HDD001_PFD.material   = "BFI_Background"   
-HDD001_PFD.vertices = {{-left, top},
-					  { left, top},
-					  { left,-top},
-					  {-left,-top}}
-HDD001_PFD.indices			= default_box_indices	
-HDD001_PFD.tex_coords = {{0,0},{1,0},{1,1},{0,1}}
-HDD001_PFD.init_pos   = {0,0} 
--- HDD001_PFD.blend_mode = blend_mode.IBM_REGULAR_RGB_ONLY
-HDD001_PFD.level			= DISPLAY_DEFAULT_LEVEL
-HDD001_PFD.h_clip_relation  = h_clip_relations.REWRITE_LEVEL
-HDD001_PFD.parent_element = "BFI_origin"
-HDD001_PFD.element_params 	= {"BFI_brightness"}
-HDD001_PFD.controllers 		= {{"opacity_using_parameter", 0}}
-HDD001_PFD.use_mipfilter    = true
-Add(HDD001_PFD)
+for step = 0, BFI_BRT_STEPS do		-- opaque, one for each step of BRT
+	HDD001_PFD	    = CreateElement "ceTexPoly"
+	HDD001_PFD.name 		= "BFIbackground_"..step
+	HDD001_PFD.material   = bfi_dimmed_material("BFI_Background", step)   
+	HDD001_PFD.vertices = {{-left, top},
+						  { left, top},
+						  { left,-top},
+						  {-left,-top}}
+	HDD001_PFD.indices			= default_box_indices	
+	HDD001_PFD.tex_coords = {{0,0},{1,0},{1,1},{0,1}}
+	HDD001_PFD.init_pos   = {0,0} 
+	-- HDD001_PFD.blend_mode = blend_mode.IBM_REGULAR_RGB_ONLY
+	HDD001_PFD.level			= DISPLAY_DEFAULT_LEVEL
+	HDD001_PFD.h_clip_relation  = h_clip_relations.REWRITE_LEVEL
+	HDD001_PFD.parent_element = "BFI_origin"
+	HDD001_PFD.element_params 	= {BRT_STEP}
+	HDD001_PFD.controllers 		= {{"parameter_compare_with_number", 0, step}}
+	HDD001_PFD.use_mipfilter    = true
+	Add(HDD001_PFD)
+end
 
 Add_Object_Text_(hPa, "hPa", BFI_origin.name,
 					"font_Arial_green",--objectmaterial
@@ -278,7 +288,7 @@ Add_Object_Text_(hPa, "hPa", BFI_origin.name,
 					GetHalfWidth(),--initpixelposx
 					GetHalfHeight()-fontHeight*0.5-(fontHeight-smallFontHeight)/4.0,--initpixelposy
 					{--params
-						"BFI_brightness",
+						BRIGHTNESS,
 						"",
 					},
 					{--controllers
@@ -294,7 +304,7 @@ Add_Object_Text_(hPaValue, "hPaValue", BFI_origin.name,
 				GetHalfWidth()-(smallFontWidth+smallFontSpacing)*3.5,--initpixelposx
 				GetHalfHeight()-fontHeight*0.5,--initpixelposy
 			{--params
-					"BFI_brightness",
+					BRIGHTNESS,
 					"BFI_MB",
 				},
 				{--controllers
@@ -311,7 +321,7 @@ Add_Object_Text_(hdg, "hdg", BFI_origin.name,
 		0,--initpixelposx
 		GetHalfHeight()-fontHeight*0.5,--initpixelposy
 		{--params
-			"BFI_brightness",
+			BRIGHTNESS,
 			"",
 		},
 		{--controllers
@@ -329,7 +339,7 @@ Add_Object_Text_(IAS, "IAS", BFI_origin.name,
 -0.70*GetHalfWidth(),--initpixelposx
 0,--initpixelposy
 {--params
-	"BFI_brightness",
+	BRIGHTNESS,
 	"IAS",
 },
 {--controllers
@@ -346,7 +356,7 @@ Add_Object_Text_(ALT, "ALT", BFI_origin.name,
 GetHalfWidth(),--initpixelposx
 0,--initpixelposy
 {--params
-	"BFI_brightness",
+	BRIGHTNESS,
 	"ALT",
 },
 {--controllers
