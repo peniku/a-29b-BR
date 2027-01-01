@@ -19,5 +19,6 @@ back.blend_mode      = blend_mode.IBM_NO_WRITECOLOR
 back.isvisible       = true
 Add(back)
 
+BFI_SEAT = "_REAR"      -- its own brightness
 dofile(LockOn_Options.script_path.."BFI/indication_page.lua")
 rear_page_end()

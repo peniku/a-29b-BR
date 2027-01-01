@@ -35,8 +35,16 @@ local CMFD_BRIGHT = "CMFD"..tostring(CMFDNu).."_BRIGHT"
 -- FLIR Video
 
 local FLIR_Video = addTextureBox(nil, 2, 1.5, "CenterCenter", {0, aspect / 4}, nil, nil, "render_target_"..string.format("%d",GetRenderTarget() + 1));
-FLIR_Video.element_params = {CMFD_BRIGHT, "FLIR_STATUS"}
-FLIR_Video.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1, 1}}
+FLIR_Video.element_params = {"FLIR_STATUS"}
+FLIR_Video.controllers = {{"parameter_compare_with_number", 0, 1, 1}}
+
+-- The BRT rocker darkens the video with a black shade over it, under the symbols. The shade writes only colour: the video stays
+-- opaque, or the lit surface of the display would show through. SYM does not change the video.
+object = addFillBox(nil, 2, 1.5, "CenterCenter", {0, 0}, FLIR_Video.name, nil, "CMFD_IND_BLACK")
+object.blend_mode = blend_mode.IBM_REGULAR_RGB_ONLY
+object.additive_alpha = false
+object.element_params = {"CMFD"..tostring(CMFDNu).."_SHADE"}
+object.controllers = {{"opacity_using_parameter", 0}}
 
 
 -- Elevation
@@ -68,64 +76,64 @@ function flir_status_pos (i)
     return {-1 + 2 * i / 12, 0.005}
 end
 
--- Top Bar
+-- Top Bar. The black texts here and in the bottom bar do not dim: the white bar under them does, and they must stay readable on it
 local FLIR_top_bar = addFillBox(nil, 2, 0.06, "CenterBottom", {0, 0.75}, FLIR_Video.name, nil, CMFD_MATERIAL_WHITE)
 
 object = addStrokeText(nil, "HI/HI/EN", CMFD_STRINGDEFS_DEF_X06, "CenterBottom", flir_status_pos(1), FLIR_top_bar.name, nil, nil, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = { {"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_FILTER_STATUS, 0.5}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_FILTER_STATUS, 0.5}}
 
 object = addStrokeText(nil, "DAY/DCLT", CMFD_STRINGDEFS_DEF_X06, "CenterBottom", flir_status_pos(2.7), FLIR_top_bar.name, nil, nil, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = { {"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_SYMBOLOGY, 0.5}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_SYMBOLOGY, 0.5}}
 
 object = addStrokeText(nil, "AGN", CMFD_STRINGDEFS_DEF_X06, "CenterBottom", flir_status_pos(4), FLIR_top_bar.name, nil, nil, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = { {"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_GAIN, 0.5}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_GAIN, 0.5}}
 
 object = addStrokeText(nil, "MOD", CMFD_STRINGDEFS_DEF_X06, "CenterBottom", flir_status_pos(5), FLIR_top_bar.name, nil, nil, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = { {"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_SCENE, 0.5}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_SCENE, 0.5}}
 
 object = addStrokeText(nil, "TRK", CMFD_STRINGDEFS_DEF_X06, "CenterBottom", flir_status_pos(6), FLIR_top_bar.name, nil, nil, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = { {"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_TRACKER, 0.5}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_TRACKER, 0.5}}
 
 object = addStrokeText(nil, "INRPT", CMFD_STRINGDEFS_DEF_X06, "CenterBottom", flir_status_pos(7), FLIR_top_bar.name, nil, nil, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = { {"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_CURRENT_MODE, 0.5}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_CURRENT_MODE, 0.5}}
 
 object = addStrokeText(nil, "NRW", CMFD_STRINGDEFS_DEF_X06, "CenterBottom", flir_status_pos(8), FLIR_top_bar.name, nil, nil, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = { {"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_FOV, 0.5}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_FOV, 0.5}}
 
 object = addStrokeText(nil, "FRZ", CMFD_STRINGDEFS_DEF_X06, "CenterBottom", flir_status_pos(9), FLIR_top_bar.name, nil, nil, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = { {"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_FREEZE, 0.5}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_FREEZE, 0.5}}
 
 object = addStrokeText(nil, "WHT", CMFD_STRINGDEFS_DEF_X06, "CenterBottom", flir_status_pos(10), FLIR_top_bar.name, nil, nil, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = { {"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_POLARITY, 0.5}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_POLARITY, 0.5}}
 
 object = addStrokeText(nil, "RDY", CMFD_STRINGDEFS_DEF_X06, "CenterBottom", flir_status_pos(11), FLIR_top_bar.name, nil, nil, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = { {"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_STATUS, 0.5}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_STATUS, 0.5}}
 
 -- Bottom Bar
 FLIR_bottom_bar = addFillBox(nil, 2, 0.06, "CenterBottom", {0, -0.81}, FLIR_Video.name, nil, CMFD_MATERIAL_WHITE)
 object = addStrokeText(nil, "LAT N DD`MM.MM\' LON W DDD`MM.MM\'o", CMFD_STRINGDEFS_DEF_X05, "CenterBottom", flir_status_pos(2.75), FLIR_bottom_bar.name, nil, {"LAT %s/", "%s/", "%s"}, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = {{"opacity_using_parameter", 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_COORDS, 0.1}}
+object.controllers = {{"text_from_lua_function", CMFD_TEXT.FLIR_COORDS, 0.1}}
 
 object = addStrokeText(nil, "-93.4oAZ", CMFD_STRINGDEFS_DEF_X05, "RightBottom", flir_status_pos(6.75), FLIR_bottom_bar.name, nil, {"%2.1f`AZ"}, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT, "FLIR_AZ_DEG"}
-object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}}
+object.controllers = {{"text_using_parameter", 1, 0}}
 object = addStrokeText(nil, "-93.4oAZ", CMFD_STRINGDEFS_DEF_X05, "RightBottom", flir_status_pos(8.25), FLIR_bottom_bar.name, nil, {"%2.1f`EL"}, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT, "FLIR_EL_DEG"}
-object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}}
+object.controllers = {{"text_using_parameter", 1, 0}}
 object = addStrokeText(nil, "DD-MM-YY HH:MM:SSL", CMFD_STRINGDEFS_DEF_X05, "RightBottom", flir_status_pos(11.5), FLIR_bottom_bar.name, nil, {"%s"}, CMFD_FONT_K)
 object.element_params = {CMFD_BRIGHT}
-object.controllers = {{"opacity_using_parameter", 0}, {"date_time"}}
+object.controllers = {{"date_time"}}
 
 -- Recticle
 local FLIR_recticle = addPlaceholder(nil, {0, 0}, FLIR_Video.name)

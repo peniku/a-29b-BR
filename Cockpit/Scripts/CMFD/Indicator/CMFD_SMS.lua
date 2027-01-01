@@ -574,4 +574,4 @@ object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_EDIT_NR_BLIN
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 0}}
 object = addStrokeText(nil, "\n000", CMFD_STRINGDEFS_DEF_X1, "CenterCenter", {0,0}, object.name, nil, {"\n%1.0f"}, CMFD_FONT_K)
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_EDIT_NR_VALUE"}
-object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}}
+object.controllers = {{"text_using_parameter", 1, 0}}     -- black: does not dim, only the box under it

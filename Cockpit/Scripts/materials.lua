@@ -35,6 +35,15 @@ textures["BFI_Ias"]				= {LockOn_Options.script_path.."BFI/Resources/a29b_BFI_Ia
 textures["BFI_Alt"]				= {LockOn_Options.script_path.."BFI/Resources/a29b_BFI_Alt.png", materials["white"]}
 textures["BFI_Base"]			= {nil, materials["white"]}
 
+-- Darker copies for the steps of the BRT button
+dofile(LockOn_Options.script_path.."BFI/BFI_BRT_defs.lua")
+for _, name in ipairs(BFI_DIMMED_MATERIALS) do
+	for step = 1, BFI_BRT_STEPS do
+		local light = math.floor(255 * bfi_light(step) + 0.5)
+		textures[bfi_dimmed_material(name, step)] = {textures[name][1], {light, light, light, 255}}
+	end
+end
+
 preload_texture={
 	LockOn_Options.script_path.."/BFI/Resources/a29b_BFI_Back.png",
 	LockOn_Options.script_path.."/BFI/Resources/a29b_BFI_Background.png",

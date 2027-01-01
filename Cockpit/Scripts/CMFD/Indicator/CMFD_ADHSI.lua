@@ -266,10 +266,21 @@ local function add_attitude(ball_y, size, vv_x, vv_y)
     PL_origin.element_params = {"ADHSI_ROLL", "ADHSI_PITCH"}
     PL_origin.controllers = {{"rotate_using_parameter",0, 1 }, {"move_up_down_using_parameter",1,-PL_pitch_line_step*4.15} }
 
-    object = addFillBox(nil, 6*PL_pitch_line_width, 120 * PL_pitch_line_step, "CenterCenter", {0,-60*PL_pitch_line_step}, PL_origin.name, nil, CMFD_MATERIAL_GRND)
-    setClipLevel(object, 1)
-    object = addFillBox(nil, 6*PL_pitch_line_width, 120 * PL_pitch_line_step, "CenterCenter", {0, 60*PL_pitch_line_step}, PL_origin.name, nil, CMFD_MATERIAL_SKY)
-    setClipLevel(object, 1)
+    -- Ground and sky: opaque, one of each for each step of the BRT rocker. SYM does not change them.
+    for step = 0, CMFD_BRT_STEPS do
+        for side, material in pairs({[-1] = CMFD_MATERIAL_GRND, [1] = CMFD_MATERIAL_SKY}) do
+            object = addFillBox(nil, 6*PL_pitch_line_width, 120 * PL_pitch_line_step, "CenterCenter", {0, side*60*PL_pitch_line_step}, PL_origin.name, nil, cmfd_dimmed_material(material, step))
+            object.element_params = {"CMFD"..tostring(CMFDNu).."_BRT_STEP"}
+            object.controllers = {{"parameter_compare_with_number", 0, step}}
+            setClipLevel(object, 1)
+        end
+    end
+
+    -- The black marks lie on the sky and the ground, which only follow BRT: they only follow SYM, to keep their contrast
+    local function set_mark(mark, material)
+        setClipLevel(mark, 1)
+        if material == "CMFD_IND_BLACK" then mark.element_params = {"CMFD"..tostring(CMFDNu).."_SYM"} end
+    end
 
     -- -85 to +85 degrees
     local counterBegin = -110
@@ -283,27 +294,27 @@ local function add_attitude(ball_y, size, vv_x, vv_y)
         end
     if i % 10 == 5 then 
             object = addStrokeLine(nil, PL_pitch_line_width/2, {-PL_pitch_line_width/4, i * PL_pitch_line_step},  -90, PL_origin.name, nil, nil, nil, nil, material)
-            setClipLevel(object, 1)
+            set_mark(object, material)
         else 
             if i ~= 0 and i ~= 90 and i ~= -90 then 
                 local text = math.abs(i)
                 if text > 90 then text = 90 - text % 90 end
                 object = addStrokeLine(nil, PL_pitch_line_width, {-PL_pitch_line_width/2, i * PL_pitch_line_step},  -90, PL_origin.name, nil, nil, nil, nil, material) 	
-                setClipLevel(object, 1)
+                set_mark(object, material)
                 object = addStrokeText(nil, text, CMFD_STRINGDEFS_DEF_X07, "CenterCenter", {-PL_pitch_line_width / 1.4, i * PL_pitch_line_step}, PL_origin.name, nil, "%2.0f", font)
-                setClipLevel(object, 1)
+                set_mark(object, material)
                 if i > 90 or i < -90 then object.init_rot = {180} end
                 object = addStrokeText(nil, text, CMFD_STRINGDEFS_DEF_X07, "CenterCenter", {PL_pitch_line_width / 1.4, i * PL_pitch_line_step}, PL_origin.name, nil, "%2.0f", font)
-                setClipLevel(object, 1)
+                set_mark(object, material)
                 if i > 90 or i < -90 then object.init_rot = {180} end
             elseif i == 0 then 
                 object = addStrokeLine(nil, 6 * PL_pitch_line_width, {-PL_pitch_line_width*3, i * PL_pitch_line_step},  -90, PL_origin.name, nil, nil, nil, nil, material) 	
-                setClipLevel(object, 1)
+                set_mark(object, material)
             end
         end
     end
     object = addStrokeCircle(nil, 2 * PL_pitch_line_step, {0, -90 * PL_pitch_line_step}, PL_origin.name, nil, nil, nil, nil, nil,  CMFD_MATERIAL_DARK)
-    setClipLevel(object, 1)
+    set_mark(object, "CMFD_IND_BLACK")
 
 
     -- Roll indicator
@@ -313,16 +324,16 @@ local function add_attitude(ball_y, size, vv_x, vv_y)
     object = addFillBox(nil, 0.02, 0.08, "CenterCenter", {0, 0.51 * size}, ADHSI_AD_RI_Scale_origin.name, nil, "CMFD_IND_BLACK")
     object.vertices = {{-0.01, 0}, {0.01, 0}, {0,-0.06}}
     object.indices = {0, 1, 2}
-    setClipLevel(object, 1)
+    set_mark(object, "CMFD_IND_BLACK")
     local angles = {10, 20, 30, 45, 60}
     local tracewidth
     for i=1, #angles do
         local angle = angles[i]
         if angle == 30 or angle == 60 then tracewidth = 0.08 else tracewidth = 0.04 end
         object = addStrokeLine(nil, tracewidth, {0.51 * size * math.cos(math.rad(angle+90)), 0.51 * size * math.sin(math.rad(angle+90))}, 180+angle,  ADHSI_AD_RI_Scale_origin.name,nil, nil, nil, nil, "CMFD_IND_BLACK")
-        setClipLevel(object, 1)
+        set_mark(object, "CMFD_IND_BLACK")
         object = addStrokeLine(nil, tracewidth, {0.51 * size * math.cos(math.rad(-angle+90)), 0.51 * size * math.sin(math.rad(-angle+90))}, 180-angle,  ADHSI_AD_RI_Scale_origin.name,nil, nil, nil, nil, "CMFD_IND_BLACK")
-        setClipLevel(object, 1)
+        set_mark(object, "CMFD_IND_BLACK")
 
     end
 

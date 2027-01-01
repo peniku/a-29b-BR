@@ -2,6 +2,7 @@ dofile(LockOn_Options.script_path.."devices.lua")
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."CMFD/CMFD_pageID_defs.lua")
+dofile(LockOn_Options.script_path.."CMFD/CMFD_BRT_defs.lua")
 dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
 dofile(LockOn_Options.script_path.."Systems/avionics_api.lua")
@@ -171,18 +172,34 @@ local CMFD2On=get_param_handle("CMFD2On")
 local CMFD1SwOn=get_param_handle("CMFD1SwOn")
 local CMFD2SwOn=get_param_handle("CMFD2SwOn")
 
-local CMFD1_BRIGHT=get_param_handle("CMFD1_BRIGHT")
-local CMFD2_BRIGHT=get_param_handle("CMFD2_BRIGHT")
+-- BRT and SYM rockers of each display (3 and 4: rear cockpit). Both start at maximum; each press is one step.
+--   CMFDn_BRT_STEP  steps of BRT below maximum: picks the colour of the background, the sky and the ground
+--   CMFDn_SHADE     opacity of the shade over the FLIR video, from BRT only
+--   CMFDn_BRIGHT    opacity of the symbols, lines and texts, from BRT and SYM
+--   CMFDn_SYM       opacity of the black marks over the sky and the ground, from SYM only
+local brt_down, sym_down = {0, 0, 0, 0}, {0, 0, 0, 0}      -- steps below maximum
+local brightness_params = {}
+for i = 1, 4 do
+    brightness_params[i] = {BRT_STEP = get_param_handle("CMFD" .. i .. "_BRT_STEP"), SHADE = get_param_handle("CMFD" .. i .. "_SHADE"),
+        BRIGHT = get_param_handle("CMFD" .. i .. "_BRIGHT"), SYM = get_param_handle("CMFD" .. i .. "_SYM")}
+end
 
-CMFD1_BRIGHT:set(1)
-CMFD2_BRIGHT:set(1)
+local function publish_brightness()
+    for i, params in ipairs(brightness_params) do
+        params.BRT_STEP:set(brt_down[i])
+        params.SHADE:set(1 - CMFD_DIM_STEP ^ brt_down[i])
+        params.BRIGHT:set(CMFD_SYMBOLS_AT_MIN_BRT ^ (brt_down[i] / CMFD_BRT_STEPS) * CMFD_DIM_STEP ^ sym_down[i])
+        params.SYM:set(CMFD_DIM_STEP ^ sym_down[i])
+    end
+end
+publish_brightness()
 
 
 local DMSLeftElapsed = -1
 local DMSRightElapsed = -1
-local cmfd_bright = {1, 1, 1, 1}
 local CREW_SEAT = get_param_handle("CREW_SEAT")       -- crew.lua
-local publish_rear
+local publish_rear, restore_front_levers
+local starting = 1                                      -- s, post_initialize() sets the front power switches from any seat
 
 -- The display management switch moves the DOI between the displays of the cockpit where the player sits
 local function seat_display(side)
@@ -233,8 +250,8 @@ function update()
     update_map()
    
 
-    CMFD1_BRIGHT:set(2^(-10+cmfd_bright[1]*10))
-    CMFD2_BRIGHT:set(2^(-10+cmfd_bright[2]*10))
+    restore_front_levers()
+    publish_brightness()
     publish_rear()
     
     if DMSLeftElapsed > 0 then
@@ -345,7 +362,7 @@ for i = 3, 4 do
         SelLeftName = own_value(SUB_PAGE_NAME[left]), SelRightName = own_value(SUB_PAGE_NAME[right]),
     }
     IND[i - 2]:set(1)
-    rear_out[i] = {BRIGHT = get_param_handle("CMFD" .. i .. "_BRIGHT")}
+    rear_out[i] = {}
     for field, name in pairs(PUBLISHED) do rear_out[i][field] = get_param_handle("CMFD" .. i .. name) end
     rear_out[i].SelLeftName:set(SUB_PAGE_NAME[left])
     rear_out[i].SelRightName:set(SUB_PAGE_NAME[right])
@@ -365,7 +382,6 @@ function publish_rear()
             local state = display_state(i)
             for field in pairs(PUBLISHED) do rear_out[i][field]:set(state[field]:get()) end
             rear_out[i].SwOn:set(CMFD[i]["SwOn"]:get())     -- its own switch, also when it repeats the front display
-            rear_out[i].BRIGHT:set(2^(-10+cmfd_bright[i]*10))
         else
             rear_out[i].Format:set(SUB_PAGE_ID.BLANK)
         end
@@ -385,11 +401,78 @@ function cmfd_reset_formats()
     CMFDDoi:set(seat_display(1))
 end
 
+-- The keys only know the front displays. For the player in the rear seat, all the CMFD keys work the rear display of the same side.
+-- A click in the rear cockpit already comes with the rear command.
+local REAR_BUTTON = {}
+for i = 0, device_commands.CMFD1ButtonBright - device_commands.CMFD1OSS1 do
+    REAR_BUTTON[device_commands.CMFD1OSS1 + i] = device_commands.CMFD3OSS1 + i
+    REAR_BUTTON[device_commands.CMFD2OSS1 + i] = device_commands.CMFD4OSS1 + i
+end
+local POWER_OF = {[device_commands.CMFD1ButtonOn] = CMFD1SwOn, [device_commands.CMFD2ButtonOn] = CMFD2SwOn}
+local SEAT_TIME = 0.5           -- s after a change of seat in which the power commands still belong to the seat left: they can come late
+local HELD_TIME = 0.15          -- s with a key down before the front button goes back; a quick touch ends before that
+local HEADING = {[device_commands.CMFD1OSS12] = true, [device_commands.CMFD1OSS13] = true,     -- turn the heading bug of the ADHSI
+    [device_commands.CMFD2OSS12] = true, [device_commands.CMFD2OSS13] = true}                  -- while held: only the key ends it
+local pressed_in_rear = {}      -- front command -> true if the key went down in the rear seat: its release goes to the same display
+local levers_to_restore = {}    -- front command whose lever a key moved for the rear player -> s to wait
+local power_moved = {}          -- front power switch -> true if a key moved it for the rear player
+local power_seat, seat_time = 0, 0
+
+local function is_for_rear(command, value)
+    if starting > 0 or not REAR_BUTTON[command] or math.abs(value) > 1 then return false end      -- -100 and -200: salvo and E-J, weapon system
+    if POWER_OF[command] then return power_seat == 1 end       -- a switch, it has no release
+    local rear = CREW_SEAT:get() == 1
+    if value ~= 0 then
+        pressed_in_rear[command] = rear
+    elseif pressed_in_rear[command] ~= nil then
+        rear = pressed_in_rear[command]
+        pressed_in_rear[command] = nil
+    end
+    return rear
+end
+
+-- In update(): DCS moves the front lever together with the key, so it goes back to its place. The buttons only when the key is
+-- held: with quick touches, a button put back from here can arrive between two of them. A 0 too many does nothing on the pages.
+-- A power switch only when the player is in front again: DCS sends its command back here, and in the rear seat that is a key.
+function restore_front_levers()
+    starting = starting - update_time_step
+    local seat = CREW_SEAT:get() == 1 and 1 or 0
+    seat_time = seat == power_seat and 0 or seat_time + update_time_step
+    if seat_time >= SEAT_TIME or starting > 0 then power_seat, seat_time = seat, 0 end
+
+    for command, wait in pairs(levers_to_restore) do
+        if wait > 0 then
+            levers_to_restore[command] = wait - update_time_step
+        else
+            levers_to_restore[command] = nil
+            dev:performClickableAction(command, 0, true)
+        end
+    end
+    if power_seat == 0 and seat == 0 then
+        for command in pairs(power_moved) do
+            power_moved[command] = nil
+            dev:performClickableAction(command, POWER_OF[command]:get(), true)
+        end
+    end
+end
+
 function cmfd_reset_brightness()
-    for i = 1, 4 do cmfd_bright[i] = 1 end
+    for i = 1, 4 do brt_down[i], sym_down[i] = 0, 0 end
 end
 
 function SetCommand(command,value)
+    if is_for_rear(command, value) then
+        if POWER_OF[command] then
+            power_moved[command] = true
+            local display = command == device_commands.CMFD1ButtonOn and 3 or 4
+            CMFD[display]["SwOn"]:set(value)
+            dev:performClickableAction(REAR_BUTTON[command], value, true)       -- the rear switch moves too
+            return
+        end
+        levers_to_restore[command] = value ~= 0 and not HEADING[command] and HELD_TIME or nil
+        command = REAR_BUTTON[command]      -- the rear button does not move: DCS could delay or drop quick touches
+    end
+
     local cmfdnumber = 0
     if command >= device_commands.CMFD1OSS1 and command <= device_commands.CMFD1ButtonBright then 
         cmfdnumber=1
@@ -487,13 +570,9 @@ function SetCommand(command,value)
     end
 
     if command == device_commands.CMFD1ButtonBright or command == device_commands.CMFD2ButtonBright then
-        if value == -1 then
-            cmfd_bright[cmfdnumber] = cmfd_bright[cmfdnumber] - 0.1
-            if cmfd_bright[cmfdnumber] < 0 then cmfd_bright[cmfdnumber] = 0 end
-        elseif value == 1 then
-            cmfd_bright[cmfdnumber] = cmfd_bright[cmfdnumber] + 0.1
-            if cmfd_bright[cmfdnumber] > 1 then cmfd_bright[cmfdnumber] = 1 end
-        end
+        brt_down[cmfdnumber] = math.max(0, math.min(CMFD_BRT_STEPS, brt_down[cmfdnumber] - value))
+    elseif command == device_commands.CMFD1ButtonSymb or command == device_commands.CMFD2ButtonSymb then
+        sym_down[cmfdnumber] = math.max(0, math.min(CMFD_SYM_STEPS, sym_down[cmfdnumber] - value))
     end
 
     if value == 1 then

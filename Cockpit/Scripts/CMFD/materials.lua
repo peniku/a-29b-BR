@@ -161,6 +161,16 @@ textures["cmfd_mesh_gnd"]        = {nil, materials["CMFD_IND_GRND"]}
 textures["cmfd_mesh_boxbase"]    = {nil, materials["CMFD_IND_BOXBASE"]}
 textures["cmfd_mesh_whitebase"]  = {nil, materials["CMFD_IND_W_BASE"]}
 
+-- Darker copies for the steps of the BRT rocker
+dofile(LockOn_Options.script_path .. "CMFD/CMFD_BRT_defs.lua")
+for _, name in ipairs(CMFD_DIMMED_MATERIALS) do
+    local image, color = textures[name][1], textures[name][2]
+    for step = 1, CMFD_BRT_STEPS do
+        local light = CMFD_DIM_STEP ^ step
+        textures[cmfd_dimmed_material(name, step)] = {image, {math.floor(color[1] * light + 0.5), math.floor(color[2] * light + 0.5), math.floor(color[3] * light + 0.5), color[4]}}
+    end
+end
+
 
 
 -- ------- FONTS ----------
