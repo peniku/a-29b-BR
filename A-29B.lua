@@ -372,27 +372,27 @@ A_29B =  {
 					use_full_connector_position = false,
 				},
 				{
-					{ CLSID = "{A-29B TANK}" },
+					{ CLSID = "{A-29B TANK}", required = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} },
 
-					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}" }, -- Mk-20 Rockeye
-					{ CLSID = "{90321C8E-7ED1-47D4-A160-E074D5ABD902}" }, -- Mk-81
-					{ CLSID = "{BCE4E030-38E9-423E-98ED-24BE3DA87C32}" }, -- Mk-82
-					{ CLSID = "{Mk82SNAKEYE}" }, 						  -- MK82SE
-					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}" }, -- M-117
-					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}" }, -- GBU12
-					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}" }, -- CBU-97
+					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, -- Mk-20 Rockeye
+					{ CLSID = "{90321C8E-7ED1-47D4-A160-E074D5ABD902}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, -- Mk-81
+					{ CLSID = "{BCE4E030-38E9-423E-98ED-24BE3DA87C32}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, -- Mk-82
+					{ CLSID = "{Mk82SNAKEYE}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, 						  -- MK82SE
+					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, -- M-117
+					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, -- GBU12
+					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, -- CBU-97
 
-					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}" }, -- LAU68-MK156
-					{ CLSID = "{FD90A1DC-9147-49FA-BF56-CB83EF0BD32B}" }, -- LAU-61 - 19
-	                { CLSID = "{A021F29D-18AB-4d3e-985C-FC9C60E35E9E}" }, -- LAU-68-M151 High Explosive *7
-					{ CLSID = "{LAU-131 - 7 AGR-20A}" }, 					  -- LAU-131 - 7 APKWS M151 (laser guided)
-					{ CLSID = "{LAU-131 - 7 AGR-20 M282}" }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
+					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, -- LAU68-MK156
+					{ CLSID = "{FD90A1DC-9147-49FA-BF56-CB83EF0BD32B}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, -- LAU-61 - 19
+	                { CLSID = "{A021F29D-18AB-4d3e-985C-FC9C60E35E9E}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, -- LAU-68-M151 High Explosive *7
+					{ CLSID = "{LAU-131 - 7 AGR-20A}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, 					  -- LAU-131 - 7 APKWS M151 (laser guided)
+					{ CLSID = "{LAU-131 - 7 AGR-20 M282}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
 
 					-- { CLSID = "{CBU_105}" ,arg_increment = 0.0}, 		-- CBU-105	
-					{ CLSID	= "{A29B_AGM114Kx2}" },    						--"AGM-114K * 2"
+					{ CLSID	= "{A29B_AGM114Kx2}", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }} },    						--"AGM-114K * 2"
 					-- { CLSID = "{GBU_49}" ,arg_increment = 0.10 }, 		--FRENCH GBU-49
 	
-					{ CLSID = "<CLEAN>", arg_value = 1 }, -- CLEAN --
+					{ CLSID = "<CLEAN>", forbidden = {{ station = 8, loadout = {"{A-29B TANK MODEL}"} }}, arg_value = 1 }, -- CLEAN --
 				}
 			),
 			pylon(3, 0, -0.66, -1.236, -0.012,
@@ -401,18 +401,18 @@ A_29B =  {
 					use_full_connector_position = false,
 				},
 				{
-					{ CLSID = "{A-29B TANK VENTRAL}",                     forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} },
-					{ CLSID = "{A-29B TANK}",                             forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} },
+					{ CLSID = "{A-29B TANK VENTRAL}",                     required = {{ station = 9, loadout = {"{A-29B TANK MODEL}"} }}, forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} },
+					{ CLSID = "{A-29B TANK}",                             required = {{ station = 9, loadout = {"{A-29B TANK MODEL}"} }}, forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} },
 
-					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- Mk-20 Rockeye
-					{ CLSID = "{90321C8E-7ED1-47D4-A160-E074D5ABD902}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- Mk-81
-					{ CLSID = "{BCE4E030-38E9-423E-98ED-24BE3DA87C32}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- Mk-82
-					{ CLSID = "{Mk82SNAKEYE}",                            forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- MK82SE
-					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- M-117
-					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- GBU12
-					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- CBU-97
+					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}",   forbidden = {{ station = 9, loadout = {"{A-29B TANK MODEL}"} }, { station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- Mk-20 Rockeye
+					{ CLSID = "{90321C8E-7ED1-47D4-A160-E074D5ABD902}",   forbidden = {{ station = 9, loadout = {"{A-29B TANK MODEL}"} }, { station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- Mk-81
+					{ CLSID = "{BCE4E030-38E9-423E-98ED-24BE3DA87C32}",   forbidden = {{ station = 9, loadout = {"{A-29B TANK MODEL}"} }, { station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- Mk-82
+					{ CLSID = "{Mk82SNAKEYE}",                            forbidden = {{ station = 9, loadout = {"{A-29B TANK MODEL}"} }, { station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- MK82SE
+					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}",   forbidden = {{ station = 9, loadout = {"{A-29B TANK MODEL}"} }, { station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- M-117
+					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}",   forbidden = {{ station = 9, loadout = {"{A-29B TANK MODEL}"} }, { station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- GBU12
+					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}",   forbidden = {{ station = 9, loadout = {"{A-29B TANK MODEL}"} }, { station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- CBU-97
 
-					{ CLSID = "<CLEAN>", arg_value = 1 }, -- CLEAN --
+					{ CLSID = "<CLEAN>", forbidden = {{ station = 9, loadout = {"{A-29B TANK MODEL}"} }}, arg_value = 1 }, -- CLEAN --
 	
 				}
 			),
@@ -422,27 +422,27 @@ A_29B =  {
 					use_full_connector_position = false,
 				 },
 				{
-					{ CLSID = "{A-29B TANK}" },
+					{ CLSID = "{A-29B TANK}", required = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} },
 	
-					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}" }, -- Mk-20 Rockeye
-					{ CLSID = "{90321C8E-7ED1-47D4-A160-E074D5ABD902}" }, -- Mk-81
-					{ CLSID = "{BCE4E030-38E9-423E-98ED-24BE3DA87C32}" }, -- Mk-82
-					{ CLSID = "{Mk82SNAKEYE}" }, 						  -- MK82SE
-					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}" }, -- M-117
-					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}" }, -- GBU12
-					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}" }, -- CBU-97
+					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, -- Mk-20 Rockeye
+					{ CLSID = "{90321C8E-7ED1-47D4-A160-E074D5ABD902}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, -- Mk-81
+					{ CLSID = "{BCE4E030-38E9-423E-98ED-24BE3DA87C32}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, -- Mk-82
+					{ CLSID = "{Mk82SNAKEYE}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, 						  -- MK82SE
+					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, -- M-117
+					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, -- GBU12
+					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, -- CBU-97
 	
-					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}" }, --LAU68-MK156
-					{ CLSID = "{FD90A1DC-9147-49FA-BF56-CB83EF0BD32B}" }, -- LAU-61 - 19
-	                { CLSID = "{A021F29D-18AB-4d3e-985C-FC9C60E35E9E}" }, -- LAU-68-M151 High Explosive *7
-					{ CLSID = "{LAU-131 - 7 AGR-20A}" }, 					  -- LAU-131 - 7 APKWS M151 (laser guided)
-					{ CLSID = "{LAU-131 - 7 AGR-20 M282}" }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
+					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, --LAU68-MK156
+					{ CLSID = "{FD90A1DC-9147-49FA-BF56-CB83EF0BD32B}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, -- LAU-61 - 19
+	                { CLSID = "{A021F29D-18AB-4d3e-985C-FC9C60E35E9E}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, -- LAU-68-M151 High Explosive *7
+					{ CLSID = "{LAU-131 - 7 AGR-20A}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, 					  -- LAU-131 - 7 APKWS M151 (laser guided)
+					{ CLSID = "{LAU-131 - 7 AGR-20 M282}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} }, 			  -- LAU-131 - 7 APKWS M282 (laser guided)
 
 					-- { CLSID = "{CBU_105}" ,arg_increment = 0.0}, 		-- CBU-105	
-					{ CLSID	= "{A29B_AGM114Kx2}" },    						--"AGM-114K * 2"
+					{ CLSID	= "{A29B_AGM114Kx2}", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }} },    						--"AGM-114K * 2"
 					-- { CLSID = "{GBU_49}" ,arg_increment = 0.10 }, 		--FRENCH GBU-49
 
-					{ CLSID = "<CLEAN>", arg_value = 1 }, -- CLEAN --
+					{ CLSID = "<CLEAN>", forbidden = {{ station = 10, loadout = {"{A-29B TANK MODEL}"} }}, arg_value = 1 }, -- CLEAN --
 				}
 			),
 			pylon(5, 0, -0.20, -0.9, 3.251,
@@ -485,6 +485,7 @@ A_29B =  {
 					{
 						CLSID = "{FLIR-STAR-SAFIRE}",
 						forbidden = {
+							{ station = 9, loadout = {"{A-29B TANK MODEL}"} },
 							{
 								station = 3,
 								loadout = {
@@ -517,6 +518,37 @@ A_29B =  {
 				    {CLSID = "{SMOKE-BLACK-A29B}",		    arg_value = 0.2}, -- Smoke pod
 				    {CLSID = "{SMOKE-ORANGE-A29B}",		    arg_value = 0.2}, -- Smoke pod
 				    {CLSID = "{SMOKE-YELLOW-A29B}",		    arg_value = 0.2}, -- Smoke pod
+				}
+			),
+			-- The visible part of the fuel tanks of stations 2, 3 and 4 (see loadout.lua)
+			pylon(8, 0, -0.200, -1.0, -2.437,
+				{
+					connector = 'pylon2',
+					use_full_connector_position = false,
+					DisplayName 	= "X",
+				},
+				{
+					{ CLSID = "{A-29B TANK MODEL}", required = {{ station = 2, loadout = {"{A-29B TANK}"} }} },
+				}
+			),
+			pylon(9, 0, -0.66, -1.236, -0.012,
+				{
+					connector = 'pylon3',
+					use_full_connector_position = false,
+					DisplayName 	= "X",
+				},
+				{
+					{ CLSID = "{A-29B TANK MODEL}", required = {{ station = 3, loadout = {"{A-29B TANK VENTRAL}", "{A-29B TANK}"} }} },
+				}
+			),
+			pylon(10, 0, -0.200, -1.0, 2.415,
+				{
+					connector = 'pylon4',
+					use_full_connector_position = false,
+					DisplayName 	= "X",
+				},
+				{
+					{ CLSID = "{A-29B TANK MODEL}", required = {{ station = 4, loadout = {"{A-29B TANK}"} }} },
 				}
 			),
 	},
