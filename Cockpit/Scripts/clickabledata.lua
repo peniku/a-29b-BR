@@ -15,7 +15,7 @@ elements = {}
 elements["PNT_MIRROR_LEFT"]  = default_2_position_tumb("Toggle Mirrors", 0, 1625, nil)
 elements["PNT_MIRROR_RIGHT"] = default_2_position_tumb("Toggle Mirrors", 0, 1625, nil)
 
-elements["PNT_2"] = default_2_position_tumb("Hide Stick Toggle", devices.GEAR, Keys.ToggleStick, nil)
+elements["PNT_2"] = default_2_position_tumb("Hide Stick Toggle", devices.CANOPY, Keys.ToggleStick, nil)
 
 elements["PNT_129"] = default_2_position_tumb("Canopy", devices.CANOPY, Keys.Canopy, 129)
 -- elements["PNT_129"].animated        = {true, true}
