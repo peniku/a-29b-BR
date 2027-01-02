@@ -2,6 +2,7 @@
 -- It lies on the shelf at the left of the CMFD and comes out with a click. Nothing is computed while it is there. The map of the SA page is drawn by Systems/CMFD/map.lua.
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."PHONE/PHONE_defs.lua")
+dofile(LockOn_Options.script_path.."PHONE/charts.lua")
 dofile(LockOn_Options.script_path.."Systems/PHONE/language.lua")
 dofile(LockOn_Options.script_path.."Systems/PHONE/os.lua")
 dofile(LockOn_Options.script_path.."Systems/PHONE/keys.lua")
@@ -25,6 +26,11 @@ local M_FT = 3.28084
 local MPS_KT = 1.943844
 local RANGES = {1, 2, 5, 10, 20, 40, 80, 160}       -- NM; 1 and 2 only to place a waypoint
 local SA_FIRST_RANGE = 3
+local LAST_RANGE = #RANGES
+do
+    local chart = PHONE.CHARTS and PHONE_CHARTS[get_terrain_related_data("name") or ""]
+    while chart and LAST_RANGE > SA_FIRST_RANGE and not phone_chart_scale(chart, RANGES[LAST_RANGE]) do LAST_RANGE = LAST_RANGE - 1 end
+end
 local LAST_WAYPOINT = 79                            -- 80 to 89 are the MARK points, 90 to 99 the airfields
 local AIRFIELDS_LISTED = 30
 local VHF_MIN, VHF_MAX, UHF_MIN, UHF_MAX = 118e6, 156e6, 225e6, 400e6
@@ -499,7 +505,7 @@ end
 local WPT_ACTIONS = {
     ["LEFT"] = function() pan(-0.05, 0) end, ["RIGHT"] = function() pan(0.05, 0) end,
     ["UP"] = function() pan(0, 0.05) end, ["DOWN"] = function() pan(0, -0.05) end,
-    ["OUT"] = function() range_index = math.min(range_index + 1, #RANGES) end,
+    ["OUT"] = function() range_index = math.min(range_index + 1, LAST_RANGE) end,
     ["IN"] = function() range_index = math.max(range_index - 1, 1) end,
     ["WP -"] = function() change_number(-1) end, ["WP +"] = function() change_number(1) end,
     ["SAVE"] = save_waypoint, ["ME"] = function() wpt = {number = not wpt.saved and wpt.number or nil} end,
@@ -564,7 +570,7 @@ server = PHONE_SERVER and new_server_app(os, {
     steer = function(number) NAV_FYT_SET:set(number) end, active_waypoint = function() return NAV_FYT:get() end,
     free_waypoint = function() return clamp(WPT_FREE:get(), 1, LAST_WAYPOINT) end,
     show_app = function() app = PHONE_APP.SERVER end,
-    zoom = function(step) range_index = clamp(range_index + step, SA_FIRST_RANGE, #RANGES) end,
+    zoom = function(step) range_index = clamp(range_index + step, SA_FIRST_RANGE, LAST_RANGE) end,
 }) or nil
 local function open_server()
     if not server then return open_app(PHONE_APP.SERVER) end
@@ -627,7 +633,7 @@ local function show()
 end
 
 ------------------------------------------------------------------ buttons
-local function zoom(step) range_index = clamp(range_index + step, app == PHONE_APP.WAYPOINT and 1 or SA_FIRST_RANGE, #RANGES) end
+local function zoom(step) range_index = clamp(range_index + step, app == PHONE_APP.WAYPOINT and 1 or SA_FIRST_RANGE, LAST_RANGE) end
 local function on_map() return app == PHONE_APP.SA or app == PHONE_APP.WAYPOINT or server and app == PHONE_APP.SERVER and server.is_map() end
 
 local function move(step)

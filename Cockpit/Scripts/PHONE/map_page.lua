@@ -2,23 +2,10 @@ dofile(LockOn_Options.script_path .. "PHONE/charts.lua")
 
 local MOUNT = "a29bphone"
 local LIGHT = {25, 27, 29}
-local SCALES = {[1] = 64, [2] = 64, [5] = 64, [10] = 64, [20] = 64, [40] = 128, [80] = 128, [160] = 256}
-local MOST_TILES = 110
 local AROUND = 450000
 local MANY_TILES, TOO_MANY_TILES = 260, 1000
 local NM, PIXELS, PITCH = 0.000539957, 1024, 1023
-local REACH = 1.9
-
-local function chart_scale(chart, range)
-    local best
-    for _, scale in ipairs({32, 64, 128, 256}) do
-        local side = 2 * REACH * range / NM / PHONE.MAP_RADIUS / (scale * PIXELS) + 1
-        if chart[scale] and side * side * 0.8 <= MOST_TILES then
-            if not best or math.abs(math.log(scale / SCALES[range])) < math.abs(math.log(best / SCALES[range])) then best = scale end
-        end
-    end
-    return best
-end
+local REACH = PHONE_CHART_REACH
 
 local function each_tile(chart, scale, f)
     local pitch = PITCH * scale
@@ -33,24 +20,30 @@ local function each_tile(chart, scale, f)
     end
 end
 
+local function chart_log(text)
+    if log and log.info then log.info("A-29B phone chart: " .. text) end
+end
+
 local function draw_chart(north)
-    local chart = PHONE.CHARTS and mount_vfs_path_to_mount_point and PHONE_CHARTS[get_terrain_related_data("name") or ""]
-    if not chart then return end
+    local terrain = get_terrain_related_data("name") or ""
+    local chart = PHONE.CHARTS and mount_vfs_path_to_mount_point and PHONE_CHARTS[terrain]
+    if not chart then return chart_log("none for terrain '" .. terrain .. "'") end
     if lfs and lfs.attributes then
         for _, archive in ipairs(chart.archives) do
-            if not lfs.attributes(archive) then return end
+            if not lfs.attributes(archive) then return chart_log("file not found: " .. archive) end
         end
     end
     mount_vfs_path_to_mount_point("/textures/" .. MOUNT .. "/", chart.archives)
+    chart_log("loaded for " .. terrain)
     local start_x, start_z = get_param_handle("PHONE_START_X"):get(), get_param_handle("PHONE_START_Z"):get()
     local materials = {}
-    for range in pairs(SCALES) do
-        local scale = chart_scale(chart, range)
+    for range in pairs(PHONE_CHART_SCALES) do
+        local scale = phone_chart_scale(chart, range)
         if scale then
             local count = 0
             each_tile(chart, scale, function() count = count + 1 end)
             local started = start_x ~= 0 or start_z ~= 0
-            if count > TOO_MANY_TILES and not started then return end
+            if count > TOO_MANY_TILES and not started then return chart_log("start position not known") end
             local near = count > MANY_TILES and started
             local ground = addPlaceholder(nil, {0, 0}, north)
             ground.element_params = {"PHONE_RANGE", "PHONE_CHART_RIGHT", "PHONE_CHART_UP"}

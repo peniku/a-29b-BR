@@ -11,6 +11,8 @@
 > **Original module by:** Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, and others, who started this free A-29B module at [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community) and shared it with the DCS World community.
 >
 > **Attribution:** When sharing, testing, or referencing this modified build, please identify it as **A-29B Super Tucano – DCSBrasil**, and credit the authors and contributors listed above.
+>
+> **THIS MATERIAL IS NOT MADE OR SUPPORTED BY EAGLE DYNAMICS SA.** Contact the authors on [Discord](https://discord.gg/4BHUXV7B5c).
 
 ---
 

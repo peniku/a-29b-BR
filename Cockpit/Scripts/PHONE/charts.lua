@@ -45,3 +45,18 @@ PHONE_CHARTS = {
         [32] = {{-5, -3, "32m_xaf-3", "FFFFFFFFFFFFFFFF"}, {-5, -2, "32m_xaf-2", "FFFFFFFFFFFFFFFF"}, {-5, -1, "32m_xaf-1", "FFFFFFFFFFFFFFFF"}, {-5, 0, "32m_xaf00", "FFFFFFFFFFFFFFFF"}, {-5, 1, "32m_xaf01", "FFFFFFFFFFFFFFFF"}, {-5, 2, "32m_xaf02", "FFFFFFFFFFFFFFFF"}, {-4, -3, "32m_xae-3", "FFFFFFFFFFFFFFFF"}, {-4, -2, "32m_xae-2", "FFFFFFFFFFFFFFFF"}, {-4, -1, "32m_xae-1", "FFFFFFFFFFFFFFFF"}, {-4, 0, "32m_xae00", "FFFFFFFFFFFFFFFF"}, {-4, 1, "32m_xae01", "FFFFFFFFFFFFFFFF"}, {-4, 2, "32m_xae02", "FFFFFFFFFFFFFFFF"}, {-3, -3, "32m_xad-3", "FFFFFFFFFFFFFFFF"}, {-3, -2, "32m_xad-2", "FFFFFFFFFFFFFFFF"}, {-3, -1, "32m_xad-1", "FFFFFFFFFFFFFFFF"}, {-3, 0, "32m_xad00", "FFFFFFFFFFFFFFFF"}, {-3, 1, "32m_xad01", "FFFFFFFFFFFFFFFF"}, {-3, 2, "32m_xad02", "FFFFFFFFFFFFFFFF"}, {-2, -3, "32mxac-3", "FFFFFFFFFFFFFFFF"}, {-2, -2, "32mxac-2", "FFFFFFFFFFFFFFFF"}, {-2, -1, "32mxac-1", "FFFFFFFFFFFFFFFF"}, {-2, 0, "32mxac00", "FFFFFFFFFFFFFFFF"}, {-2, 1, "32mxac01", "FFFFFFFFFFFFFFFF"}, {-2, 2, "32mxac02", "FFFFFFFFFFFFFFFF"}, {-1, -3, "32mxab-3", "FFFFFFFFFFFFFFFF"}, {-1, -2, "32mxab-2", "FFFFFFFFFFFFFFFF"}, {-1, -1, "32mxab-1", "FFFFFFFFFFFFFFFF"}, {-1, 0, "32mxab00", "FFFFFFFFFFFFFFFF"}, {-1, 1, "32mxab01", "FFFFFFFFFFFFFFFF"}, {-1, 2, "32mxab02", "FFFFFFFFFFFFFFFF"}, {0, -3, "32maa-3", "FFFFFFFFFFFFFFFF"}, {0, -2, "32maa-2", "FFFFFFFFFFFFFFFF"}, {0, -1, "32maa-1", "FFFFFFFFFFFFFFFF"}, {0, 0, "32maa00", "FFFFFFFFFFFFFFFF"}, {0, 1, "32maa01", "FFFFFFFFFFFFFFFF"}, {0, 2, "32maa02", "FFFFFFFFFFFFFFFF"}, {1, -3, "32mab-3", "FFFFFFFFFFFFFFFF"}, {1, -2, "32mab-2", "FFFFFFFFFFFFFFFF"}, {1, -1, "32mab-1", "FFFFFFFFFFFFFFFF"}, {1, 0, "32mab00", "FFFFFFFFFFFFFFFF"}, {1, 1, "32mab01", "FFFFFFFFFFFFFFFF"}, {1, 2, "32mab02", "FFFFFFFFFFFFFFFF"}, {2, -3, "32mac-3", "FFFFFFFFFFFFFFFF"}, {2, -2, "32mac-2", "FFFFFFFFFFFFFFFF"}, {2, -1, "32mac-1", "FFFFFFFFFFFFFFFF"}, {2, 0, "32mac00", "FFFFFFFFFFFFFFFF"}, {2, 1, "32mac01", "FFFFFFFFFFFFFFFF"}, {2, 2, "32mac02", "FFFFFFFFFFFFFFFF"}},
     },
 }
+
+PHONE_CHART_SCALES = {[1] = 64, [2] = 64, [5] = 64, [10] = 64, [20] = 64, [40] = 128, [80] = 128, [160] = 256}
+PHONE_CHART_REACH = 1.9
+local MOST_TILES, NM, PIXELS = 110, 0.000539957, 1024
+
+function phone_chart_scale(chart, range)
+    local best
+    for _, scale in ipairs({32, 64, 128, 256}) do
+        local side = 2 * PHONE_CHART_REACH * range / NM / PHONE.MAP_RADIUS / (scale * PIXELS) + 1
+        if chart[scale] and side * side * 0.8 <= MOST_TILES then
+            if not best or math.abs(math.log(scale / PHONE_CHART_SCALES[range])) < math.abs(math.log(best / PHONE_CHART_SCALES[range])) then best = scale end
+        end
+    end
+    return best
+end
