@@ -211,6 +211,8 @@ local function update_storages()
     end
     WPN_GUNS_L:set(wpn_guns_l)
     WPN_GUNS_R:set(wpn_guns_r)
+    get_param_handle("WPN_FLARES"):set(dev:get_flare_count())
+    get_param_handle("WPN_CHAFF"):set(dev:get_chaff_count())
     set_wpn_drag(drag)
 end
 

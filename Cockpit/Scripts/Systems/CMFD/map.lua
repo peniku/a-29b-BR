@@ -33,6 +33,9 @@ local PHONE_WPT_FREE = get_param_handle("PHONE_WPT_FREE")
 PHONE_WPT_FREE:set(1)
 local PHONE_THREAT = get_param_handle("PHONE_SA_THREAT")
 PHONE_THREAT:set(" ")
+local PHONE_INSIDE = get_param_handle("PHONE_SA_INSIDE")
+PHONE_INSIDE:set(0)
+local PHONE_LANG = get_param_handle("PHONE_LANG")
 
 local FIRST_AIRFIELD, LAST_AIRFIELD = 91, 100       -- nearest airfields at the start, in nav_fyt_list (nav.lua)
 
@@ -56,16 +59,18 @@ local function bearing(x, y) return math.deg(math.atan2(y, x)) % 360 end
 
 local function phone_map()
     local app = PHONE_APP_SHOWN:get()
-    if PHONE_ON:get() ~= 1 or app ~= PHONE_APP.SA and app ~= PHONE_APP.WAYPOINT then return nil end
+    if PHONE_ON:get() ~= 1 then return nil end
     local x, z
-    if app == PHONE_APP.WAYPOINT then
-        x, z = PHONE_MAP_X:get(), PHONE_MAP_Z:get()
+    if app == PHONE_APP.WAYPOINT then x, z = PHONE_MAP_X:get(), PHONE_MAP_Z:get() end
+    if app == PHONE_APP.HOME or app == PHONE_APP.WAYPOINT or app == PHONE_APP.SERVER or app == PHONE_APP.SERVER_MAP then
         local free = 1
         while free < 79 and nav_fyt_list[free + 1] do free = free + 1 end       -- 80 to 89 are the MARK points
         PHONE_WPT_FREE:set(free)
         PHONE_WPT_USED:set(nav_fyt_list[PHONE_WPT_NUMBER:get() + 1] and 1 or 0)
     end
-    return {x = x, z = z, y = PHONE.MAP_Y, radius = PHONE.MAP_RADIUS, edge = PHONE.MAP_EDGE, range = PHONE_RANGE:get(), areas = true, waypoints = true}
+    local server = app == PHONE_APP.SERVER_MAP
+    if app ~= PHONE_APP.SA and app ~= PHONE_APP.WAYPOINT and not server then return nil end
+    return {x = x, z = z, y = PHONE.MAP_Y, radius = PHONE.MAP_RADIUS, edge = PHONE.MAP_EDGE, side = 1.05, bottom = -1.3, range = PHONE_RANGE:get(), areas = not server, waypoints = true}
 end
 
 -- What this CMFD shows. y: centre of the map; radius: compass rose; edge: limit of the map;
@@ -235,25 +240,6 @@ local function draw_waypoints(display, map, own_x, own_y, scale)
     for i = used + 1, #display.waypoints do display.waypoints[i].ON:set(0) end
 end
 
-local function draw_airfields(display, map, own_x, own_y, scale)
-    for i, out in ipairs(display.airfields) do
-        local point = nav_fyt_list[FIRST_AIRFIELD + i - 1]
-        local on = 0
-        if valid(point) and point.lat_m and point.code then
-            local x, y = (point.lat_m - own_x) * scale, (point.lon_m - own_y) * scale
-            local distance = math.sqrt(x * x + y * y)
-            if distance < map.edge - 0.05 then
-                on = 1
-                local code = tostring(point.code)
-                out.NAME:set(code:find("^%a") and code or "A" .. code)       -- text that looks like a number crashes the drawing
-                out.BRG:set(bearing(x, y))
-                out.DIST:set(distance)
-            end
-        end
-        out.ON:set(on)
-    end
-end
-
 -- Lines from each point to the next one
 local function draw_route(display, map, points, own_x, own_y, scale)
     for i, line in ipairs(display.legs) do
@@ -305,12 +291,14 @@ end
 -- Nearest SAM ring: how far we are from it. threats is sorted by that distance
 local function warn_threat()
     local threat = threats[1]
+    local portuguese = PHONE_LANG:get() == 1
+    PHONE_INSIDE:set(threat and threat.distance < 0 and 1 or 0)
     if not threat then
-        PHONE_THREAT:set("No known SAM")
+        PHONE_THREAT:set(portuguese and "Nenhum SAM conhecido" or "No known SAM")
     elseif threat.distance < 0 then
-        PHONE_THREAT:set("INSIDE " .. threat.name .. " RANGE")
+        PHONE_THREAT:set(portuguese and "DENTRO DO ALCANCE " .. threat.name or "INSIDE " .. threat.name .. " RANGE")
     else
-        PHONE_THREAT:set(string.format("%s ring in %.0f NM", threat.name, threat.distance * NM))
+        PHONE_THREAT:set(string.format(portuguese and "Alcance %s em %.0f NM" or "%s ring in %.0f NM", threat.name, threat.distance * NM))
     end
 end
 
@@ -334,7 +322,6 @@ function update_map()
             draw_waypoints(display, map, x, y, scale)
             draw_route(display, map, display.airfields and route or map.route, x, y, scale)
             if display.airfields then
-                draw_airfields(display, map, x, y, scale)
                 warn_threat()
             end
         end
@@ -371,11 +358,10 @@ function post_initialize_map()
         legs = handles("PHONE_MAP_LEG", PHONE.MAP_ROUTE, {"DIST", "BRG", "BRG2", "LENGTH"}),
         circles = handles("PHONE_MAP_CIRCLE", CMFD_MAP.CIRCLES, {"KIND", "NAME", "NUMBER", "DIST", "BRG"}),
         waypoints = handles("PHONE_MAP_WP", PHONE.MAP_WAYPOINTS, {"ON", "NUMBER", "DIST", "BRG"}),
-        airfields = handles("PHONE_MAP_AF", PHONE.MAP_AIRFIELDS, {"ON", "NAME", "DIST", "BRG"}),
+        airfields = {},
     }
     displays[#displays + 1] = phone
     for _, display in ipairs(displays) do
         for _, circle in ipairs(display.circles) do circle.NAME:set("-") end
     end
-    for _, airfield in ipairs(phone.airfields) do airfield.NAME:set("-") end
 end

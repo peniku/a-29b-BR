@@ -309,9 +309,14 @@ if PHONE_INSTALLED then
     end
     elements["PNT_PHONE_POWER"] = phone_button("Phone Take/Stow", device_commands.PHONE_TOGGLE)
     elements["PNT_PHONE_STOWED"] = phone_button("Phone Take", device_commands.PHONE_TAKE)     -- fixed, on the shelf
-    local names = {[103] = "Phone Back", [104] = "Phone Home", [105] = "Phone Up", [106] = "Phone Down"}
     for i = 1, PHONE.TOUCH do
-        elements["PNT_PHONE_" .. i] = phone_button(names[i] or "Phone Screen", device_commands["PHONE_TOUCH_" .. i])
+        local zone = phone_button(i > PHONE.TOUCH - 4 and "Phone Home" or "Phone Screen (wheel: scroll)", device_commands["PHONE_TOUCH_" .. i])
+        zone.class = {class_type.BTN, class_type.LEV}
+        zone.action = {zone.action[1], device_commands.PHONE_SCROLL}
+        zone.arg, zone.arg_value, zone.arg_lim = {nil, 1990}, {1, 0.5}, {{0, 1}, {0, 1}}
+        zone.relative, zone.gain = {false, true}, {1, 0.5}
+        zone.use_release_message = {true, false}
+        elements["PNT_PHONE_" .. i] = zone
     end
 end
 

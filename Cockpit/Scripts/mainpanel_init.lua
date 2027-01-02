@@ -12,7 +12,7 @@ ambient_color_from_panels	 = {35, 25, 25}
 local ft_to_meter = 0.3048
 
 dusk_border					 = 0.4
-draw_pilot					 = true -- pilot body visible when the mission starts
+draw_pilot					 = false
 
 external_model_canopy_arg	 = 38
 

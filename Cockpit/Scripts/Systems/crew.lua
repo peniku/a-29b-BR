@@ -63,7 +63,19 @@ end
 local crew_control = get_param_handle("CREW_CONTROL")    -- seat that has the control of the aircraft. Read by crew_controls.lua
 crew_control:set(0)
 
+local SHOW_PILOT = 835
+local pilot_body = get_param_handle("PILOT_BODY")
+local body_shown = get_option_value("miscellaneous.show_pilot_body", "local") and 1 or 0
+local running, skip_state = false, false
+dev:listen_event("PilotShowOnOff")
+
 function CockpitEvent(event, value)
+    if event == "PilotShowOnOff" then
+        local shown = value[1] > 0 and 1 or 0
+        skip_state = running and shown == 0 and body_shown == 0
+        body_shown = shown
+        return
+    end
     local seat_of_event = type(value) == "table" and value[1]
     say("event "..tostring(event).." seat "..tostring(seat_of_event))
     if event == "NetCrewMemberTakeControl" and seat_of_event then crew_control:set(seat_of_event)
@@ -72,21 +84,13 @@ function CockpitEvent(event, value)
     elseif event == "NetCrewMemberDetach" then together = false end
 end
 
--- Pilot bodies in the cockpit, 1 shown and 0 hidden. Read by mainpanel_init.lua.
--- The standard DCS command is not used: in this two-seat aircraft it needed one more press to hide the bodies
-local pilot_body = get_param_handle("PILOT_BODY")
-local body_shown = 1      -- written again in update(): a value set only while loading did not show the bodies on entry
-dev:listen_command(Keys.ShowPilotBody)
-
-function SetCommand(command, value)
-    if command == Keys.ShowPilotBody and value > 0 then
-        body_shown = 1 - body_shown
-        pilot_body:set(body_shown)
-    end
-end
-
 function update()
     check_seat()
+    running = true
+    if skip_state then
+        skip_state = false
+        dispatch_action(nil, SHOW_PILOT)
+    end
     pilot_body:set(body_shown)
     update_crew_switches(STEP)
     if together then
