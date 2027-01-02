@@ -134,7 +134,7 @@ Keys =
     AutoStop                 = __custom_counter(),
     ThrottleRate             = __custom_counter(), -- axis read by FM/src/A29B_EFM.cpp (10043)
     FlirWaypoint             = __custom_counter(), -- FLIR to the selected waypoint (Systems/CMFD/flir.lua)
-    ShowPilotBody            = __custom_counter(), -- pilot bodies in the cockpit (Systems/crew.lua)
+    ShowPilotBody            = __custom_counter(),
     LateArmGuard             = __custom_counter(), -- opens and closes the Late Arm guard (Systems/weapon_system.lua)
     LateArmSafe              = __custom_counter(), -- Late Arm switch from ON to SAFE, guard left open (Systems/weapon_system.lua)
     ThrottleLever            = __custom_counter(), -- throttle lever: -1 cutoff, 0 ST, 1 idle (Systems/engine.lua)
@@ -628,6 +628,7 @@ for i = 1, 4 do
     device_commands["SIGN_UP_" .. i] = __counter()
     device_commands["SIGN_DOWN_" .. i] = __counter()
 end
+device_commands.PHONE_SCROLL = __counter()
 
 
 local start_command   = 3000

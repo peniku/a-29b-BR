@@ -12,7 +12,7 @@ join(res.keyCommands,{
 {combos = {{key = 'J'}}, down = iCommandNetCrewRequestControl,                 name = _('Request Aircraft Control'), category = _('Crew')},
 
 -- General
-{combos = {{key = 'P', reformers = {'RShift'}}}, down = Keys.ShowPilotBody, value_down = 1.0, name = _('Show Pilot Body'), category = _('General')},
+{combos = {{key = 'P', reformers = {'RShift'}}}, down = iCommandCockpitShowPilotOnOff, name = _('Show Pilot Body'), category = _('General')},
 {combos = {{key = 'S', reformers = {'RShift'}}}, down = Keys.ToggleStick, value_down = 1.0, name = _('Control Stick Hide/Show'), category = _('General')},
 
 

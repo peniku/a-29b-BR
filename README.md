@@ -283,6 +283,14 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
+# For server owners
+
+Your DCS server can have its own app in the A-29B cockpit phone, with your name and icon: players online, zones, missions, events and the pilot's rank and credits. You need a small web API (`https`) that gives this data.
+
+*Needs a version newer than `v3.1.1`, for you and your pilots.*
+
+**How to add it:** [`docs/PHONE_SERVER_APP.md`](docs/PHONE_SERVER_APP.md). Questions? Ask on our [Discord](https://discord.gg/4BHUXV7B5c).
+
 # Changelog
 
 ## Version 3.1.1 - 30 Dec 2026
@@ -659,7 +667,7 @@ Full notes in [`RELEASE_NOTES_v0.9.1.md`](./release_notes/RELEASE_NOTES_v0.9.1.m
 - **Ground Propeller Reverse / Beta Pitch (`LAlt + R` / HOTAS):** ground-only braking thrust (`-3.5` to `-7.3 kN`) that auto-disengages airborne.
 - **PT6A-68C Thermal (`T5`/ITT) & Torque Limits + Combat Damage (`ed_fm_on_damage`):** `ENG LMTS` warning above `98.5% TQ` / `845 °C` with progressive power loss beyond `180 s`, plus aerodynamic/engine battle damage (restored on repair).
 - **Landing Gear & Flaps Warnings:** airborne low-throttle `LDG GEAR` warning with working `BEEP SUPPRESS`, plus on-screen overspeed messages and **Master Warning** (`GEAR OVSPD` / `FLAPS OVSPD`) until acknowledged.
-- **Built-in Kneeboard (`RShift + K`):** 12 built-in checklist pages (`Cockpit/Scripts/KNEEBOARD/pages/`): cold start, hot start, takeoff and landing, limits, autopilot and keys, and each weapon. A night version is in `docs/kneeboard/night/`: close DCS and copy its 12 files over the ones in `pages/`. PDF files of both versions are in `docs/kneeboard/`.
+- **Built-in Kneeboard (`RShift + K`):** 12 built-in checklist pages (`Cockpit/Scripts/KNEEBOARD/pages/`): cold start, hot start, takeoff and landing, limits, autopilot and keys, and each weapon. A night version is in `docs/kneeboard/night/`: close DCS and copy page 01 over the one in `Cockpit/Scripts/KNEEBOARD/` and the other 11 over the ones in `pages/`. PDF files of both versions are in `docs/kneeboard/`. The open page is also on the left leg of the pilots, as in the DCS aircraft: `[` and `]` change it, and it shows and hides with the pilot body (`RShift + P`, or the DCS option **Show Pilot Body in Cockpit**, which decides how the flight starts).
 - **Cockpit v10 & v11 3D Overhaul (`Cockpit/Shape/Cockpit_A-29B.EDM`):** milky-white backlit landing gear handle with red transit lamp, larger domed green gear lights (`5.5 -> 8.7 mm`), black T-cap on the `LDG` switch, rounded console edges, and 3D bolted sheet-metal plates beside the legs, consoles, center pedestal, and seat with pressed recesses, real panel gaps, **213 Phillips screws, and 108 rivets** (painted black lines removed/faded).
 
 ### Fixed

@@ -3,5 +3,7 @@ livery = {
     {"A29_Colete", ROUGHNESS_METALLIC, "A29_FAB_Colete_RoughMet", true};
     {"A29_Rosto", ROUGHNESS_METALLIC, "A29_FAB_Rosto_RoughMet", true};
     {"A29_HGU", ROUGHNESS_METALLIC, "A29_FAB_HGU_RoughMet", true};
+    {"A29B_Kneeboard", ROUGHNESS_METALLIC, "a29b_kneeboard_RoughMet", true};
+    {"A29B_Kneeboard_Page", 0, "mfd4", true};
 	{"a29b_mirror", 0, "mirrors", true}; -- mirrors texture replacement with the runtime rendered one, for every aircraft livery
 }

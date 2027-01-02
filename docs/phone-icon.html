@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Icon for the A-29B phone</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #111; background: #fff; }
+canvas { width: 256px; height: 256px; background: #000; image-rendering: pixelated; display: block; margin: 16px 0; }
+textarea { width: 100%; height: 320px; box-sizing: border-box; font: 12px/1.3 monospace; }
+label, button { display: block; margin: 12px 0; }
+</style>
+<h1>Icon for the A-29B phone</h1>
+<p>Choose your logo. A simple, square one works best. It stays on your computer.</p>
+<label>Logo <input type="file" id="file" accept="image/*"></label>
+<label><input type="checkbox" id="round" checked> Round the corners</label>
+<canvas id="preview" width="32" height="32"></canvas>
+<label for="text">Paste this inside <code>server = { }</code> in <code>phone/server.lua</code></label>
+<textarea id="text" readonly></textarea>
+<button id="copy">Copy</button>
+<p id="message" role="status"></p>
+<script>
+const SIZE = 32, CELL = 10, COLORS = 16;
+const distance = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+const nearest = (list, c) => list.reduce((best, x, i) => (distance(x, c) < distance(list[best], c) ? i : best), 0);
+
+function convert(data, round) {
+	const pixels = [];
+	for (let y = 0; y < SIZE; y++)
+		for (let x = 0; x < SIZE; x++) {
+			let r = 0, g = 0, b = 0, a = 0;
+			for (let i = 0; i < CELL * CELL; i++) {
+				const at = ((y * CELL + Math.floor(i / CELL)) * SIZE * CELL + x * CELL + (i % CELL)) * 4;
+				const alpha = data[at + 3];
+				r += data[at] * alpha; g += data[at + 1] * alpha; b += data[at + 2] * alpha; a += alpha;
+			}
+			const radius = SIZE * 0.26, edge = v => Math.max(0, Math.abs(v + 0.5 - SIZE / 2) - (SIZE / 2 - radius));
+			const outside = round && Math.hypot(edge(x), edge(y)) > radius;
+			pixels.push(outside || a < CELL * CELL * 128 ? null : [r / a, g / a, b / a]);
+		}
+	const solid = pixels.filter(Boolean);
+	if (!solid.length) return null;
+	let colors = [solid[0]];
+	while (colors.length < COLORS) {
+		const gap = c => distance(colors[nearest(colors, c)], c);
+		const next = solid.reduce((best, c) => (gap(c) > gap(best) ? c : best));
+		if (gap(next) < 60) break;
+		colors.push(next);
+	}
+	for (let n = 0; n < 12; n++) {
+		const sums = colors.map(() => [0, 0, 0, 0]);
+		for (const c of solid) {
+			const s = sums[nearest(colors, c)];
+			s[0] += c[0]; s[1] += c[1]; s[2] += c[2]; s[3]++;
+		}
+		colors = colors.map((c, i) => (sums[i][3] ? sums[i].slice(0, 3).map(v => v / sums[i][3]) : c));
+	}
+	return { colors: colors.map(c => c.map(Math.round)), pixels: pixels.map(c => (c ? nearest(colors, c) : -1)) };
+}
+function lua({ colors, pixels }) {
+	const letter = i => (i < 0 ? '.' : String.fromCharCode(97 + i));
+	const used = colors.map((c, i) => [c, i]).filter(([, i]) => pixels.includes(i));
+	const rows = Array.from({ length: SIZE }, (_, y) => `        "${pixels.slice(y * SIZE, (y + 1) * SIZE).map(letter).join('')}",`);
+	return `    icon = {\n        colors = {${used.map(([c, i]) => `${letter(i)} = {${c.join(', ')}}`).join(', ')}},\n${rows.join('\n')}\n    },\n`;
+}
+
+if (typeof document !== 'undefined') {
+	const $ = id => document.getElementById(id);
+	let image = null;
+	const show = () => {
+		const preview = $('preview').getContext('2d');
+		preview.clearRect(0, 0, SIZE, SIZE);
+		$('text').value = $('message').textContent = '';
+		if (!image) return;
+		const canvas = document.createElement('canvas');
+		canvas.width = canvas.height = SIZE * CELL;
+		const c = canvas.getContext('2d'), scale = (SIZE * CELL) / Math.max(image.width, image.height);
+		c.imageSmoothingQuality = 'high';
+		c.drawImage(image, (SIZE * CELL - image.width * scale) / 2, (SIZE * CELL - image.height * scale) / 2, image.width * scale, image.height * scale);
+		const icon = convert(c.getImageData(0, 0, SIZE * CELL, SIZE * CELL).data, $('round').checked);
+		if (!icon) return void ($('message').textContent = 'This picture is empty.');
+		icon.pixels.forEach((p, i) => {
+			if (p < 0) return;
+			preview.fillStyle = `rgb(${icon.colors[p].join()})`;
+			preview.fillRect(i % SIZE, Math.floor(i / SIZE), 1, 1);
+		});
+		$('text').value = lua(icon);
+	};
+	$('file').onchange = () => {
+		const file = $('file').files[0], next = new Image();
+		if (!file) return;
+		next.onload = () => { image = next; show(); URL.revokeObjectURL(next.src); };
+		next.onerror = () => { image = null; show(); $('message').textContent = 'This file is not a picture the browser can open.'; };
+		next.src = URL.createObjectURL(file);
+	};
+	$('round').onchange = show;
+	$('copy').onclick = () => {
+		$('text').select();
+		document.execCommand('copy');
+		if ($('text').value) $('message').textContent = 'Copied.';
+	};
+}
+</script>
+</html>
