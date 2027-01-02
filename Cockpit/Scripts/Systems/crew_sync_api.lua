@@ -18,6 +18,7 @@ CREW_SYNC_VALUES = {
     {"STORES_A", 8388606}, {"STORES_B", 32767},     -- weapons left on the pilot's PC: crew_weapons.lua
     {"WPN_MODE", 25}, {"WPN_AG", 5}, {"WPN_SET_A", 479999}, {"WPN_SET_B", 18431}, {"WPN_IS_M", 999}, {"WPN_IS_TIME", 9999},   -- crew_sms.lua
     {"AP", 127}, {"ADHSI", 1439},       -- autopilot.lua, CMFD/adhsi.lua
+    {"CMFD1", 786431}, {"CMFD2", 786431},       -- page and state of the front displays, of the pilot's PC: cmfds.lua
     {"ELEC_STATE", 12927}, {"ELEC_VOLT", 400}, {"ELEC_AMP", 1000},      -- of the pilot's PC: crew_electric.lua
     {"ALARM", 255},                     -- alarms of the pilot's PC, see crew_pilot_alarm()
 }
