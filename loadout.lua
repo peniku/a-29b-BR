@@ -1,9 +1,13 @@
--- External fuel tanks. fuel: usable, kg (0.785 kg/L).
-local function fuel_tank(clsid, name, fuel, username)
+-- Each tank is two stores. Players who join later only see the second one right.
+-- 1. The store of the pylon: weight and fuel (DCS counts fuel only in type 1, 3, 43). Its number is fixed
+--    and has no model, so nothing is drawn.
+-- 2. {A-29B TANK MODEL}: a rail on a station of its own (8 to 10) that only shows the tank. DCS sends a
+--    rail by the name of its model, as the rack of the Hellfire. A-29B.lua ties it to the tank.
+local function fuel_tank(clsid, name, fuel, number)
 declare_loadout({
 	category		 = CAT_FUEL_TANKS,
 	CLSID			 = clsid,
-	attribute		 =  {wsType_Air,wsType_Free_Fall,wsType_FuelTank,WSTYPE_PLACEHOLDER},
+	attribute		 =  {wsType_Air,wsType_Free_Fall,wsType_FuelTank,number},
 
 
 	LandRWCategories = 
@@ -21,8 +25,27 @@ declare_loadout({
 
 	Picture			 = "ptb2.png",
 	displayName		 = _(name),
+	Weight_Empty	 = 41.3,		-- and 1 kg of the model
+	Weight			 = 41.3 + fuel,
+	Cx_pil			 = 0.002,
+	Elements	= 
+	{
+		{
+			ShapeName	= "A-29B TANK",
+			IsAdapter	= true,
+		}, 
+	}, 
+})
+end
+-- Only registers the model, no pylon uses it
+declare_loadout({
+	category		 = CAT_FUEL_TANKS,
+	CLSID			 = "{A-29B TANK SHAPE}",
+	attribute		 =  {wsType_Air,wsType_Free_Fall,wsType_FuelTank,WSTYPE_PLACEHOLDER},
+	Picture			 = "ptb2.png",
+	displayName		 = _("A-29B Wing Fuel Tank 243 kg / 536 lb (~310 L)"),
 	Weight_Empty	 = 42.3,
-	Weight			 = 42.3 + fuel,
+	Weight			 = 42.3 + 243,
 	Cx_pil			 = 0.002,
 	shape_table_data = 
 	{
@@ -31,20 +54,29 @@ declare_loadout({
 			file	= "A-29B TANK";
 			life	= 1;
 			fire	= { 0, 1};
-			username	= username;
+			username	= "A-29B TANK";
 			index	= WSTYPE_PLACEHOLDER;
 		},
 	},
-	Elements	= 
-	{
-		{
-			ShapeName	= "A-29B TANK",
-		}, 
-	}, 
+	Elements		 = { { ShapeName = "A-29B TANK" } },
 })
-end
-fuel_tank("{A-29B TANK}", "A-29B Wing Fuel Tank 243 kg / 536 lb (~310 L)", 243, "A-29B TANK")
-fuel_tank("{A-29B TANK VENTRAL}", "A-29B Ventral Fuel Tank 224 kg / 494 lb (~285 L)", 224, "A-29B TANK VENTRAL")     -- station 3 only
+
+declare_loadout({
+	category		 = CAT_FUEL_TANKS,
+	CLSID			 = "{A-29B TANK MODEL}",
+	attribute		 = {4, 4, 32, WSTYPE_PLACEHOLDER},
+	wsTypeOfWeapon	 = {1, 3, 43, 71},
+	Picture			 = "Weaponx.png",		-- the X that comes with DCS: nothing to do here
+	displayName		 = _("NO USE (added with the fuel tank)"),
+	Count			 = 1,
+	Weight_Empty	 = 1,
+	Weight			 = 1,
+	Cx_pil			 = 0,
+	Elements		 = { { ShapeName = "A-29B TANK", IsAdapter = true } },
+})
+
+fuel_tank("{A-29B TANK}", "A-29B Wing Fuel Tank 243 kg / 536 lb (~310 L)", 243, 7343)
+fuel_tank("{A-29B TANK VENTRAL}", "A-29B Ventral Fuel Tank 224 kg / 494 lb (~285 L)", 224, 7344)     -- station 3 only
 
 declare_loadout(
 	{

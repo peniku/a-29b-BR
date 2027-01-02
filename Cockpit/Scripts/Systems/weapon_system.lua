@@ -1097,6 +1097,27 @@ local function update_lost_wing()
     end
 end
 
+-- The visible part of a fuel tank is a store of its own (stations 8 to 10, see loadout.lua): it falls with the tank
+local TANK_MODEL = {{tank = 1, model = 7}, {tank = 2, model = 8}, {tank = 3, model = 9}}
+
+local function station_loaded(i)
+    local info = dev:get_station_info(i)
+    return info ~= nil and ((info.count or 0) > 0 or info.container == true)
+end
+
+local function update_tank_models()
+    local onground = get_avionics_onground()
+    for _, t in ipairs(TANK_MODEL) do
+        if station_loaded(t.tank) then
+            t.seen = true       -- never drop it before the tank itself was seen on this PC
+        elseif t.seen and not onground and time_elapsed >= (t.next_try or 0) and station_loaded(t.model) then
+            dev:emergency_jettison(t.model)
+            dev:emergency_jettison_rack(t.model)
+            t.next_try = time_elapsed + 0.5
+        end
+    end
+end
+
 -- Settings kept in this file, shared with the other player by crew_sms.lua
 crew_sms_update = crew_sms_create({
     ag = {6, function() return wpn_ag_sel end, function(value)
@@ -1132,6 +1153,7 @@ function update()
     update_crew_weapons()
     update_storages()
     update_lost_wing()
+    update_tank_models()
     crew_sms_update(update_time_step)
     update_master_mode_changed()
 
