@@ -92,7 +92,7 @@ A_29B =  {
 		312, -- pylons
 		-- 337, -- back pilot head left right
 		-- 399, -- back pilot head up down
-		407, -- propellerer
+		-- not 407 (propeller angle): DCS turns it on each PC from the propeller speed
 		472, -- back pilot disapear
 		499, -- frequency sign on the rear right glass
 		533, -- its four digits
