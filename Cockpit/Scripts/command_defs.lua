@@ -138,6 +138,7 @@ Keys =
     LateArmGuard             = __custom_counter(), -- opens and closes the Late Arm guard (Systems/weapon_system.lua)
     LateArmSafe              = __custom_counter(), -- Late Arm switch from ON to SAFE, guard left open (Systems/weapon_system.lua)
     ThrottleLever            = __custom_counter(), -- throttle lever: -1 cutoff, 0 ST, 1 idle (Systems/engine.lua)
+    ToggleStick              = __custom_counter(), -- hides and shows the stick (Systems/canopy.lua)
 
 }
 

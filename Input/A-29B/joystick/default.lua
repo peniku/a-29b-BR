@@ -13,6 +13,7 @@ join(res.keyCommands,{
 
 -- General
 {down = Keys.ShowPilotBody, value_down = 1.0, name = _('Show Pilot Body'), category = _('General')},
+{down = Keys.ToggleStick, value_down = 1.0, name = _('Control Stick Hide/Show'), category = _('General')},
 
 
 
