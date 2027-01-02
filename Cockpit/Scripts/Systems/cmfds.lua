@@ -201,7 +201,7 @@ publish_brightness()
 local DMSLeftElapsed = -1
 local DMSRightElapsed = -1
 local CREW_SEAT = get_param_handle("CREW_SEAT")       -- crew.lua
-local publish_rear, publish_formats, restore_front_levers
+local publish_rear, publish_formats, restore_front_levers, update_crew_pages
 local starting = 1                                      -- s, post_initialize() sets the front power switches from any seat
 
 -- The display management switch moves the DOI between the displays of the cockpit where the player sits
@@ -253,6 +253,7 @@ function update()
     update_map()
    
 
+    update_crew_pages()
     restore_front_levers()
     publish_brightness()
     publish_rear()
@@ -460,6 +461,53 @@ local function is_for_rear(command, value)
         pressed_in_rear[command] = nil
     end
     return rear
+end
+
+-- With two players, the front displays seen from the rear seat are the ones of the pilot: page, pages of OSS 16 and 19, DCLT,
+-- view of the ADHSI and power. Only the pilot's PC sends them, so nothing done in the rear seat changes his displays, and what
+-- the rear player does to a front display (a repeater with IND off, for example) is undone here before it is drawn.
+local PAGE_SIZE = 32                                        -- a page number is less than this
+local PRIMARY, DCLT, POWER, VIEW = 2 ^ 15, 2 ^ 16, 2 ^ 17, 2 ^ 18       -- after the three pages. Largest value: crew_sync_api.lua
+local pilot_here = crew_watch()
+local pilot_display = {}        -- last value received for each front display
+local crew_displays = {}
+
+local function pack_display(display)
+    return display["Format"]:get() + display["SelLeft"]:get() * PAGE_SIZE + display["SelRight"]:get() * PAGE_SIZE ^ 2
+        + (display["Primary"]:get() == 1 and PRIMARY or 0) + (display["DCLT"]:get() == 1 and DCLT or 0)
+        + (display["SwOn"]:get() == 1 and POWER or 0) + display["View"]:get() * VIEW
+end
+
+local function unpack_display(display, value)
+    local function part(position, size) return math.floor(value / position) % size end
+    local left, right, primary = part(PAGE_SIZE, PAGE_SIZE), part(PAGE_SIZE ^ 2, PAGE_SIZE), part(PRIMARY, 2)
+    display["Format"]:set(part(1, PAGE_SIZE))
+    display["SelLeft"]:set(left)
+    display["SelRight"]:set(right)
+    display["SelLeftName"]:set(SUB_PAGE_NAME[left] or "")
+    display["SelRightName"]:set(SUB_PAGE_NAME[right] or "")
+    display["Primary"]:set(primary)
+    display["Sel"]:set(primary == 1 and right or left)
+    display["DCLT"]:set(part(DCLT, 2))
+    display["SwOn"]:set(part(POWER, 2))
+    display["View"]:set(part(VIEW, 4))
+end
+
+for i = 1, 2 do
+    crew_displays[i] = crew_share("CMFD" .. i, function()
+        if get_player_crew_index() == 0 then return pack_display(CMFD[i]) end
+    end, function(value) pilot_display[i] = value end)
+end
+
+function update_crew_pages()
+    for i = 1, 2 do crew_displays[i].update(update_time_step) end
+    if not pilot_here(update_time_step) or get_player_crew_index() == 0 then return end
+    for i, value in pairs(pilot_display) do
+        if pack_display(CMFD[i]) ~= value then
+            unpack_display(CMFD[i], value)
+            power_moved[device_commands["CMFD" .. i .. "ButtonOn"]] = true     -- its switch follows if this player goes to the front
+        end
+    end
 end
 
 -- In update(): DCS moves the front lever together with the key, so it goes back to its place. The buttons only when the key is
