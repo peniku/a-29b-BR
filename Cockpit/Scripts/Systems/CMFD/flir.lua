@@ -440,11 +440,26 @@ local crew_turret = {
     release = function() if look.step == "follow" then look_cancel() end end,
 }
 
+-- Start -----------------------------------------------------------------------
+-- avSimplest.dll leaves the turret free at mission start, fixed on the direction in space where the nose pointed at that
+-- moment: in a hot start the picture stays there while the aircraft turns. DCS cages it only during the cooling of a cold start.
+-- So CAGE is pressed once each time the FLIR becomes ready, if it is not caged yet. Then the pilot presses CAGE to move it.
+local status_before = 0
+
+local function update_start()
+    local status = FLIR.STATUS:get()
+    local ready = status == TURRET_READY and status_before ~= TURRET_READY
+    status_before = status
+    -- The turret that follows the other player takes the cage from him: who arrives later does not cage a FLIR in use
+    if ready and look.step == "idle" and FLIR.CAGED:get() ~= 1 and not crew_flir_following() then press(flir_commands.Cage) end
+end
+
 -- Page ----------------------------------------------------------------------
 
 function update_flir_page()
     update_look()
     crew_flir_update(crew_turret)
+    update_start()
     update_slew(look.step ~= "idle")
     update_code()
     update_laser_msg()

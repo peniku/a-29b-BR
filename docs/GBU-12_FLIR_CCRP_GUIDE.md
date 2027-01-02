@@ -43,6 +43,7 @@ To open it, press the bottom button of the page already shown, then pick `FLIR` 
 ### Before you start
 - The FLIR takes one **AN/AAQ-28 Litening** from the stock of the base. If the base has none, the FLIR is not available.
 - After power on, the camera takes about 2 minutes. The page shows `FLIR COOLING / PLEASE WAIT` until the picture appears. In an air start it is ready at once.
+- The FLIR starts caged, looking straight ahead (`CAGE` boxed). Press `CAGE` to move it with the TDC, or `WPT` to send it to the waypoint.
 
 ### Point the FLIR at a waypoint
 1. Select the waypoint (UFCP up / down).

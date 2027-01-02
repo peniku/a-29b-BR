@@ -41,6 +41,7 @@ local owner_item = crew_share("FLIR_OWN", function() return owner end, function(
 
 local time, send_time, beat_time, press_time = 0, 0, 0, 0
 local beat, beat_seen, beat_at = 0, nil, -BEAT_LIMIT
+local accompanied = false   -- the other player was there in the last update
 local point                 -- where the turret that follows looks now
 
 local function together() return sync_state:get() == 1 and time - beat_at < BEAT_LIMIT end
@@ -196,6 +197,10 @@ local function update(turret)
             BEAT[seat()].tx:set(beat)
         end
     end
+
+    -- The pilot who stays alone holds the FLIR: the next player who joins must not cage the one he is using
+    if accompanied and not together() and seat() == 0 then crew_flir_take() end
+    accompanied = together()
 
     update_laser(turret)
     if crew_flir_following() then return follow(turret) end
